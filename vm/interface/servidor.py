@@ -814,6 +814,41 @@ def _analisar_painel_extra(saida, estado):
     return estado
 
 
+PASTAS_ISO = [os.path.expanduser(p) for p in
+              ("~/Downloads", "~/Documentos", "~/Área de trabalho",
+               "~/Desktop", "~", "~/Projetos/glofy-vm/isos",
+               "~/workspace/glofy-vm/isos")]
+
+
+def isos_locais():
+    """ISOs ja no computador do hospedeiro: o seletor de arquivo
+    do navegador (Flatpak/portal) pode nao abrir; esta lista
+    permite montar a ISO direto do disco, sem upload."""
+    achadas = []
+    vistos = set()
+    for pasta in PASTAS_ISO:
+        try:
+            nomes = sorted(os.listdir(pasta))
+        except OSError:
+            continue
+        for nome in nomes:
+            if not nome.lower().endswith((".iso", ".img")):
+                continue
+            caminho = os.path.join(pasta, nome)
+            real = os.path.realpath(caminho)
+            if real in vistos or not os.path.isfile(real):
+                continue
+            vistos.add(real)
+            achadas.append({"nome": nome, "caminho": real,
+                            "bytes": os.path.getsize(real)})
+    return achadas
+
+
+def iso_local_valida(caminho):
+    real = os.path.realpath(caminho or "")
+    return real if any(i["caminho"] == real
+                       for i in isos_locais()) else None
+
 def bootar_iso_arquivo(caminho, nome, ram_paginas=256, maquina=None,
                        ram_gb=16, cfg=None):
     """Boota ISO de qualquer tamanho (ate 16 GiB) entregando a
@@ -1201,6 +1236,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.responder(f.read(), "text/html; charset=utf-8")
         elif caminho == "/api/maquinas":
             self.responder(json.dumps(MAQUINAS))
+        elif caminho == "/api/isos-locais":
+            self.responder(json.dumps(isos_locais()))
         else:
             self.send_error(404)
 
@@ -1241,6 +1278,21 @@ class Handler(BaseHTTPRequestHandler):
             finally:
                 os.unlink(caminho)
             self.responder(json.dumps(resultado))
+            return
+        if self.path == "/api/iso-local":
+            pedido = json.loads(self.rfile.read(tamanho) or b"{}")
+            caminho_iso = iso_local_valida(pedido.get("caminho"))
+            if not caminho_iso:
+                self.responder(json.dumps(
+                    {"erro": "ISO local nao encontrada nas pastas "
+                             "Downloads/Documentos/area de trabalho"}))
+                return
+            self.responder(json.dumps(bootar_iso_arquivo(
+                caminho_iso, os.path.basename(caminho_iso),
+                self.headers.get("X-Ram-Paginas", 256),
+                self.headers.get("X-Maquina"),
+                self.headers.get("X-Ram-GB", 16),
+                self.config_headers())))
             return
         if self.path == "/api/iso-teste":
             self.rfile.read(tamanho)

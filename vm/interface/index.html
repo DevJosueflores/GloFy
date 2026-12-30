@@ -244,7 +244,7 @@
         <option value="arquivo">Escolher ISO do meu computador…</option>
       </select>
       <button class="acao primaria" id="btn-iso">Criar máquina e ligar</button>
-      <input type="file" id="arquivo-iso" accept=".iso,.img" hidden>
+      <input type="file" id="arquivo-iso" accept=".iso,.img" style="position:absolute;opacity:0;width:1px;height:1px;overflow:hidden">
       <div class="iso-nome" id="iso-nome"></div>
       <button class="acao ouro" id="btn-config" style="white-space:normal;line-height:1.35">Configurações · placas e conectores</button>
       <div class="resumo-dispositivos" id="resumo-dispositivos"></div>
@@ -649,6 +649,10 @@ async function bootarIso(corpo, nome) {
       "X-Config": JSON.stringify(CFG)};
     const r = nome === "glofy-teste.iso" && !corpo
       ? await fetch("/api/iso-teste", {method: "POST", headers: cab})
+      : (typeof corpo === "string" && corpo.startsWith("local:"))
+      ? await fetch("/api/iso-local", {method: "POST",
+          headers: Object.assign({"Content-Type": "application/json"}, cab),
+          body: JSON.stringify({caminho: corpo.slice(6)})})
       : await fetch("/api/iso", {method: "POST",
           headers: Object.assign({"X-Filename": nome}, cab), body: corpo});
     mostrarIso(await r.json());
@@ -665,9 +669,29 @@ $("btn-audio-pcm").onclick = () => {
   audio.play();
 };
 $("btn-iso").onclick = () => {
-  if ($("maq-disco").value === "arquivo") $("arquivo-iso").click();
+  const v = $("maq-disco").value;
+  if (v === "arquivo") $("arquivo-iso").click();
+  else if (v.startsWith("local:"))
+    bootarIso(v, $("maq-disco").selectedOptions[0].dataset.nome);
   else bootarIso(null, "glofy-teste.iso");
 };
+// escolher "ISO do meu computador" abre o seletor na hora
+$("maq-disco").onchange = () => {
+  if ($("maq-disco").value === "arquivo") $("arquivo-iso").click();
+};
+// ISOs ja no computador aparecem na lista (sem depender do
+// seletor do navegador, que no Flatpak pode nao abrir)
+fetch("/api/isos-locais").then(r => r.json()).then(lista => {
+  const sel = $("maq-disco");
+  for (const iso of lista) {
+    const op = document.createElement("option");
+    op.value = "local:" + iso.caminho;
+    op.dataset.nome = iso.nome;
+    op.textContent = iso.nome + " (" +
+      (iso.bytes / 1073741824).toFixed(1) + " GB, neste PC)";
+    sel.appendChild(op);
+  }
+}).catch(() => {});
 $("arquivo-iso").onchange = ev => {
   const arq = ev.target.files[0];
   if (arq) bootarIso(arq, arq.name);
