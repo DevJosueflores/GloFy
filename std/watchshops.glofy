@@ -1,0 +1,37 @@
+// glofy::watchshops — relojoarias, relogios e manutencao, proprio GloFy, do zero.
+component GloFyStdWatchshops {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method watch_revenue(watches_sold: Decimal, average_watch_price: Decimal) -> Decimal { return watches_sold * average_watch_price; }
+    method watches_left(watches_received: Decimal, watches_sold: Decimal) -> Decimal { return watches_received - watches_sold; }
+    method repair_share_percent(repairs_done: Decimal, total_services: Decimal) -> Decimal { require(total_services != 0, "total_services must not be zero"); return repairs_done / total_services * 100; }
+    method average_repair_days(repair_days_list: List<Decimal>) -> Decimal { let total = 0; let count = 0; for item in repair_days_list { total = total + item; count = count + 1; } require(count > 0, "repair_days_list must not be empty"); return total / count; }
+    method watchshop_label(watches_in_stock: Decimal) -> String { if (watches_in_stock >= 2000) { return "grande"; } if (watches_in_stock >= 500) { return "media"; } return "pequena"; }
+}
+component GloFyStdWatchshopsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method watchshop_rate_percent(part_amount: Decimal, total_amount: Decimal) -> Decimal { require(total_amount != 0, "total_amount must not be zero"); return part_amount / total_amount * 100; }
+    method watchshop_fee_amount(base_amount: Decimal, rate_percent: Decimal) -> Decimal { return base_amount * rate_percent / 100; }
+    method watchshop_net_after_fee(base_amount: Decimal, rate_percent: Decimal) -> Decimal { return base_amount - base_amount * rate_percent / 100; }
+    method watchshop_per_unit(total_amount: Decimal, units: Decimal) -> Decimal { require(units > 0, "units must be positive"); return total_amount / units; }
+    method watchshop_rate_is_fair(rate_percent: Decimal) -> Bool { return rate_percent <= 25; }
+}
+component GloFyStdWatchshopsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method watchshop_goal_progress(current_amount: Decimal, goal_amount: Decimal) -> Decimal { require(goal_amount != 0, "goal_amount must not be zero"); return current_amount / goal_amount * 100; }
+    method watchshop_goal_remaining(goal_amount: Decimal, current_amount: Decimal) -> Decimal { return goal_amount - current_amount; }
+    method watchshop_months_to_goal(goal_amount: Decimal, monthly_amount: Decimal) -> Decimal { require(monthly_amount > 0, "monthly_amount must be positive"); let periods = 0; let reached = 0; while (reached < goal_amount) { reached = reached + monthly_amount; periods = periods + 1; } return periods; }
+    method watchshop_average_goal(monthly_goals: List<Decimal>) -> Decimal { let total = 0; let count = 0; for item in monthly_goals { total = total + item; count = count + 1; } require(count > 0, "monthly_goals must not be empty"); return total / count; }
+    method watchshop_goal_label(progress_percent: Decimal) -> String { if (progress_percent >= 100) { return "atingida"; } if (progress_percent >= 75) { return "perto"; } if (progress_percent >= 50) { return "metade"; } return "inicio"; }
+}
+component GloFyStdWatchshopsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method watchshop_review_average(scores: List<Decimal>) -> Decimal { let total = 0; let count = 0; for item in scores { total = total + item; count = count + 1; } require(count > 0, "scores must not be empty"); return total / count; }
+    method watchshop_approval_percent(approved_reviews: Decimal, total_reviews: Decimal) -> Decimal { require(total_reviews != 0, "total_reviews must not be zero"); return approved_reviews / total_reviews * 100; }
+    method watchshop_reviews_above(scores: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for item in scores { if (item >= threshold) { total = total + 1; } } return total; }
+    method watchshop_review_label(average_score: Decimal) -> String { if (average_score >= 4.5) { return "excelente"; } if (average_score >= 3.5) { return "bom"; } if (average_score >= 2.5) { return "regular"; } return "fraco"; }
+    method watchshop_is_recommended(average_score: Decimal) -> Bool { return average_score >= 4; }
+}

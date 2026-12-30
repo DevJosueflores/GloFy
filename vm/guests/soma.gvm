@@ -1,0 +1,15 @@
+// Soma 1..100 com laco e rotulos
+LOADI R0, 0
+LOADI R1, 1
+LOADI R2, 101
+loop:
+CMP R1, R2
+JZ fim
+ADD R0, R0, R1
+INC R1
+JMP loop
+fim:
+OUTS "SOMA 1..100 = "
+OUTNUM R0
+OUTNL
+HALT

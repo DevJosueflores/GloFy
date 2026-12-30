@@ -1,0 +1,37 @@
+// glofy::zoning — zoneamento e uso do solo, proprio GloFy, do zero.
+component GloFyStdZoning {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method lot_coverage_percent(built_area_m2: Decimal, lot_area_m2: Decimal) -> Decimal { require(lot_area_m2 != 0, "lot_area_m2 must not be zero"); return built_area_m2 / lot_area_m2 * 100; }
+    method lots_per_inspectors(lots: Decimal, inspectors: Decimal) -> Decimal { require(inspectors > 0, "inspectors must be positive"); return lots / inspectors; }
+    method zones_use_percent(used_zones: Decimal, total_zones: Decimal) -> Decimal { require(total_zones != 0, "total_zones must not be zero"); return used_zones / total_zones * 100; }
+    method average_lot_area_m2(lot_area_m2_readings: List<Decimal>) -> Decimal { require(lot_area_m2_readings.len() > 0, "list must not be empty"); let total = 0; for entry in lot_area_m2_readings { total = total + entry; } return total / lot_area_m2_readings.len(); }
+    method lot_area_m2_label(value: Decimal) -> String { if (value >= 2000) { return "alto"; } if (value >= 800) { return "medio"; } if (value >= 300) { return "baixo"; } return "minimo"; }
+}
+component GloFyStdZoningRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method lots_per_1000_people(lots: Decimal, population: Decimal) -> Decimal { require(population > 0, "population must be positive"); return lots / population * 1000; }
+    method daily_lots(total_lots: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return total_lots / days; }
+    method completion_rate_percent(completed_lots: Decimal, total_lots: Decimal) -> Decimal { require(total_lots != 0, "total_lots must not be zero"); return completed_lots / total_lots * 100; }
+    method change_percent(current_lots: Decimal, previous_lots: Decimal) -> Decimal { require(previous_lots != 0, "previous_lots must not be zero"); return (current_lots - previous_lots) / previous_lots * 100; }
+    method rate_meets_target(rate_percent: Decimal, target_percent: Decimal) -> Bool { return rate_percent >= target_percent; }
+}
+component GloFyStdZoningGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method goal_progress_percent(current_lots: Decimal, goal_lots: Decimal) -> Decimal { require(goal_lots != 0, "goal_lots must not be zero"); return current_lots / goal_lots * 100; }
+    method lots_left_to_goal(goal_lots: Decimal, current_lots: Decimal) -> Decimal { return goal_lots - current_lots; }
+    method lots_needed_per_day(remaining_lots: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return remaining_lots / days; }
+    method projected_lots(current_lots: Decimal, lots_per_day: Decimal, days: Decimal) -> Decimal { return current_lots + lots_per_day * days; }
+    method goal_reached(current_lots: Decimal, goal_lots: Decimal) -> Bool { return current_lots >= goal_lots; }
+}
+component GloFyStdZoningReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method average_review_score(scores: List<Decimal>) -> Decimal { require(scores.len() > 0, "list must not be empty"); let total = 0; for entry in scores { total = total + entry; } return total / scores.len(); }
+    method highest_review_score(scores: List<Decimal>) -> Decimal { require(scores.len() > 0, "list must not be empty"); let best = scores.get(0); for entry in scores { if (entry > best) { best = entry; } } return best; }
+    method scores_at_least(scores: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in scores { if (entry >= threshold) { total = total + 1; } } return total; }
+    method approval_percent(approved_reviews: Decimal, total_reviews: Decimal) -> Decimal { require(total_reviews != 0, "total_reviews must not be zero"); return approved_reviews / total_reviews * 100; }
+    method review_label(score: Decimal) -> String { if (score >= 90) { return "excelente"; } if (score >= 75) { return "bom"; } if (score >= 60) { return "regular"; } return "fraco"; }
+}

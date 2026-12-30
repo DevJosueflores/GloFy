@@ -1,0 +1,11 @@
+// Grava 777 no setor 1, deslocamento 5, e le de volta
+LOADI R0, 777
+LOADI R1, 1
+LOADI R2, 5
+DWRITE R1, R2, R0
+LOADI R0, 0
+DREAD R0, R1, R2
+OUTS "DISCO LIDO = "
+OUTNUM R0
+OUTNL
+HALT

@@ -1,0 +1,40 @@
+// glofy::yachts — iates e navegacao, proprio GloFy, do zero.
+component GloFyStdYachts {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_guests(yachts: Decimal, guests_per_yacht: Decimal) -> Decimal { return yachts * guests_per_yacht; }
+    method speed_knots(nautical_miles: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return nautical_miles / hours; }
+    method fuel_left_percent(fuel_left_liters: Decimal, tank_liters: Decimal) -> Decimal { require(tank_liters != 0, "tank_liters must not be zero"); return fuel_left_liters / tank_liters * 100; }
+    method average_length_meters(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method length_label(meters: Decimal) -> String { if (meters >= 60) { return "mega"; } if (meters >= 30) { return "grande"; } if (meters >= 15) { return "medio"; } return "pequeno"; }
+}
+
+component GloFyStdYachtsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method yacht_per_hour(amount: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return amount / hours; }
+    method yacht_per_day(amount: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return amount / days; }
+    method yacht_capacity_percent(used: Decimal, capacity: Decimal) -> Decimal { require(capacity != 0, "capacity must not be zero"); return used / capacity * 100; }
+    method average_yacht_per_shift(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method yacht_capacity_label(percent: Decimal) -> String { if (percent >= 90) { return "critica"; } if (percent >= 70) { return "alta"; } if (percent >= 40) { return "moderada"; } return "baixa"; }
+}
+
+component GloFyStdYachtsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method yacht_goal_progress_percent(current: Decimal, goal: Decimal) -> Decimal { require(goal != 0, "goal must not be zero"); return current / goal * 100; }
+    method yacht_remaining_to_goal(goal: Decimal, current: Decimal) -> Decimal { return goal - current; }
+    method yacht_needed_per_day(remaining: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return remaining / days; }
+    method average_yacht_daily_progress(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method yacht_goal_reached(current: Decimal, goal: Decimal) -> Bool { return current >= goal; }
+}
+
+component GloFyStdYachtsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method average_yacht_score(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method best_yacht_score(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for item in values { if (item > best) { best = item; } } return best; }
+    method yacht_pass_percent(passed: Decimal, total: Decimal) -> Decimal { require(total != 0, "total must not be zero"); return passed / total * 100; }
+    method yacht_review_label(score: Decimal) -> String { if (score >= 90) { return "excelente"; } if (score >= 75) { return "bom"; } if (score >= 60) { return "regular"; } return "fraco"; }
+    method yacht_approved(score: Decimal) -> Bool { return score >= 60; }
+}

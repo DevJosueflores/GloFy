@@ -1,0 +1,13 @@
+// glofy::vision — visao, olhos e lentes, proprio GloFy, do zero.
+component GloFyStdVision {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method visual_acuity_percent(seen_lines: Decimal, total_lines: Decimal) -> Decimal { require(total_lines > 0, "total must be positive"); return seen_lines / total_lines * 100; }
+    method vision_label(diopters: Decimal) -> String { if (diopters >= 6) { return "alta correcao"; } if (diopters >= 3) { return "moderada"; } if (diopters >= 1) { return "leve"; } return "minima"; }
+    method eye_difference(right_diopter: Decimal, left_diopter: Decimal) -> Decimal { if (right_diopter >= left_diopter) { return right_diopter - left_diopter; } return left_diopter - right_diopter; }
+    method screen_distance_cm(inches: Decimal) -> Decimal { return inches * 2.54; }
+    method reading_breaks(screen_minutes: Decimal) -> Decimal { return (screen_minutes - screen_minutes % 20) / 20; }
+    method safe_screen_hours(hours: Decimal) -> Bool { return hours <= 8; }
+    method correct_answers_percent(correct: Decimal, total: Decimal) -> Decimal { require(total != 0, "total must not be zero"); return correct / total * 100; }
+    method total_correction(sphere: Decimal, cylinder: Decimal) -> Decimal { return sphere + cylinder; }
+}

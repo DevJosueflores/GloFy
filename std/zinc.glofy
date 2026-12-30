@@ -1,0 +1,37 @@
+// glofy::zinc — zinco e espessura de galvanizacao, proprio GloFy, do zero.
+component GloFyStdZinc {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_micrometers(micrometers_per_unit: Decimal, unit_count: Decimal) -> Decimal { return micrometers_per_unit * unit_count; }
+    method average_micrometers(micrometers_readings: List<Decimal>) -> Decimal { require(micrometers_readings.len() > 0, "list must not be empty"); let total = 0; for entry in micrometers_readings { total = total + entry; } return total / micrometers_readings.len(); }
+    method micrometers_percent_of_target(current_micrometers: Decimal, target_micrometers: Decimal) -> Decimal { require(target_micrometers != 0, "target must not be zero"); return current_micrometers / target_micrometers * 100; }
+    method micrometers_label(value: Decimal) -> String { if (value >= 500) { return "alta"; } if (value >= 250) { return "moderada"; } if (value >= 100) { return "baixa"; } return "minima"; }
+    method micrometers_loss_estimate(micrometers_value: Decimal) -> Decimal { return micrometers_value * 0.02; }
+}
+component GloFyStdZincRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method micrometers_per_hour(total_micrometers: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_micrometers / hours; }
+    method micrometers_change_percent(previous_micrometers: Decimal, current_micrometers: Decimal) -> Decimal { require(previous_micrometers != 0, "previous must not be zero"); return (current_micrometers - previous_micrometers) / previous_micrometers * 100; }
+    method average_daily_micrometers(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method micrometers_rate_label(rate: Decimal) -> String { if (rate >= 50) { return "alta"; } if (rate >= 25) { return "moderada"; } if (rate >= 10) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdZincGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_micrometers: Decimal, goal_micrometers: Decimal) -> Decimal { require(goal_micrometers != 0, "goal must not be zero"); return current_micrometers / goal_micrometers * 100; }
+    method remaining_micrometers(goal_micrometers: Decimal, current_micrometers: Decimal) -> Decimal { return goal_micrometers - current_micrometers; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_micrometers: Decimal, goal_micrometers: Decimal) -> Bool { return current_micrometers >= goal_micrometers; }
+}
+component GloFyStdZincReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_micrometers(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method micrometers_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method micrometers_range(highest_micrometers: Decimal, lowest_micrometers: Decimal) -> Decimal { return highest_micrometers - lowest_micrometers; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 500) { return "alta"; } if (average_value >= 250) { return "moderada"; } if (average_value >= 100) { return "baixa"; } return "minima"; }
+    method matches_unit(unit_name: String, expected_name: String) -> Bool { return unit_name.trim().lower() == expected_name.trim().lower(); }
+}

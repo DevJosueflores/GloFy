@@ -1,0 +1,25 @@
+// Fibonacci recursivo com CALL/RET e pilha
+LOADI R0, 10
+CALL fib
+OUTS "FIB(10) = "
+OUTNUM R0
+OUTNL
+HALT
+fib:
+LOADI R1, 2
+CMP R0, R1
+JL base
+PUSH R0
+DEC R0
+CALL fib
+MOV R2, R0
+POP R0
+PUSH R2
+LOADI R1, 2
+SUB R0, R0, R1
+CALL fib
+POP R2
+ADD R0, R2, R0
+RET
+base:
+RET

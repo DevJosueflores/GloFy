@@ -1,0 +1,37 @@
+// glofy::wines — vinhos, proprio GloFy, do zero.
+component GloFyStdWines {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_bottles(per_item_bottles: Decimal, item_count: Decimal) -> Decimal { return per_item_bottles * item_count; }
+    method average_bottles(bottles_readings: List<Decimal>) -> Decimal { require(bottles_readings.len() > 0, "list must not be empty"); let total = 0; for entry in bottles_readings { total = total + entry; } return total / bottles_readings.len(); }
+    method bottles_percent_of_target(current_bottles: Decimal, target_bottles: Decimal) -> Decimal { require(target_bottles != 0, "target must not be zero"); return current_bottles / target_bottles * 100; }
+    method bottles_label(value: Decimal) -> String { if (value >= 120) { return "alta"; } if (value >= 60) { return "moderada"; } if (value >= 24) { return "baixa"; } return "minima"; }
+    method glass_count_needed(bottles_value: Decimal) -> Decimal { return bottles_value * 4; }
+}
+component GloFyStdWinesRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method bottles_per_hour(total_bottles: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_bottles / hours; }
+    method bottles_change_percent(previous_bottles: Decimal, current_bottles: Decimal) -> Decimal { require(previous_bottles != 0, "previous must not be zero"); return (current_bottles - previous_bottles) / previous_bottles * 100; }
+    method average_daily_bottles(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method bottles_rate_label(rate: Decimal) -> String { if (rate >= 12) { return "alta"; } if (rate >= 6) { return "moderada"; } if (rate >= 2.4) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdWinesGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_bottles: Decimal, goal_bottles: Decimal) -> Decimal { require(goal_bottles != 0, "goal must not be zero"); return current_bottles / goal_bottles * 100; }
+    method remaining_bottles(goal_bottles: Decimal, current_bottles: Decimal) -> Decimal { return goal_bottles - current_bottles; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_bottles: Decimal, goal_bottles: Decimal) -> Bool { return current_bottles >= goal_bottles; }
+}
+component GloFyStdWinesReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_bottles(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method bottles_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method bottles_range(highest_bottles: Decimal, lowest_bottles: Decimal) -> Decimal { return highest_bottles - lowest_bottles; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 120) { return "alta"; } if (average_value >= 60) { return "moderada"; } if (average_value >= 24) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

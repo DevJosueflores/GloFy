@@ -1,0 +1,13 @@
+// glofy::waves — ondas, periodo e amplitude, proprio GloFy, do zero.
+component GloFyStdWaves {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method period_seconds(frequency_hz: Decimal) -> Decimal { require(frequency_hz > 0, "frequency must be positive"); return 1 / frequency_hz; }
+    method frequency_hz(period_seconds: Decimal) -> Decimal { require(period_seconds > 0, "period must be positive"); return 1 / period_seconds; }
+    method wave_speed(frequency_hz: Decimal, wavelength_m: Decimal) -> Decimal { return frequency_hz * wavelength_m; }
+    method wavelength_m(speed_ms: Decimal, frequency_hz: Decimal) -> Decimal { require(frequency_hz > 0, "frequency_hz must be positive"); return speed_ms / frequency_hz; }
+    method cycles_in_seconds(frequency_hz: Decimal, seconds: Decimal) -> Decimal { let total = frequency_hz * seconds; return total; }
+    method amplitude_range(peak: Decimal, trough: Decimal) -> Decimal { return peak - trough; }
+    method wave_label(height_m: Decimal) -> String { if (height_m >= 4) { return "enorme"; } if (height_m >= 2) { return "grande"; } if (height_m >= 1) { return "media"; } return "pequena"; }
+    method radio_frequency_mhz(mhz: Decimal) -> Bool { return mhz >= 88 && mhz <= 108; }
+}

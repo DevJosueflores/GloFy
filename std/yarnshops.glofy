@@ -1,0 +1,37 @@
+// glofy::yarnshops — lojas de fios, proprio GloFy, do zero.
+component GloFyStdYarnshops {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_skeins(per_item_skeins: Decimal, item_count: Decimal) -> Decimal { return per_item_skeins * item_count; }
+    method average_skeins(skeins_readings: List<Decimal>) -> Decimal { require(skeins_readings.len() > 0, "list must not be empty"); let total = 0; for entry in skeins_readings { total = total + entry; } return total / skeins_readings.len(); }
+    method skeins_percent_of_target(current_skeins: Decimal, target_skeins: Decimal) -> Decimal { require(target_skeins != 0, "target must not be zero"); return current_skeins / target_skeins * 100; }
+    method skeins_label(value: Decimal) -> String { if (value >= 200) { return "alta"; } if (value >= 100) { return "moderada"; } if (value >= 40) { return "baixa"; } return "minima"; }
+    method pattern_cost_estimate(skeins_value: Decimal) -> Decimal { return skeins_value * 0.6; }
+}
+component GloFyStdYarnshopsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method skeins_per_hour(total_skeins: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_skeins / hours; }
+    method skeins_change_percent(previous_skeins: Decimal, current_skeins: Decimal) -> Decimal { require(previous_skeins != 0, "previous must not be zero"); return (current_skeins - previous_skeins) / previous_skeins * 100; }
+    method average_daily_skeins(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method skeins_rate_label(rate: Decimal) -> String { if (rate >= 20) { return "alta"; } if (rate >= 10) { return "moderada"; } if (rate >= 4) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdYarnshopsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_skeins: Decimal, goal_skeins: Decimal) -> Decimal { require(goal_skeins != 0, "goal must not be zero"); return current_skeins / goal_skeins * 100; }
+    method remaining_skeins(goal_skeins: Decimal, current_skeins: Decimal) -> Decimal { return goal_skeins - current_skeins; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_skeins: Decimal, goal_skeins: Decimal) -> Bool { return current_skeins >= goal_skeins; }
+}
+component GloFyStdYarnshopsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_skeins(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method skeins_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method skeins_range(highest_skeins: Decimal, lowest_skeins: Decimal) -> Decimal { return highest_skeins - lowest_skeins; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 200) { return "alta"; } if (average_value >= 100) { return "moderada"; } if (average_value >= 40) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

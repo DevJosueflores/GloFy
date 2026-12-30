@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>GloFy VM — Máquina Virtual</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Segoe UI", system-ui, sans-serif;
+    background: #0d0f16; color: #e8eaf2; overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+  header {
+    height: 58px; flex: none; display: flex; align-items: center; gap: 14px;
+    padding: 0 20px; background: linear-gradient(90deg, #171a28, #1d1430);
+    border-bottom: 1px solid #2b2f45;
+  }
+  .logo {
+    width: 36px; height: 36px; border-radius: 9px; flex: none;
+    background: linear-gradient(135deg, #3b2ff0, #6a3df0);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 19px; color: #ffd76a;
+    box-shadow: 0 4px 14px rgba(106,61,240,.45);
+  }
+  header h1 { font-size: 19px; letter-spacing: .3px; }
+  header h1 span { color: #b79bff; }
+  header .sub { font-size: 12px; color: #8b93ad; margin-top: 1px; }
+  header .badge {
+    margin-left: auto; font-size: 12px; color: #ffd76a;
+    border: 1px solid #5a4a1f; background: rgba(255,215,106,.08);
+    padding: 6px 12px; border-radius: 999px; font-weight: 600;
+  }
+  main { flex: 1; display: flex; min-height: 0; }
+
+  /* lista de maquinas */
+  aside.lista {
+    width: 292px; flex: none; background: #12141f;
+    border-right: 1px solid #262a3e; padding: 16px 12px;
+    display: flex; flex-direction: column; gap: 8px; overflow-y: auto;
+  }
+  aside.lista h2 {
+    font-size: 11px; letter-spacing: 1.6px; color: #8b93ad;
+    text-transform: uppercase; margin: 2px 8px 8px;
+  }
+  .maquina {
+    display: flex; gap: 12px; align-items: center; width: 100%;
+    text-align: left; cursor: pointer; color: inherit;
+    background: #171a28; border: 1px solid #262a3e; border-radius: 12px;
+    padding: 12px; font: inherit; transition: border-color .15s, background .15s;
+  }
+  .maquina:hover { border-color: #4a3d8f; }
+  .maquina.ativa {
+    background: linear-gradient(135deg, rgba(59,47,240,.28), rgba(106,61,240,.14));
+    border-color: #6a3df0;
+  }
+  .maquina .icone {
+    width: 40px; height: 40px; flex: none; border-radius: 10px;
+    background: #0d0f16; border: 1px solid #2b2f45;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .maquina .nome { font-weight: 700; font-size: 14px; }
+  .maquina .desc { font-size: 12px; color: #8b93ad; margin-top: 2px; }
+  .ponto { width: 9px; height: 9px; border-radius: 50%; background: #3a3f58; flex: none; margin-left: auto; }
+  .ponto.ligada { background: #ffd76a; box-shadow: 0 0 8px #ffd76a; }
+  .ponto.finalizada { background: #b79bff; box-shadow: 0 0 8px #6a3df0; }
+
+  /* centro */
+  section.centro { flex: 1; display: flex; flex-direction: column; min-width: 0; padding: 16px 18px; gap: 14px; }
+  .toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: nowrap; }
+  .toolbar .titulo { margin-right: auto; min-width: 0; white-space: nowrap; }
+  .toolbar .titulo .nome { font-size: 20px; font-weight: 800; }
+  .toolbar .titulo .estado { font-size: 12.5px; color: #8b93ad; margin-top: 2px; }
+  .toolbar .titulo .estado b { color: #ffd76a; }
+  button.acao {
+    display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+    font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap;
+    padding: 10px 13px; border-radius: 10px; border: 1px solid #3a3f58;
+    background: #1a1d2c; color: #e8eaf2; transition: filter .15s, opacity .15s;
+  }
+  button.acao:hover:not(:disabled) { filter: brightness(1.25); }
+  button.acao:disabled { opacity: .38; cursor: not-allowed; }
+  button.acao.primaria { background: linear-gradient(135deg, #3b2ff0, #6a3df0); border-color: #6a3df0; color: #fff; }
+  button.acao.ouro { background: rgba(255,215,106,.12); border-color: #5a4a1f; color: #ffd76a; }
+  button.acao svg { width: 15px; height: 15px; flex: none; }
+
+  .monitor {
+    flex: 1; min-height: 0; background: #05060a; border: 1px solid #2b2f45;
+    border-radius: 16px; padding: 18px; display: flex; flex-direction: column;
+    box-shadow: inset 0 0 60px rgba(59,47,240,.12), 0 18px 40px rgba(0,0,0,.45);
+  }
+  .monitor .barra {
+    display: flex; align-items: center; gap: 8px; padding-bottom: 12px;
+    border-bottom: 1px solid #1c1f30; margin-bottom: 14px;
+    font-size: 12px; color: #8b93ad;
+  }
+  .monitor .barra .bolinha { width: 11px; height: 11px; border-radius: 50%; background: #2b2f45; }
+  .monitor .barra .bolinha:first-child { background: #6a3df0; }
+  .monitor .barra .bolinha:nth-child(2) { background: #ffd76a; }
+  .tela {
+    flex: 1; font-family: "Cascadia Code", Consolas, monospace;
+    font-size: 21px; line-height: 1.55; color: #dff5e6;
+    white-space: pre-wrap; word-break: break-word; overflow-y: auto;
+    text-shadow: 0 0 12px rgba(183,155,255,.35);
+  }
+  .tela .cursor { display: inline-block; width: 11px; height: 21px; background: #b79bff; vertical-align: -3px; animation: pisca 1s steps(1) infinite; }
+  @keyframes pisca { 50% { opacity: 0; } }
+  .tela.desligada { color: #565d78; display: flex; align-items: center; justify-content: center; font-size: 17px; text-shadow: none; }
+
+  /* painel direito */
+  aside.painel {
+    width: 318px; flex: none; background: #12141f;
+    border-left: 1px solid #262a3e; padding: 16px;
+    display: flex; flex-direction: column; gap: 14px; overflow-y: auto;
+  }
+  .cartao { background: #171a28; border: 1px solid #262a3e; border-radius: 14px; padding: 14px; }
+  .cartao h3 { font-size: 11px; letter-spacing: 1.6px; text-transform: uppercase; color: #8b93ad; margin-bottom: 12px; }
+  .regs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .reg { background: #0d0f16; border: 1px solid #262a3e; border-radius: 9px; padding: 8px 6px; text-align: center; }
+  .reg .rotulo { font-size: 10.5px; color: #8b93ad; font-weight: 700; letter-spacing: .8px; }
+  .reg .valor { font-family: Consolas, monospace; font-size: 16px; font-weight: 700; color: #ffd76a; margin-top: 2px; }
+  .linha { display: flex; justify-content: space-between; font-size: 13px; padding: 5px 0; border-bottom: 1px dashed #23263a; }
+  .linha:last-child { border-bottom: none; }
+  .linha .k { color: #8b93ad; }
+  .linha .v { font-family: Consolas, monospace; font-weight: 700; }
+  .medidor { height: 9px; border-radius: 99px; background: #0d0f16; border: 1px solid #262a3e; overflow: hidden; margin: 6px 0 10px; }
+  .medidor > div { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #3b2ff0, #6a3df0); transition: width .3s; }
+  .medidor.ouro > div { background: linear-gradient(90deg, #b8860b, #ffd76a); }
+  .eventos { font-family: Consolas, monospace; font-size: 11.5px; color: #9aa3c0; line-height: 1.7; word-break: break-all; }
+  .snap-info { font-size: 13px; color: #c9cede; line-height: 1.5; }
+  .snap-info b { color: #ffd76a; }
+
+  footer {
+    height: 34px; flex: none; display: flex; align-items: center; gap: 18px;
+    padding: 0 18px; font-size: 12px; color: #8b93ad;
+    background: #10121c; border-top: 1px solid #262a3e;
+  }
+  footer b { color: #e8eaf2; font-family: Consolas, monospace; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">G</div>
+  <div>
+    <h1>GloFy <span>VM</span></h1>
+    <div class="sub">Máquina virtual escrita somente na linguagem GloFy</div>
+  </div>
+  <div class="badge">CPU virtual · RAM · Disco · Snapshot</div>
+</header>
+
+<main>
+  <aside class="lista">
+    <h2>Máquinas virtuais</h2>
+    <div id="lista" style="display:flex;flex-direction:column;gap:8px"></div>
+  </aside>
+
+  <section class="centro">
+    <div class="toolbar">
+      <div class="titulo">
+        <div class="nome" id="titulo-nome">GloFyBox-1</div>
+        <div class="estado" id="titulo-estado">desligada</div>
+      </div>
+      <button class="acao primaria" id="btn-ligar"></button>
+      <button class="acao" id="btn-pausar"></button>
+      <button class="acao ouro" id="btn-snapshot"></button>
+      <button class="acao" id="btn-restaurar"></button>
+      <button class="acao" id="btn-reiniciar"></button>
+      <button class="acao" id="btn-desligar"></button>
+    </div>
+
+    <div class="monitor">
+      <div class="barra">
+        <span class="bolinha"></span><span class="bolinha"></span><span class="bolinha"></span>
+        <span id="monitor-rotulo" style="margin-left:8px">Tela da máquina — GloFyBox-1</span>
+      </div>
+      <div class="tela desligada" id="tela">Máquina desligada. Aperte Ligar.</div>
+    </div>
+  </section>
+
+  <aside class="painel">
+    <div class="cartao">
+      <h3>Processador virtual</h3>
+      <div class="regs" id="regs"></div>
+      <div style="height:10px"></div>
+      <div class="linha"><span class="k">PC (próxima instrução)</span><span class="v" id="pc">0</span></div>
+      <div class="linha"><span class="k">SP (pilha)</span><span class="v" id="sp">256</span></div>
+      <div class="linha"><span class="k">Flags Z / N</span><span class="v" id="flags">0 / 0</span></div>
+      <div class="linha"><span class="k">Ciclos executados</span><span class="v" id="ciclos">0</span></div>
+      <div class="linha"><span class="k">Programa convidado</span><span class="v" id="instrucoes">—</span></div>
+    </div>
+
+    <div class="cartao">
+      <h3>Memória e disco</h3>
+      <div class="linha"><span class="k">RAM virtual</span><span class="v" id="ram">256 células</span></div>
+      <div class="medidor"><div id="ram-barra" style="width:0%"></div></div>
+      <div class="linha"><span class="k">Disco virtual</span><span class="v" id="disco">8 setores × 64</span></div>
+      <div class="medidor ouro"><div id="disco-barra" style="width:0%"></div></div>
+      <div class="linha"><span class="k">Teclado virtual</span><span class="v">fila de teclas</span></div>
+      <div class="linha"><span class="k">Tela</span><span class="v">texto</span></div>
+    </div>
+
+    <div class="cartao">
+      <h3>Snapshot</h3>
+      <div class="snap-info" id="snap-info">Nenhum snapshot. Ligue a máquina e aperte <b>Snapshot</b> para guardar CPU, RAM, disco e tela no ponto exato.</div>
+    </div>
+
+    <div class="cartao">
+      <h3>Eventos da máquina</h3>
+      <div class="eventos" id="eventos">—</div>
+    </div>
+  </aside>
+</main>
+
+<footer>
+  <span>Estado: <b id="rodape-estado">desligada</b></span>
+  <span>Ciclos: <b id="rodape-ciclos">0</b></span>
+  <span>VM em GloFy · binário nativo · sem hipervisor de hardware ainda</span>
+</footer>
+
+<script>
+const ICONES = {
+  ligar: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>Ligar',
+  pausar: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>Pausar',
+  retomar: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>Retomar',
+  snapshot: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Snapshot',
+  restaurar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10a8 8 0 1 1 2 6"/><path d="M4 4v6h6"/></svg>Restaurar',
+  reiniciar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3v5h-5"/></svg>Reiniciar',
+  desligar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v8"/><path d="M6.3 6.5a8 8 0 1 0 11.4 0"/></svg>Desligar',
+  monitor: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#b79bff" stroke-width="1.8"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/></svg>'
+};
+let maquinas = [], atual = "boot", estadoAtual = null, timer = null, ocupado = false;
+
+const $ = id => document.getElementById(id);
+$("btn-ligar").innerHTML = ICONES.ligar;
+$("btn-pausar").innerHTML = ICONES.pausar;
+$("btn-snapshot").innerHTML = ICONES.snapshot;
+$("btn-restaurar").innerHTML = ICONES.restaurar;
+$("btn-reiniciar").innerHTML = ICONES.reiniciar;
+$("btn-desligar").innerHTML = ICONES.desligar;
+$("regs").innerHTML = Array.from({length: 8}, (_, i) =>
+  `<div class="reg"><div class="rotulo">R${i}</div><div class="valor" id="reg-${i}">0</div></div>`).join("");
+
+async function api(acao, maquina = atual) {
+  const r = await fetch("/api/acao", {
+    method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({maquina, acao})
+  });
+  return r.json();
+}
+
+function pararTimer() { if (timer) { clearInterval(timer); timer = null; } }
+function iniciarTimer() {
+  pararTimer();
+  timer = setInterval(async () => {
+    if (ocupado) return;
+    ocupado = true;
+    const e = await api("passo");
+    ocupado = false;
+    mostrar(e);
+    if (e.estado !== "executando") pararTimer();
+  }, 380);
+}
+
+function mostrar(e) {
+  if (!e || e.erro) return;
+  estadoAtual = e;
+  const m = e.maquina;
+  $("titulo-nome").textContent = m.nome;
+  $("monitor-rotulo").textContent = "Tela da máquina — " + m.nome;
+  const rotulo = {executando: "executando", pausada: "pausada",
+                  finalizada: "convidado finalizado", desligada: "desligada"}[e.estado] || e.estado;
+  $("titulo-estado").innerHTML = m.descricao + " · <b>" + rotulo + "</b>";
+  const tela = $("tela");
+  if (e.estado === "desligada") {
+    tela.className = "tela desligada";
+    tela.textContent = "Máquina desligada. Aperte Ligar.";
+  } else {
+    tela.className = "tela";
+    tela.innerHTML = "";
+    tela.appendChild(document.createTextNode(e.tela || ""));
+    if (e.estado === "executando") {
+      const c = document.createElement("span");
+      c.className = "cursor";
+      tela.appendChild(c);
+    }
+    tela.scrollTop = tela.scrollHeight;
+  }
+  (e.registradores || []).forEach((v, i) => $("reg-" + i).textContent = v);
+  $("pc").textContent = e.pc ?? 0;
+  $("sp").textContent = e.sp ?? 256;
+  $("flags").textContent = (e.flag_z ?? 0) + " / " + (e.flag_n ?? 0);
+  $("ciclos").textContent = e.ciclos ?? 0;
+  $("instrucoes").textContent = e.instrucoes ? e.instrucoes + " instruções" : "—";
+  $("ram").textContent = (e.ram ?? 256) + " células";
+  $("disco").textContent = (e.disco_setores ?? 8) + " setores × 64";
+  const usoPilha = e.ram ? Math.max(0, (e.ram - (e.sp ?? e.ram)) / e.ram * 100) : 0;
+  $("ram-barra").style.width = Math.max(usoPilha, e.estado === "desligada" ? 0 : 6) + "%";
+  $("disco-barra").style.width = (e.estado === "desligada" ? 0 : 18) + "%";
+  $("snap-info").innerHTML = e.snapshot_em === null || e.snapshot_em === undefined
+    ? "Nenhum snapshot. Ligue a máquina e aperte <b>Snapshot</b> para guardar CPU, RAM, disco e tela no ponto exato."
+    : "Snapshot guardado no ciclo <b>" + e.snapshot_em + "</b> (CPU + RAM + disco + tela). Aperte <b>Restaurar</b> para voltar ao ponto exato.";
+  $("eventos").textContent = (e.eventos && e.eventos.length) ? e.eventos.join("\n") : "—";
+  $("rodape-estado").textContent = rotulo;
+  $("rodape-ciclos").textContent = e.ciclos ?? 0;
+
+  const ligada = e.ligada && e.estado !== "desligada";
+  $("btn-ligar").disabled = ligada && e.estado !== "finalizada";
+  $("btn-pausar").disabled = !(ligada && (e.estado === "executando" || e.estado === "pausada"));
+  $("btn-pausar").innerHTML = e.estado === "pausada" ? ICONES.retomar : ICONES.pausar;
+  $("btn-snapshot").disabled = !ligada;
+  $("btn-restaurar").disabled = e.snapshot_em === null || e.snapshot_em === undefined;
+  $("btn-reiniciar").disabled = !ligada;
+  $("btn-desligar").disabled = !ligada;
+  document.querySelectorAll(".maquina").forEach(el => {
+    el.classList.toggle("ativa", el.dataset.id === atual);
+    const ponto = el.querySelector(".ponto");
+    if (el.dataset.id === atual) {
+      ponto.className = "ponto" + (e.estado === "finalizada" ? " finalizada" : ligada ? " ligada" : "");
+    }
+  });
+}
+
+async function agir(acao) {
+  pararTimer();
+  const e = await api(acao);
+  mostrar(e);
+  if (e.estado === "executando") iniciarTimer();
+}
+
+$("btn-ligar").onclick = () => agir("ligar");
+$("btn-reiniciar").onclick = () => agir("reiniciar");
+$("btn-desligar").onclick = () => agir("desligar");
+$("btn-snapshot").onclick = () => agir("snapshot");
+$("btn-restaurar").onclick = () => agir("restaurar");
+$("btn-pausar").onclick = () =>
+  agir(estadoAtual && estadoAtual.estado === "pausada" ? "retomar" : "pausar");
+
+(async () => {
+  maquinas = await (await fetch("/api/maquinas")).json();
+  $("lista").innerHTML = maquinas.map(m => `
+    <button class="maquina" data-id="${m.id}">
+      <span class="icone">${ICONES.monitor}</span>
+      <span><span class="nome">${m.nome}</span><br>
+      <span class="desc">${m.descricao}</span></span>
+      <span class="ponto"></span>
+    </button>`).join("");
+  document.querySelectorAll(".maquina").forEach(el => {
+    el.onclick = async () => {
+      pararTimer();
+      atual = el.dataset.id;
+      const e = await api("estado");
+      mostrar(e);
+      if (e.estado === "executando") iniciarTimer();
+    };
+  });
+  mostrar(await api("estado"));
+  if (new URLSearchParams(location.search).has("ligar")) agir("ligar");
+})();
+</script>
+</body>
+</html>

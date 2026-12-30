@@ -1,0 +1,13 @@
+// glofy::welding — soldagem, eletrodos e juntas, proprio GloFy, do zero.
+component GloFyStdWelding {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method amps_per_mm(current_amps: Decimal, thickness_mm: Decimal) -> Decimal { require(thickness_mm > 0, "thickness_mm must be positive"); return current_amps / thickness_mm; }
+    method current_label(amps: Decimal) -> String { if (amps >= 250) { return "alta"; } if (amps >= 140) { return "media"; } if (amps >= 70) { return "baixa"; } return "minima"; }
+    method electrodes_needed(weld_length_m: Decimal, electrodes_per_meter: Decimal) -> Decimal { return weld_length_m * electrodes_per_meter; }
+    method joint_done_percent(welded_cm: Decimal, total_cm: Decimal) -> Decimal { require(total_cm != 0, "total_cm must not be zero"); return welded_cm / total_cm * 100; }
+    method weld_left_cm(total_cm: Decimal, welded_cm: Decimal) -> Decimal { return total_cm - welded_cm; }
+    method good_current_amps(amps: Decimal) -> Bool { return amps >= 90 && amps <= 200; }
+    method total_weld_cm(first_pass_cm: Decimal, second_pass_cm: Decimal) -> Decimal { return first_pass_cm + second_pass_cm; }
+    method minutes_per_meter(minutes: Decimal, meters: Decimal) -> Decimal { require(meters > 0, "meters must be positive"); return minutes / meters; }
+}

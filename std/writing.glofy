@@ -1,0 +1,13 @@
+// glofy::writing — escrita, textos e revisao, proprio GloFy, do zero.
+component GloFyStdWriting {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method draft_words(draft: String) -> Decimal { let clean = draft.trim(); if (clean.len() == 0) { return 0; } return clean.split(" ").len(); }
+    method words_per_page(words: Decimal, pages: Decimal) -> Decimal { require(pages > 0, "pages must be positive"); return words / pages; }
+    method days_to_target(target_words: Decimal, words_per_day: Decimal) -> Decimal { require(words_per_day > 0, "words_per_day must be positive"); let periods = 0; let reached = 0; while (reached < target_words) { reached = reached + words_per_day; periods = periods + 1; } return periods; }
+    method draft_done_percent(words_written: Decimal, target_words: Decimal) -> Decimal { require(target_words != 0, "target_words must not be zero"); return words_written / target_words * 100; }
+    method words_this_week(daily_words: List<Decimal>) -> Decimal { let total = 0; for item in daily_words { total = total + item; } return total; }
+    method text_label(words: Decimal) -> String { if (words >= 50000) { return "romance"; } if (words >= 10000) { return "novela"; } if (words >= 2000) { return "conto"; } return "cronica"; }
+    method words_to_cut(current_words: Decimal, limit_words: Decimal) -> Decimal { return current_words - limit_words; }
+    method average_sentence_words(words: Decimal, sentences: Decimal) -> Decimal { require(sentences > 0, "sentences must be positive"); return words / sentences; }
+}

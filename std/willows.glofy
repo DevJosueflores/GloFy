@@ -1,0 +1,37 @@
+// glofy::willows — salgueiros de margens umidas, proprio GloFy, do zero.
+component GloFyStdWillows {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_height_m(height_m_per_unit: Decimal, unit_count: Decimal) -> Decimal { return height_m_per_unit * unit_count; }
+    method average_height_m(height_m_readings: List<Decimal>) -> Decimal { require(height_m_readings.len() > 0, "list must not be empty"); let total = 0; for entry in height_m_readings { total = total + entry; } return total / height_m_readings.len(); }
+    method height_m_percent_of_reference(current_height_m: Decimal, reference_height_m: Decimal) -> Decimal { require(reference_height_m != 0, "reference must not be zero"); return current_height_m / reference_height_m * 100; }
+    method height_m_label(value: Decimal) -> String { if (value >= 20) { return "alta"; } if (value >= 12) { return "moderada"; } if (value >= 5) { return "baixa"; } return "minima"; }
+    method feet_from_meters(value: Decimal) -> Decimal { return value * 3.281; }
+}
+component GloFyStdWillowsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method height_m_per_day(total_height_m: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return total_height_m / days; }
+    method height_m_change_percent(previous_height_m: Decimal, current_height_m: Decimal) -> Decimal { require(previous_height_m != 0, "previous must not be zero"); return (current_height_m - previous_height_m) / previous_height_m * 100; }
+    method average_daily_height_m(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method height_m_rate_label(rate: Decimal) -> String { if (rate >= 2) { return "alta"; } if (rate >= 1.2) { return "moderada"; } if (rate >= 0.5) { return "baixa"; } return "minima"; }
+    method rate_meets_reference(rate: Decimal, reference_rate: Decimal) -> Bool { return rate >= reference_rate; }
+}
+component GloFyStdWillowsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_height_m: Decimal, goal_height_m: Decimal) -> Decimal { require(goal_height_m != 0, "goal must not be zero"); return current_height_m / goal_height_m * 100; }
+    method remaining_height_m(goal_height_m: Decimal, current_height_m: Decimal) -> Decimal { return goal_height_m - current_height_m; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_height_m: Decimal, goal_height_m: Decimal) -> Bool { return current_height_m >= goal_height_m; }
+}
+component GloFyStdWillowsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_height_m(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method height_m_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method height_m_range(highest_height_m: Decimal, lowest_height_m: Decimal) -> Decimal { return highest_height_m - lowest_height_m; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 20) { return "alta"; } if (average_value >= 12) { return "moderada"; } if (average_value >= 5) { return "baixa"; } return "minima"; }
+    method matches_place(place_name: String, expected_name: String) -> Bool { return place_name.trim().lower() == expected_name.trim().lower(); }
+}

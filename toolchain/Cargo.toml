@@ -1,0 +1,8 @@
+[package]
+name = "glofy"
+version = "0.6.0"
+edition = "2021"
+description = "GloFy language toolchain (temporary internal bootstrap host)"
+license = "MIT"
+
+[dependencies]

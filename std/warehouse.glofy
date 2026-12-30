@@ -1,0 +1,13 @@
+// glofy::warehouse — estoque e armazenagem, proprio GloFy, do zero.
+component GloFyStdWarehouse {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method stock_value(units: Decimal, unit_cost: Decimal) -> Decimal { return units * unit_cost; }
+    method space_used_percent(used_slots: Decimal, total_slots: Decimal) -> Decimal { require(total_slots != 0, "total_slots must not be zero"); return used_slots / total_slots * 100; }
+    method boxes_per_shelf(boxes: Decimal, shelves: Decimal) -> Decimal { require(shelves > 0, "shelves must be positive"); return boxes / shelves; }
+    method shelves_needed(boxes: Decimal, boxes_per_shelf: Decimal) -> Decimal { require(boxes_per_shelf > 0, "boxes_per_shelf must be positive"); let full = (boxes - boxes % boxes_per_shelf) / boxes_per_shelf; if (boxes % boxes_per_shelf > 0) { return full + 1; } return full; }
+    method inventory_units(stocks: List<Decimal>) -> Decimal { let total = 0; for item in stocks { total = total + item; } return total; }
+    method average_stock(stocks: List<Decimal>) -> Decimal { require(stocks.len() > 0, "list must not be empty"); let total = 0; for item in stocks { total = total + item; } return total / stocks.len(); }
+    method low_stock_items(stocks: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; let i = 0; while (i < stocks.len()) { if (stocks.get(i) <= threshold) { total = total + 1; } i = i + 1; } return total; }
+    method occupancy_label(used_percent: Decimal) -> String { if (used_percent >= 90) { return "lotado"; } if (used_percent >= 70) { return "cheio"; } if (used_percent >= 40) { return "equilibrado"; } return "folgado"; }
+}

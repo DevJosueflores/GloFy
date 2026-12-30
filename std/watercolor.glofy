@@ -1,0 +1,37 @@
+// glofy::watercolor — aquarela e camadas de tinta, proprio GloFy, do zero.
+component GloFyStdWatercolor {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_paint_layers(paint_layers_per_work: Decimal, work_count: Decimal) -> Decimal { return paint_layers_per_work * work_count; }
+    method average_paint_layers(paint_layers_readings: List<Decimal>) -> Decimal { require(paint_layers_readings.len() > 0, "list must not be empty"); let total = 0; for entry in paint_layers_readings { total = total + entry; } return total / paint_layers_readings.len(); }
+    method paint_layers_percent_of_target(current_paint_layers: Decimal, target_paint_layers: Decimal) -> Decimal { require(target_paint_layers != 0, "target must not be zero"); return current_paint_layers / target_paint_layers * 100; }
+    method paint_layers_label(value: Decimal) -> String { if (value >= 12) { return "alta"; } if (value >= 6) { return "moderada"; } if (value >= 3) { return "baixa"; } return "minima"; }
+    method weekly_paint_layers(paint_layers_value: Decimal) -> Decimal { return paint_layers_value * 7; }
+}
+component GloFyStdWatercolorRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method paint_layers_per_hour(total_paint_layers: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_paint_layers / hours; }
+    method paint_layers_change_percent(previous_paint_layers: Decimal, current_paint_layers: Decimal) -> Decimal { require(previous_paint_layers != 0, "previous must not be zero"); return (current_paint_layers - previous_paint_layers) / previous_paint_layers * 100; }
+    method average_daily_paint_layers(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method paint_layers_rate_label(rate: Decimal) -> String { if (rate >= 3) { return "alta"; } if (rate >= 1.5) { return "moderada"; } if (rate >= 0.6) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdWatercolorGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_paint_layers: Decimal, goal_paint_layers: Decimal) -> Decimal { require(goal_paint_layers != 0, "goal must not be zero"); return current_paint_layers / goal_paint_layers * 100; }
+    method remaining_paint_layers(goal_paint_layers: Decimal, current_paint_layers: Decimal) -> Decimal { return goal_paint_layers - current_paint_layers; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_paint_layers: Decimal, goal_paint_layers: Decimal) -> Bool { return current_paint_layers >= goal_paint_layers; }
+}
+component GloFyStdWatercolorReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_paint_layers(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method paint_layers_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method paint_layers_range(highest_paint_layers: Decimal, lowest_paint_layers: Decimal) -> Decimal { return highest_paint_layers - lowest_paint_layers; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 12) { return "alta"; } if (average_value >= 6) { return "moderada"; } if (average_value >= 3) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

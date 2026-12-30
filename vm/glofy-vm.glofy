@@ -1,0 +1,811 @@
+// GloFy VM — sistema proprio de maquina virtual GloFy VM,
+// escrita somente na linguagem GloFy.
+//
+// A maquina virtual tem:
+//   - CPU virtual com 8 registradores (R0..R7), PC, SP e flags Z/N
+//   - memoria RAM virtual (celulas numericas enderecaveis)
+//   - disco virtual persistente (setores x celulas), sobrevive a
+//     desligar/ligar, como um disco .vdi
+//   - tela de texto virtual (OUT / OUTNUM / OUTS escrevem nela)
+//   - teclado virtual (fila de teclas, instrucao IN le)
+//   - ligar / desligar / pausar / retomar / reiniciar
+//   - snapshot completo (CPU + RAM + disco + tela + teclado)
+//     e restaurar snapshot quantas vezes quiser
+//   - montador (assembler) proprio: o programa convidado e escrito
+//     na linguagem de maquina da GloFy VM, com rotulos (labels)
+//
+// Honesto: e uma maquina virtual em software (emulador interpretado
+// ciclo a ciclo). Nao e hipervisor de hardware: nao usa VT-x/AMD-V,
+// nao roda sistema operacional de terceiros ainda. O convidado roda
+// o programa escrito para esta CPU virtual.
+//
+// Uso:
+//   glofy run glofy-vm.glofy            -> demonstracao completa
+//   ./glofy-vm guests/boot.gvm run      -> roda um convidado .gvm
+//     (binario nativo compilado pelo backend nativo da GloFy)
+
+// ---------- utilidades ----------
+
+fn zeros(n: Decimal) -> List<Decimal> {
+    let lista = [];
+    let i = 0;
+    while (i < n) {
+        lista.push(0);
+        i = i + 1;
+    }
+    return lista;
+}
+
+fn copiar_lista(original: List<Decimal>) -> List<Decimal> {
+    let copia = [];
+    let i = 0;
+    while (i < original.len()) {
+        copia.push(original[i]);
+        i = i + 1;
+    }
+    return copia;
+}
+
+fn conjunto_caracteres() -> String {
+    return " ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,:;!?+-*/%=()[]<>_#@";
+}
+
+fn codigo_do_caractere(caractere: String) -> Decimal {
+    let conjunto = conjunto_caracteres();
+    let i = 0;
+    while (i < conjunto.len()) {
+        if (conjunto.char_at(i) == caractere) {
+            return i;
+        }
+        i = i + 1;
+    }
+    return 0;
+}
+
+fn caractere_do_codigo(codigo: Decimal) -> String {
+    let conjunto = conjunto_caracteres();
+    if (codigo < 0 || codigo >= conjunto.len()) {
+        return "?";
+    }
+    return conjunto.char_at(codigo);
+}
+
+// ---------- conjunto de instrucoes da CPU virtual ----------
+// 0 NOP | 1 LOADI Rd, imm | 2 MOV Rd, Rs
+// 3 ADD Rd, Ra, Rb | 4 SUB | 5 MUL | 6 DIV | 7 MOD | 8 AND | 9 OR
+// 10 LOAD Rd, [Ra] | 11 STORE [Ra], Rs
+// 12 PUSH Rs | 13 POP Rd
+// 14 JMP rotulo | 15 JZ | 16 JNZ | 17 JL (menor) | 18 CALL | 19 RET
+// 20 CMP Ra, Rb | 21 IN Rd (teclado) | 22 OUT Rs (caractere)
+// 23 OUTNUM Rs | 24 OUTNL | 25 DREAD Rd, Rsetor, Rdesloc
+// 26 DWRITE Rsetor, Rdesloc, Rs | 27 HALT | 28 INC Rd | 29 DEC Rd
+// Pseudo-instrucao do montador: OUTS "texto" (escreve na tela, usa R7)
+
+fn opcode_de(nome: String) -> Decimal {
+    if (nome == "NOP") { return 0; }
+    if (nome == "LOADI") { return 1; }
+    if (nome == "MOV") { return 2; }
+    if (nome == "ADD") { return 3; }
+    if (nome == "SUB") { return 4; }
+    if (nome == "MUL") { return 5; }
+    if (nome == "DIV") { return 6; }
+    if (nome == "MOD") { return 7; }
+    if (nome == "AND") { return 8; }
+    if (nome == "OR") { return 9; }
+    if (nome == "LOAD") { return 10; }
+    if (nome == "STORE") { return 11; }
+    if (nome == "PUSH") { return 12; }
+    if (nome == "POP") { return 13; }
+    if (nome == "JMP") { return 14; }
+    if (nome == "JZ") { return 15; }
+    if (nome == "JNZ") { return 16; }
+    if (nome == "JL") { return 17; }
+    if (nome == "CALL") { return 18; }
+    if (nome == "RET") { return 19; }
+    if (nome == "CMP") { return 20; }
+    if (nome == "IN") { return 21; }
+    if (nome == "OUT") { return 22; }
+    if (nome == "OUTNUM") { return 23; }
+    if (nome == "OUTNL") { return 24; }
+    if (nome == "DREAD") { return 25; }
+    if (nome == "DWRITE") { return 26; }
+    if (nome == "HALT") { return 27; }
+    if (nome == "INC") { return 28; }
+    if (nome == "DEC") { return 29; }
+    return 0 - 1;
+}
+
+fn eh_registrador(operando: String) -> Bool {
+    if (operando.len() != 2) { return false; }
+    if (operando.char_at(0) != "R") { return false; }
+    return "01234567".contains(operando.char_at(1));
+}
+
+fn valor_operando(operando: String, rotulos: Map<Decimal>) -> Decimal {
+    if (eh_registrador(operando)) {
+        return number(operando.char_at(1));
+    }
+    if (operando.len() == 3 && operando.char_at(0) == "'") {
+        return codigo_do_caractere(operando.char_at(1));
+    }
+    if (rotulos.has(operando)) {
+        return rotulos.get(operando);
+    }
+    return number(operando);
+}
+
+fn texto_entre_aspas(linha: String) -> String {
+    let inicio = 0 - 1;
+    let fim = 0 - 1;
+    let i = 0;
+    while (i < linha.len()) {
+        if (linha.char_at(i) == "\"") {
+            if (inicio < 0) {
+                inicio = i;
+            } else {
+                fim = i;
+            }
+        }
+        i = i + 1;
+    }
+    require(inicio >= 0 && fim > inicio,
+            "OUTS precisa de texto entre aspas | OUTS needs quoted text");
+    return linha.substring(inicio + 1, fim);
+}
+
+// ---------- a maquina virtual ----------
+
+component VirtualMachine {
+    state {
+        nome: String,
+        estado: String,
+        ram_celulas: Decimal,
+        disco_setores: Decimal,
+        setor_celulas: Decimal,
+        registradores: List<Decimal>,
+        pc: Decimal,
+        sp: Decimal,
+        flag_z: Decimal,
+        flag_n: Decimal,
+        memoria: List<Decimal>,
+        disco: List<Decimal>,
+        tela: String,
+        teclado: List<Decimal>,
+        teclado_pos: Decimal,
+        codigo: List<Decimal>,
+        instrucoes: Decimal,
+        ciclos: Decimal,
+        tem_snapshot: Bool,
+        snap_registradores: List<Decimal>,
+        snap_pc: Decimal,
+        snap_sp: Decimal,
+        snap_flag_z: Decimal,
+        snap_flag_n: Decimal,
+        snap_memoria: List<Decimal>,
+        snap_disco: List<Decimal>,
+        snap_tela: String,
+        snap_teclado_pos: Decimal,
+        snap_ciclos: Decimal,
+    }
+
+    event MaquinaLigada(nome: String);
+    event MaquinaDesligada(nome: String);
+    event MaquinaPausada(nome: String);
+    event SnapshotCriado(nome: String);
+    event SnapshotRestaurado(nome: String);
+    event ConvidadoFinalizado(nome: String, ciclos: Decimal);
+
+    init(nome: String, ram_celulas: Decimal, disco_setores: Decimal) -> Component {
+        return instantiate(Self {
+            nome: nome,
+            estado: "desligada",
+            ram_celulas: ram_celulas,
+            disco_setores: disco_setores,
+            setor_celulas: 64,
+            registradores: zeros(8),
+            pc: 0,
+            sp: ram_celulas,
+            flag_z: 0,
+            flag_n: 0,
+            memoria: zeros(ram_celulas),
+            disco: zeros(disco_setores * 64),
+            tela: "",
+            teclado: [],
+            teclado_pos: 0,
+            codigo: [],
+            instrucoes: 0,
+            ciclos: 0,
+            tem_snapshot: false,
+            snap_registradores: zeros(8),
+            snap_pc: 0,
+            snap_sp: ram_celulas,
+            snap_flag_z: 0,
+            snap_flag_n: 0,
+            snap_memoria: zeros(ram_celulas),
+            snap_disco: zeros(disco_setores * 64),
+            snap_tela: "",
+            snap_teclado_pos: 0,
+            snap_ciclos: 0,
+        });
+    }
+
+    // ----- montador: programa convidado (.gvm) -> codigo da CPU -----
+    method carregar_programa(fonte: String) -> Decimal {
+        let linhas = fonte.split("\n");
+        let rotulos = map();
+        // passagem 1: rotulos e contagem de instrucoes
+        let endereco = 0;
+        let i = 0;
+        while (i < linhas.len()) {
+            let linha = linhas[i].trim();
+            if (linha.len() > 0 && !linha.starts_with("//")) {
+                if (linha.char_at(linha.len() - 1) == ":") {
+                    rotulos.put(linha.substring(0, linha.len() - 1), endereco);
+                } else if (linha.starts_with("OUTS")) {
+                    endereco = endereco + texto_entre_aspas(linha).len() * 2;
+                } else {
+                    endereco = endereco + 1;
+                }
+            }
+            i = i + 1;
+        }
+        // passagem 2: emissao do codigo (opcode, a, b, c por instrucao)
+        self.codigo = [];
+        i = 0;
+        while (i < linhas.len()) {
+            let linha = linhas[i].trim();
+            if (linha.len() > 0 && !linha.starts_with("//") && linha.char_at(linha.len() - 1) != ":") {
+                if (linha.starts_with("OUTS")) {
+                    let texto = texto_entre_aspas(linha);
+                    let j = 0;
+                    while (j < texto.len()) {
+                        self.codigo.push(1);
+                        self.codigo.push(7);
+                        self.codigo.push(codigo_do_caractere(texto.char_at(j)));
+                        self.codigo.push(0);
+                        self.codigo.push(22);
+                        self.codigo.push(7);
+                        self.codigo.push(0);
+                        self.codigo.push(0);
+                        j = j + 1;
+                    }
+                } else {
+                    let partes = linha.replace(",", " ").split(" ");
+                    let limpas = [];
+                    let k = 0;
+                    while (k < partes.len()) {
+                        if (partes[k].len() > 0) {
+                            limpas.push(partes[k]);
+                        }
+                        k = k + 1;
+                    }
+                    let opcode = opcode_de(limpas[0]);
+                    require(opcode >= 0,
+                            "instrucao desconhecida: " + limpas[0] +
+                            " | unknown instruction: " + limpas[0]);
+                    self.codigo.push(opcode);
+                    let op = 1;
+                    while (op < 4) {
+                        if (op < limpas.len()) {
+                            self.codigo.push(valor_operando(limpas[op], rotulos));
+                        } else {
+                            self.codigo.push(0);
+                        }
+                        op = op + 1;
+                    }
+                }
+            }
+            i = i + 1;
+        }
+        self.instrucoes = endereco;
+        return endereco;
+    }
+
+    // ----- energia e controle da GloFy VM -----
+    method ligar() {
+        require(self.instrucoes > 0,
+                "sem programa convidado carregado | no guest program loaded");
+        self.registradores = zeros(8);
+        self.memoria = zeros(self.ram_celulas);
+        self.pc = 0;
+        self.sp = self.ram_celulas;
+        self.flag_z = 0;
+        self.flag_n = 0;
+        self.tela = "";
+        self.teclado_pos = 0;
+        self.ciclos = 0;
+        self.estado = "executando";
+        emit MaquinaLigada(self.nome);
+    }
+
+    method desligar() {
+        self.estado = "desligada";
+        emit MaquinaDesligada(self.nome);
+    }
+
+    method pausar() {
+        if (self.estado == "executando") {
+            self.estado = "pausada";
+            emit MaquinaPausada(self.nome);
+        }
+    }
+
+    method retomar() {
+        if (self.estado == "pausada") {
+            self.estado = "executando";
+        }
+    }
+
+    method reiniciar() {
+        self.ligar();
+    }
+
+    // ----- snapshot completo -----
+    method criar_snapshot() {
+        self.snap_registradores = copiar_lista(self.registradores);
+        self.snap_pc = self.pc;
+        self.snap_sp = self.sp;
+        self.snap_flag_z = self.flag_z;
+        self.snap_flag_n = self.flag_n;
+        self.snap_memoria = copiar_lista(self.memoria);
+        self.snap_disco = copiar_lista(self.disco);
+        self.snap_tela = self.tela;
+        self.snap_teclado_pos = self.teclado_pos;
+        self.snap_ciclos = self.ciclos;
+        self.tem_snapshot = true;
+        emit SnapshotCriado(self.nome);
+    }
+
+    method restaurar_snapshot() {
+        require(self.tem_snapshot,
+                "nenhum snapshot existe | no snapshot exists");
+        self.registradores = copiar_lista(self.snap_registradores);
+        self.pc = self.snap_pc;
+        self.sp = self.snap_sp;
+        self.flag_z = self.snap_flag_z;
+        self.flag_n = self.snap_flag_n;
+        self.memoria = copiar_lista(self.snap_memoria);
+        self.disco = copiar_lista(self.snap_disco);
+        self.tela = self.snap_tela;
+        self.teclado_pos = self.snap_teclado_pos;
+        self.ciclos = self.snap_ciclos;
+        self.estado = "executando";
+        emit SnapshotRestaurado(self.nome);
+    }
+
+    // ----- teclado virtual -----
+    method tecla(valor: Decimal) {
+        self.teclado.push(valor);
+    }
+
+    // ----- CPU virtual: um ciclo -----
+    method armadilha(mensagem: String) -> Bool {
+        self.tela = self.tela + "\n[TRAP " + mensagem + "]";
+        self.estado = "finalizada";
+        return false;
+    }
+
+    method atualizar_flags(valor: Decimal) {
+        if (valor == 0) { self.flag_z = 1; } else { self.flag_z = 0; }
+        if (valor < 0) { self.flag_n = 1; } else { self.flag_n = 0; }
+    }
+
+    method empilhar(valor: Decimal) -> Bool {
+        if (self.sp <= 0) {
+            return self.armadilha("pilha cheia | stack overflow");
+        }
+        self.sp = self.sp - 1;
+        self.memoria[self.sp] = valor;
+        return true;
+    }
+
+    method desempilhar() -> Decimal {
+        let valor = self.memoria[self.sp];
+        self.sp = self.sp + 1;
+        return valor;
+    }
+
+    method passo() -> Bool {
+        if (self.estado != "executando") {
+            return false;
+        }
+        if (self.pc < 0 || self.pc >= self.instrucoes) {
+            return self.armadilha("PC fora do programa | PC out of program");
+        }
+        let base = self.pc * 4;
+        let opcode = self.codigo[base];
+        let a = self.codigo[base + 1];
+        let b = self.codigo[base + 2];
+        let c = self.codigo[base + 3];
+        self.pc = self.pc + 1;
+        self.ciclos = self.ciclos + 1;
+
+        if (opcode == 0) {
+            return true;
+        } else if (opcode == 1) {
+            self.registradores[a] = b;
+            self.atualizar_flags(b);
+        } else if (opcode == 2) {
+            self.registradores[a] = self.registradores[b];
+            self.atualizar_flags(self.registradores[a]);
+        } else if (opcode == 3) {
+            self.registradores[a] = self.registradores[b] + self.registradores[c];
+            self.atualizar_flags(self.registradores[a]);
+        } else if (opcode == 4) {
+            self.registradores[a] = self.registradores[b] - self.registradores[c];
+            self.atualizar_flags(self.registradores[a]);
+        } else if (opcode == 5) {
+            self.registradores[a] = self.registradores[b] * self.registradores[c];
+            self.atualizar_flags(self.registradores[a]);
+        } else if (opcode == 6) {
+            if (self.registradores[c] == 0) {
+                return self.armadilha("divisao por zero | division by zero");
+            }
+            self.registradores[a] = self.registradores[b] / self.registradores[c];
+            self.atualizar_flags(self.registradores[a]);
+        } else if (opcode == 7) {
+            if (self.registradores[c] == 0) {
+                return self.armadilha("divisao por zero | division by zero");
+            }
+            self.registradores[a] = self.registradores[b] % self.registradores[c];
+            self.atualizar_flags(self.registradores[a]);
+        } else if (opcode == 8) {
+            if (self.registradores[b] != 0 && self.registradores[c] != 0) {
+                self.registradores[a] = 1;
+            } else {
+                self.registradores[a] = 0;
+            }
+            self.atualizar_flags(self.registradores[a]);
+        } else if (opcode == 9) {
+            if (self.registradores[b] != 0 || self.registradores[c] != 0) {
+                self.registradores[a] = 1;
+            } else {
+                self.registradores[a] = 0;
+            }
+            self.atualizar_flags(self.registradores[a]);
+        } else if (opcode == 10) {
+            let endereco = self.registradores[b];
+            if (endereco < 0 || endereco >= self.ram_celulas) {
+                return self.armadilha("LOAD fora da RAM | LOAD out of RAM");
+            }
+            self.registradores[a] = self.memoria[endereco];
+            self.atualizar_flags(self.registradores[a]);
+        } else if (opcode == 11) {
+            let endereco = self.registradores[a];
+            if (endereco < 0 || endereco >= self.ram_celulas) {
+                return self.armadilha("STORE fora da RAM | STORE out of RAM");
+            }
+            self.memoria[endereco] = self.registradores[b];
+        } else if (opcode == 12) {
+            return self.empilhar(self.registradores[a]);
+        } else if (opcode == 13) {
+            if (self.sp >= self.ram_celulas) {
+                return self.armadilha("pilha vazia | stack underflow");
+            }
+            self.registradores[a] = self.desempilhar();
+        } else if (opcode == 14) {
+            self.pc = a;
+        } else if (opcode == 15) {
+            if (self.flag_z == 1) { self.pc = a; }
+        } else if (opcode == 16) {
+            if (self.flag_z == 0) { self.pc = a; }
+        } else if (opcode == 17) {
+            if (self.flag_n == 1) { self.pc = a; }
+        } else if (opcode == 18) {
+            if (!self.empilhar(self.pc)) { return false; }
+            self.pc = a;
+        } else if (opcode == 19) {
+            if (self.sp >= self.ram_celulas) {
+                return self.armadilha("RET sem CALL | RET without CALL");
+            }
+            self.pc = self.desempilhar();
+        } else if (opcode == 20) {
+            self.atualizar_flags(self.registradores[a] - self.registradores[b]);
+        } else if (opcode == 21) {
+            if (self.teclado_pos < self.teclado.len()) {
+                self.registradores[a] = self.teclado[self.teclado_pos];
+                self.teclado_pos = self.teclado_pos + 1;
+            } else {
+                self.registradores[a] = 0 - 1;
+            }
+        } else if (opcode == 22) {
+            self.tela = self.tela + caractere_do_codigo(self.registradores[a]);
+        } else if (opcode == 23) {
+            self.tela = self.tela + text(self.registradores[a]);
+        } else if (opcode == 24) {
+            self.tela = self.tela + "\n";
+        } else if (opcode == 25) {
+            let setor = self.registradores[b];
+            let desloc = self.registradores[c];
+            if (setor < 0 || setor >= self.disco_setores ||
+                desloc < 0 || desloc >= self.setor_celulas) {
+                return self.armadilha("DREAD fora do disco | DREAD out of disk");
+            }
+            self.registradores[a] = self.disco[setor * self.setor_celulas + desloc];
+        } else if (opcode == 26) {
+            let setor = self.registradores[a];
+            let desloc = self.registradores[b];
+            if (setor < 0 || setor >= self.disco_setores ||
+                desloc < 0 || desloc >= self.setor_celulas) {
+                return self.armadilha("DWRITE fora do disco | DWRITE out of disk");
+            }
+            self.disco[setor * self.setor_celulas + desloc] = self.registradores[c];
+        } else if (opcode == 27) {
+            self.estado = "finalizada";
+            emit ConvidadoFinalizado(self.nome, self.ciclos);
+            return false;
+        } else if (opcode == 28) {
+            self.registradores[a] = self.registradores[a] + 1;
+            self.atualizar_flags(self.registradores[a]);
+        } else if (opcode == 29) {
+            self.registradores[a] = self.registradores[a] - 1;
+            self.atualizar_flags(self.registradores[a]);
+        } else {
+            return self.armadilha("opcode invalido | invalid opcode");
+        }
+        return true;
+    }
+
+    method executar(max_ciclos: Decimal) -> Decimal {
+        let executados = 0;
+        while (executados < max_ciclos && self.estado == "executando") {
+            self.passo();
+            executados = executados + 1;
+        }
+        return executados;
+    }
+
+    // ----- leitura do estado (painel da maquina) -----
+    method estado_atual() -> String { return self.estado; }
+    method tela_atual() -> String { return self.tela; }
+    method registrador(i: Decimal) -> Decimal { return self.registradores[i]; }
+    method pc_atual() -> Decimal { return self.pc; }
+    method ciclos_atual() -> Decimal { return self.ciclos; }
+    method memoria_em(endereco: Decimal) -> Decimal { return self.memoria[endereco]; }
+    method disco_em(setor: Decimal, desloc: Decimal) -> Decimal {
+        return self.disco[setor * self.setor_celulas + desloc];
+    }
+
+    method painel() {
+        print("=== GloFy VM: " + self.nome + " ===");
+        print("estado:", self.estado,
+              "| RAM:", self.ram_celulas, "celulas",
+              "| disco:", self.disco_setores, "setores",
+              "| programa:", self.instrucoes, "instrucoes");
+        print("PC:", self.pc, "SP:", self.sp,
+              "Z:", self.flag_z, "N:", self.flag_n,
+              "ciclos:", self.ciclos);
+        print("R0:", self.registradores[0], "R1:", self.registradores[1],
+              "R2:", self.registradores[2], "R3:", self.registradores[3],
+              "R4:", self.registradores[4], "R5:", self.registradores[5],
+              "R6:", self.registradores[6], "R7:", self.registradores[7]);
+        print("--- tela da maquina ---");
+        print(self.tela);
+        print("------------------------");
+    }
+}
+
+// ---------- programas convidados de exemplo ----------
+
+fn convidado_boot() -> String {
+    return "OUTS \"GLOFY VM BOOT OK\"\nOUTNL\nOUTS \"CPU 8 REGISTRADORES, RAM E DISCO VIRTUAIS\"\nOUTNL\nHALT\n";
+}
+
+fn convidado_soma() -> String {
+    return "LOADI R0, 0\nLOADI R1, 1\nLOADI R2, 101\n" +
+           "loop:\nCMP R1, R2\nJZ fim\nADD R0, R0, R1\nINC R1\nJMP loop\n" +
+           "fim:\nOUTS \"SOMA 1..100 = \"\nOUTNUM R0\nOUTNL\nHALT\n";
+}
+
+fn convidado_fibonacci() -> String {
+    return "LOADI R0, 10\nCALL fib\nOUTS \"FIB(10) = \"\nOUTNUM R0\nOUTNL\nHALT\n" +
+           "fib:\nLOADI R1, 2\nCMP R0, R1\nJL base\n" +
+           "PUSH R0\nDEC R0\nCALL fib\nMOV R2, R0\nPOP R0\nPUSH R2\n" +
+           "LOADI R1, 2\nSUB R0, R0, R1\nCALL fib\nPOP R2\nADD R0, R2, R0\nRET\n" +
+           "base:\nRET\n";
+}
+
+fn convidado_teclado() -> String {
+    return "IN R0\nIN R1\nADD R2, R0, R1\nOUTS \"TECLADO: \"\nOUTNUM R0\n" +
+           "OUTS \" + \"\nOUTNUM R1\nOUTS \" = \"\nOUTNUM R2\nOUTNL\nHALT\n";
+}
+
+fn convidado_disco_gravar() -> String {
+    return "LOADI R0, 777\nLOADI R1, 1\nLOADI R2, 5\nDWRITE R1, R2, R0\n" +
+           "OUTS \"DISCO: 777 GRAVADO NO SETOR 1\"\nOUTNL\nHALT\n";
+}
+
+fn convidado_disco_ler() -> String {
+    return "LOADI R1, 1\nLOADI R2, 5\nDREAD R0, R1, R2\n" +
+           "OUTS \"DISCO LIDO = \"\nOUTNUM R0\nOUTNL\nHALT\n";
+}
+
+fn convidado_memoria() -> String {
+    return "LOADI R0, 40\nLOADI R1, 2\nADD R2, R0, R1\nLOADI R3, 100\n" +
+           "STORE R3, R2\nLOADI R2, 0\nLOAD R4, R3\nOUTS \"RAM[100] = \"\n" +
+           "OUTNUM R4\nOUTNL\nHALT\n";
+}
+
+// ---------- sessao da interface da GloFy VM ----------
+// A interface visual envia um arquivo de sessao e a VM real executa:
+//   // GLOFYVM-SESSION
+//   nome=GloFyBox-1
+//   programa=boot|soma|fibonacci|teclado|memoria|disco
+//   ciclos=120            (orcamento de ciclos desde o ligar)
+//   snapshot_em=60        (-1 = nenhum; cria snapshot nesse ciclo)
+//   modo=executando|pausado|restaurar|desligada
+// modo=restaurar: roda ate o snapshot, cria, roda ate o fim,
+// restaura o snapshot e executa "ciclos" a partir dele.
+fn sessao_interface(entrada: String) {
+    let nome = "GloFyBox-1";
+    let programa = "boot";
+    let ciclos = 1000000;
+    let snapshot_em = 0 - 1;
+    let modo = "executando";
+    let linhas = entrada.split("\n");
+    let i = 0;
+    while (i < linhas.len()) {
+        let partes = linhas[i].trim().split("=");
+        if (partes.len() == 2) {
+            if (partes[0] == "nome") { nome = partes[1]; }
+            if (partes[0] == "programa") { programa = partes[1]; }
+            if (partes[0] == "ciclos") { ciclos = number(partes[1]); }
+            if (partes[0] == "snapshot_em") { snapshot_em = number(partes[1]); }
+            if (partes[0] == "modo") { modo = partes[1]; }
+        }
+        i = i + 1;
+    }
+    let fonte = convidado_boot();
+    if (programa == "soma") { fonte = convidado_soma(); }
+    if (programa == "fibonacci") { fonte = convidado_fibonacci(); }
+    if (programa == "teclado") { fonte = convidado_teclado(); }
+    if (programa == "memoria") { fonte = convidado_memoria(); }
+    if (programa == "disco") {
+        fonte = convidado_disco_gravar() ;
+    }
+    let vm = VirtualMachine::instantiate(nome, 256, 8);
+    vm.carregar_programa(fonte);
+    if (programa == "teclado") {
+        vm.tecla(30);
+        vm.tecla(12);
+    }
+    vm.ligar();
+    if (modo == "restaurar" && snapshot_em >= 0) {
+        vm.executar(snapshot_em);
+        vm.criar_snapshot();
+        vm.executar(1000000);
+        vm.restaurar_snapshot();
+        vm.executar(ciclos);
+    } else {
+        if (snapshot_em >= 0 && snapshot_em <= ciclos) {
+            vm.executar(snapshot_em);
+            vm.criar_snapshot();
+            vm.executar(ciclos - snapshot_em);
+        } else {
+            vm.executar(ciclos);
+        }
+    }
+    if (programa == "disco" && modo != "restaurar") {
+        // prova de persistencia: desliga, liga o leitor, le o disco
+        vm.desligar();
+        vm.carregar_programa(convidado_disco_ler());
+        vm.ligar();
+        vm.executar(10000);
+    }
+    if (modo == "pausado") {
+        vm.pausar();
+        vm.executar(1000);
+    }
+    if (modo == "desligada") {
+        vm.desligar();
+    }
+    vm.painel();
+    print("snapshot_em:", snapshot_em, "| modo:", modo);
+}
+
+// ---------- entrada ----------
+
+main {
+    let entrada = input_text();
+    if (entrada.starts_with("// GLOFYVM-SESSION")) {
+        sessao_interface(entrada);
+    } else if (entrada.len() > 0 && !entrada.starts_with("// GloFy VM")) {
+        // modo convidado: ./glofy-vm guests/boot.gvm run
+        let vm = VirtualMachine::instantiate("Convidado", 256, 8);
+        vm.carregar_programa(entrada);
+        vm.ligar();
+        vm.executar(1000000);
+        vm.painel();
+    } else {
+        // demonstracao completa com provas
+        print("GloFy VM - maquina virtual escrita somente em GloFy");
+        print("");
+
+        // 1. boot
+        let vm = VirtualMachine::instantiate("GloFyBox-1", 256, 8);
+        vm.carregar_programa(convidado_boot());
+        vm.ligar();
+        vm.executar(10000);
+        vm.painel();
+        require(vm.tela_atual().contains("GLOFY VM BOOT OK"), "boot falhou");
+        require(vm.estado_atual() == "finalizada", "boot nao finalizou");
+        print("PASS boot");
+        print("");
+
+        // 2. calculo com laco + pausar/retomar + snapshot/restaurar
+        vm.carregar_programa(convidado_soma());
+        vm.ligar();
+        vm.executar(12);
+        vm.pausar();
+        let ciclos_pausada = vm.ciclos_atual();
+        vm.executar(1000);
+        require(vm.ciclos_atual() == ciclos_pausada,
+                "maquina pausada executou ciclos");
+        print("PASS pausar (nenhum ciclo executado pausada)");
+        vm.retomar();
+        vm.criar_snapshot();
+        let pc_snapshot = vm.pc_atual();
+        vm.executar(100000);
+        let tela_primeira = vm.tela_atual();
+        require(tela_primeira.contains("SOMA 1..100 = 5050"), "soma errada");
+        require(vm.registrador(0) == 5050, "R0 deveria ser 5050");
+        vm.painel();
+        print("PASS calculo soma 1..100 = 5050");
+        vm.restaurar_snapshot();
+        require(vm.pc_atual() == pc_snapshot, "snapshot nao restaurou o PC");
+        require(vm.estado_atual() == "executando", "snapshot nao retomou");
+        vm.executar(100000);
+        require(vm.tela_atual() == tela_primeira,
+                "apos restaurar, a tela difere da primeira execucao");
+        print("PASS snapshot/restaurar (mesma tela apos restaurar)");
+        print("");
+
+        // 3. fibonacci recursivo com CALL/RET e pilha
+        vm.carregar_programa(convidado_fibonacci());
+        vm.ligar();
+        vm.executar(100000);
+        vm.painel();
+        require(vm.tela_atual().contains("FIB(10) = 55"), "fibonacci errado");
+        print("PASS fibonacci recursivo = 55");
+        print("");
+
+        // 4. teclado virtual
+        vm.carregar_programa(convidado_teclado());
+        vm.tecla(30);
+        vm.tecla(12);
+        vm.ligar();
+        vm.executar(10000);
+        vm.painel();
+        require(vm.tela_atual().contains("TECLADO: 30 + 12 = 42"),
+                "teclado errado");
+        print("PASS teclado virtual 30 + 12 = 42");
+        print("");
+
+        // 5. memoria RAM virtual
+        vm.carregar_programa(convidado_memoria());
+        vm.ligar();
+        vm.executar(10000);
+        require(vm.memoria_em(100) == 42, "RAM[100] deveria ser 42");
+        require(vm.tela_atual().contains("RAM[100] = 42"), "tela RAM errada");
+        print("PASS memoria RAM virtual");
+        print("");
+
+        // 6. disco virtual persiste desligando e ligando
+        vm.carregar_programa(convidado_disco_gravar());
+        vm.ligar();
+        vm.executar(10000);
+        require(vm.disco_em(1, 5) == 777, "disco nao gravou 777");
+        vm.desligar();
+        require(vm.estado_atual() == "desligada", "nao desligou");
+        vm.carregar_programa(convidado_disco_ler());
+        vm.ligar();
+        vm.executar(10000);
+        vm.painel();
+        require(vm.tela_atual().contains("DISCO LIDO = 777"),
+                "disco nao persistiu apos desligar/ligar");
+        print("PASS disco virtual persistente apos desligar/ligar");
+        print("");
+
+        print("GloFy VM: todas as provas passaram");
+    }
+}

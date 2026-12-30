@@ -1,0 +1,12 @@
+// glofy::weather — clima, próprio GloFy, do zero.
+component GloFyStdWeather {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+
+    method dew_point_approx(temp_c: Decimal, humidity_percent: Decimal) -> Decimal { return temp_c - (100 - humidity_percent) / 5; }
+    method wind_chill_approx(temp_c: Decimal, wind_kmh: Decimal) -> Decimal { return temp_c - wind_kmh / 5; }
+    method rain_category(mm_day: Decimal) -> String { if (mm_day < 2.5) { return "fraca"; } if (mm_day < 10) { return "moderada"; } if (mm_day < 50) { return "forte"; } return "extrema"; }
+    method uv_category(uv: Decimal) -> String { if (uv < 3) { return "baixo"; } if (uv < 6) { return "moderado"; } if (uv < 8) { return "alto"; } return "muito alto"; }
+    method pressure_trend(now_hpa: Decimal, before_hpa: Decimal) -> String { let diff = now_hpa - before_hpa; if (diff > 1) { return "subindo"; } if (diff < 0 - 1) { return "caindo"; } return "estavel"; }
+    method temperature_range(min_c: Decimal, max_c: Decimal) -> Decimal { return max_c - min_c; }
+}

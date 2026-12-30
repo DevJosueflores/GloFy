@@ -1,0 +1,37 @@
+// glofy::waveguides — guias de onda e frequencia de corte, proprio GloFy, do zero.
+component GloFyStdWaveguides {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_gigahertz(gigahertz_per_unit: Decimal, unit_count: Decimal) -> Decimal { return gigahertz_per_unit * unit_count; }
+    method average_gigahertz(gigahertz_readings: List<Decimal>) -> Decimal { require(gigahertz_readings.len() > 0, "list must not be empty"); let total = 0; for entry in gigahertz_readings { total = total + entry; } return total / gigahertz_readings.len(); }
+    method gigahertz_percent_of_target(current_gigahertz: Decimal, target_gigahertz: Decimal) -> Decimal { require(target_gigahertz != 0, "target must not be zero"); return current_gigahertz / target_gigahertz * 100; }
+    method gigahertz_label(value: Decimal) -> String { if (value >= 100) { return "alta"; } if (value >= 50) { return "moderada"; } if (value >= 20) { return "baixa"; } return "minima"; }
+    method gigahertz_loss_estimate(gigahertz_value: Decimal) -> Decimal { return gigahertz_value * 0.02; }
+}
+component GloFyStdWaveguidesRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method gigahertz_per_hour(total_gigahertz: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_gigahertz / hours; }
+    method gigahertz_change_percent(previous_gigahertz: Decimal, current_gigahertz: Decimal) -> Decimal { require(previous_gigahertz != 0, "previous must not be zero"); return (current_gigahertz - previous_gigahertz) / previous_gigahertz * 100; }
+    method average_daily_gigahertz(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method gigahertz_rate_label(rate: Decimal) -> String { if (rate >= 10) { return "alta"; } if (rate >= 5) { return "moderada"; } if (rate >= 2) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdWaveguidesGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_gigahertz: Decimal, goal_gigahertz: Decimal) -> Decimal { require(goal_gigahertz != 0, "goal must not be zero"); return current_gigahertz / goal_gigahertz * 100; }
+    method remaining_gigahertz(goal_gigahertz: Decimal, current_gigahertz: Decimal) -> Decimal { return goal_gigahertz - current_gigahertz; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_gigahertz: Decimal, goal_gigahertz: Decimal) -> Bool { return current_gigahertz >= goal_gigahertz; }
+}
+component GloFyStdWaveguidesReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_gigahertz(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method gigahertz_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method gigahertz_range(highest_gigahertz: Decimal, lowest_gigahertz: Decimal) -> Decimal { return highest_gigahertz - lowest_gigahertz; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 100) { return "alta"; } if (average_value >= 50) { return "moderada"; } if (average_value >= 20) { return "baixa"; } return "minima"; }
+    method matches_unit(unit_name: String, expected_name: String) -> Bool { return unit_name.trim().lower() == expected_name.trim().lower(); }
+}

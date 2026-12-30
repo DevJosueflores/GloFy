@@ -1,0 +1,13 @@
+// glofy::wholesale — atacado e grandes pedidos, proprio GloFy, do zero.
+component GloFyStdWholesale {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method bulk_total(quantity: Decimal, unit_price: Decimal) -> Decimal { let total = quantity * unit_price; if (quantity >= 100) { return total * 0.9; } return total; }
+    method unit_cost(order_total: Decimal, units: Decimal) -> Decimal { require(units > 0, "units must be positive"); return order_total / units; }
+    method margin_percent(profit: Decimal, revenue: Decimal) -> Decimal { require(revenue != 0, "revenue must not be zero"); return profit / revenue * 100; }
+    method minimum_order_met(quantity: Decimal) -> Bool { return quantity >= 50; }
+    method pallets_needed(units: Decimal, units_per_pallet: Decimal) -> Decimal { require(units_per_pallet > 0, "units_per_pallet must be positive"); let units = 0; let covered = 0; while (covered < units) { covered = covered + units_per_pallet; units = units + 1; } return units; }
+    method total_weight_kg(units: Decimal, unit_weight_kg: Decimal) -> Decimal { return units * unit_weight_kg; }
+    method lead_time_days(production_days: Decimal, transit_days: Decimal) -> Decimal { return production_days + transit_days; }
+    method order_label(order_total: Decimal) -> String { if (order_total >= 50000) { return "grande"; } if (order_total >= 10000) { return "medio"; } if (order_total >= 2000) { return "pequeno"; } return "minimo"; }
+}

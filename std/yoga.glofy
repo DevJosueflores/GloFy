@@ -1,0 +1,13 @@
+// glofy::yoga — ioga, respiracao e posturas, proprio GloFy, do zero.
+component GloFyStdYoga {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method weekly_minutes(minutes_per_session: Decimal, sessions: Decimal) -> Decimal { return minutes_per_session * sessions; }
+    method breath_cycle_seconds(inhale_seconds: Decimal, exhale_seconds: Decimal) -> Decimal { return inhale_seconds + exhale_seconds; }
+    method breaths_per_minute(seconds_per_minute: Decimal, cycle_seconds: Decimal) -> Decimal { require(cycle_seconds > 0, "cycle_seconds must be positive"); return seconds_per_minute / cycle_seconds; }
+    method flexibility_progress(current_cm: Decimal, goal_cm: Decimal) -> Decimal { require(goal_cm != 0, "goal_cm must not be zero"); return current_cm / goal_cm * 100; }
+    method session_label(minutes: Decimal) -> String { if (minutes >= 90) { return "completa"; } if (minutes >= 60) { return "longa"; } if (minutes >= 30) { return "media"; } return "curta"; }
+    method hold_seconds_left(target_seconds: Decimal, elapsed_seconds: Decimal) -> Decimal { return target_seconds - elapsed_seconds; }
+    method long_holds(hold_seconds: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for item in hold_seconds { if (item >= threshold) { total = total + 1; } } return total; }
+    method regular_practice(sessions_per_week: Decimal) -> Bool { return sessions_per_week >= 3; }
+}
