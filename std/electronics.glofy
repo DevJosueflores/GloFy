@@ -1,0 +1,15 @@
+// glofy::electronics — eletrônica, próprio GloFy, do zero.
+component GloFyStdElectronics {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+
+    method ohms_law_voltage(current: Decimal, resistance: Decimal) -> Decimal { return current * resistance; }
+    method ohms_law_current(voltage: Decimal, resistance: Decimal) -> Decimal { require(resistance > 0, "resistance positive"); return voltage / resistance; }
+    method power_watts(voltage: Decimal, current: Decimal) -> Decimal { return voltage * current; }
+    method series_resistance(values: List<Decimal>) -> Decimal { let t = 0; for v in values { t = t + v; } return t; }
+    method parallel_two(a: Decimal, b: Decimal) -> Decimal { require(a + b > 0, "positive"); return a * b / (a + b); }
+    method led_resistor(source_v: Decimal, led_v: Decimal, current_a: Decimal) -> Decimal { require(current_a > 0, "current positive"); return (source_v - led_v) / current_a; }
+    method frequency_hz(period_s: Decimal) -> Decimal { require(period_s > 0, "period positive"); return 1 / period_s; }
+    method voltage_divider(vin: Decimal, r1: Decimal, r2: Decimal) -> Decimal { require(r1 + r2 > 0, "positive"); return vin * r2 / (r1 + r2); }
+    method battery_hours(mah: Decimal, load_ma: Decimal) -> Decimal { require(load_ma > 0, "load positive"); return mah / load_ma; }
+}

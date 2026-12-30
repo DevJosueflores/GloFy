@@ -1,0 +1,37 @@
+// glofy::ducks — patos aquatico voadores, proprio GloFy, do zero.
+component GloFyStdDucks {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_flight_km_day(flight_km_day_per_unit: Decimal, unit_count: Decimal) -> Decimal { return flight_km_day_per_unit * unit_count; }
+    method average_flight_km_day(flight_km_day_readings: List<Decimal>) -> Decimal { require(flight_km_day_readings.len() > 0, "list must not be empty"); let total = 0; for entry in flight_km_day_readings { total = total + entry; } return total / flight_km_day_readings.len(); }
+    method flight_km_day_percent_of_reference(current_flight_km_day: Decimal, reference_flight_km_day: Decimal) -> Decimal { require(reference_flight_km_day != 0, "reference must not be zero"); return current_flight_km_day / reference_flight_km_day * 100; }
+    method flight_km_day_label(value: Decimal) -> String { if (value >= 500) { return "alta"; } if (value >= 250) { return "moderada"; } if (value >= 100) { return "baixa"; } return "minima"; }
+    method miles_from_km(value: Decimal) -> Decimal { return value * 0.621; }
+}
+component GloFyStdDucksRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method flight_km_day_per_day(total_flight_km_day: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return total_flight_km_day / days; }
+    method flight_km_day_change_percent(previous_flight_km_day: Decimal, current_flight_km_day: Decimal) -> Decimal { require(previous_flight_km_day != 0, "previous must not be zero"); return (current_flight_km_day - previous_flight_km_day) / previous_flight_km_day * 100; }
+    method average_daily_flight_km_day(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method flight_km_day_rate_label(rate: Decimal) -> String { if (rate >= 50) { return "alta"; } if (rate >= 25) { return "moderada"; } if (rate >= 10) { return "baixa"; } return "minima"; }
+    method rate_meets_reference(rate: Decimal, reference_rate: Decimal) -> Bool { return rate >= reference_rate; }
+}
+component GloFyStdDucksGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_flight_km_day: Decimal, goal_flight_km_day: Decimal) -> Decimal { require(goal_flight_km_day != 0, "goal must not be zero"); return current_flight_km_day / goal_flight_km_day * 100; }
+    method remaining_flight_km_day(goal_flight_km_day: Decimal, current_flight_km_day: Decimal) -> Decimal { return goal_flight_km_day - current_flight_km_day; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_flight_km_day: Decimal, goal_flight_km_day: Decimal) -> Bool { return current_flight_km_day >= goal_flight_km_day; }
+}
+component GloFyStdDucksReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_flight_km_day(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method flight_km_day_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method flight_km_day_range(highest_flight_km_day: Decimal, lowest_flight_km_day: Decimal) -> Decimal { return highest_flight_km_day - lowest_flight_km_day; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 500) { return "alta"; } if (average_value >= 250) { return "moderada"; } if (average_value >= 100) { return "baixa"; } return "minima"; }
+    method matches_place(place_name: String, expected_name: String) -> Bool { return place_name.trim().lower() == expected_name.trim().lower(); }
+}

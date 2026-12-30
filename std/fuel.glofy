@@ -1,0 +1,13 @@
+// glofy::fuel — combustivel, consumo e autonomia, proprio GloFy, do zero.
+component GloFyStdFuel {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method km_per_liter(distance_km: Decimal, liters: Decimal) -> Decimal { require(liters > 0, "liters must be positive"); return distance_km / liters; }
+    method liters_needed(distance_km: Decimal, km_per_liter: Decimal) -> Decimal { require(km_per_liter > 0, "km_per_liter must be positive"); return distance_km / km_per_liter; }
+    method fuel_cost(liters: Decimal, price_per_liter: Decimal) -> Decimal { return liters * price_per_liter; }
+    method range_km(tank_liters: Decimal, km_per_liter: Decimal) -> Decimal { return tank_liters * km_per_liter; }
+    method tank_level_percent(liters_now: Decimal, tank_capacity: Decimal) -> Decimal { require(tank_capacity != 0, "tank_capacity must not be zero"); return liters_now / tank_capacity * 100; }
+    method cost_per_km(fuel_cost: Decimal, distance_km: Decimal) -> Decimal { require(distance_km > 0, "distance_km must be positive"); let each = fuel_cost / distance_km; return each; }
+    method efficiency_label(km_per_liter: Decimal) -> String { if (km_per_liter >= 18) { return "excelente"; } if (km_per_liter >= 13) { return "boa"; } if (km_per_liter >= 9) { return "regular"; } return "alta consumo"; }
+    method liters_to_gallons(liters: Decimal) -> Decimal { return liters * 0.264172; }
+}

@@ -1,0 +1,37 @@
+// glofy::engraving — gravura e copias impressas, proprio GloFy, do zero.
+component GloFyStdEngraving {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_prints(prints_per_work: Decimal, work_count: Decimal) -> Decimal { return prints_per_work * work_count; }
+    method average_prints(prints_readings: List<Decimal>) -> Decimal { require(prints_readings.len() > 0, "list must not be empty"); let total = 0; for entry in prints_readings { total = total + entry; } return total / prints_readings.len(); }
+    method prints_percent_of_target(current_prints: Decimal, target_prints: Decimal) -> Decimal { require(target_prints != 0, "target must not be zero"); return current_prints / target_prints * 100; }
+    method prints_label(value: Decimal) -> String { if (value >= 100) { return "alta"; } if (value >= 50) { return "moderada"; } if (value >= 25) { return "baixa"; } return "minima"; }
+    method monthly_prints(prints_value: Decimal) -> Decimal { return prints_value * 30; }
+}
+component GloFyStdEngravingRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method prints_per_hour(total_prints: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_prints / hours; }
+    method prints_change_percent(previous_prints: Decimal, current_prints: Decimal) -> Decimal { require(previous_prints != 0, "previous must not be zero"); return (current_prints - previous_prints) / previous_prints * 100; }
+    method average_daily_prints(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method prints_rate_label(rate: Decimal) -> String { if (rate >= 25) { return "alta"; } if (rate >= 12.5) { return "moderada"; } if (rate >= 5) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdEngravingGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_prints: Decimal, goal_prints: Decimal) -> Decimal { require(goal_prints != 0, "goal must not be zero"); return current_prints / goal_prints * 100; }
+    method remaining_prints(goal_prints: Decimal, current_prints: Decimal) -> Decimal { return goal_prints - current_prints; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_prints: Decimal, goal_prints: Decimal) -> Bool { return current_prints >= goal_prints; }
+}
+component GloFyStdEngravingReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_prints(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method prints_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method prints_range(highest_prints: Decimal, lowest_prints: Decimal) -> Decimal { return highest_prints - lowest_prints; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 100) { return "alta"; } if (average_value >= 50) { return "moderada"; } if (average_value >= 25) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

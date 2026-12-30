@@ -1,0 +1,37 @@
+// glofy::golf — golfe e tacadas por rodada, proprio GloFy, do zero.
+component GloFyStdGolf {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_strokes(strokes_per_match: Decimal, match_count: Decimal) -> Decimal { return strokes_per_match * match_count; }
+    method average_strokes(strokes_readings: List<Decimal>) -> Decimal { require(strokes_readings.len() > 0, "list must not be empty"); let total = 0; for entry in strokes_readings { total = total + entry; } return total / strokes_readings.len(); }
+    method strokes_percent_of_target(current_strokes: Decimal, target_strokes: Decimal) -> Decimal { require(target_strokes != 0, "target must not be zero"); return current_strokes / target_strokes * 100; }
+    method strokes_label(value: Decimal) -> String { if (value >= 144) { return "alta"; } if (value >= 72) { return "moderada"; } if (value >= 36) { return "baixa"; } return "minima"; }
+    method monthly_strokes(strokes_value: Decimal) -> Decimal { return strokes_value * 30; }
+}
+component GloFyStdGolfRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method strokes_per_hour(total_strokes: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_strokes / hours; }
+    method strokes_change_percent(previous_strokes: Decimal, current_strokes: Decimal) -> Decimal { require(previous_strokes != 0, "previous must not be zero"); return (current_strokes - previous_strokes) / previous_strokes * 100; }
+    method average_daily_strokes(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method strokes_rate_label(rate: Decimal) -> String { if (rate >= 36) { return "alta"; } if (rate >= 18) { return "moderada"; } if (rate >= 7.2) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdGolfGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_strokes: Decimal, goal_strokes: Decimal) -> Decimal { require(goal_strokes != 0, "goal must not be zero"); return current_strokes / goal_strokes * 100; }
+    method remaining_strokes(goal_strokes: Decimal, current_strokes: Decimal) -> Decimal { return goal_strokes - current_strokes; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_strokes: Decimal, goal_strokes: Decimal) -> Bool { return current_strokes >= goal_strokes; }
+}
+component GloFyStdGolfReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_strokes(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method strokes_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method strokes_range(highest_strokes: Decimal, lowest_strokes: Decimal) -> Decimal { return highest_strokes - lowest_strokes; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 144) { return "alta"; } if (average_value >= 72) { return "moderada"; } if (average_value >= 36) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

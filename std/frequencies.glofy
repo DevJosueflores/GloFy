@@ -1,0 +1,37 @@
+// glofy::frequencies — frequencias de ondas e som, proprio GloFy, do zero.
+component GloFyStdFrequencies {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_hertz(hertz_per_unit: Decimal, unit_count: Decimal) -> Decimal { return hertz_per_unit * unit_count; }
+    method average_hertz(hertz_readings: List<Decimal>) -> Decimal { require(hertz_readings.len() > 0, "list must not be empty"); let total = 0; for entry in hertz_readings { total = total + entry; } return total / hertz_readings.len(); }
+    method hertz_percent_of_reference(current_hertz: Decimal, reference_hertz: Decimal) -> Decimal { require(reference_hertz != 0, "reference must not be zero"); return current_hertz / reference_hertz * 100; }
+    method hertz_label(value: Decimal) -> String { if (value >= 20000) { return "alta"; } if (value >= 1000) { return "moderada"; } if (value >= 20) { return "baixa"; } return "minima"; }
+    method kilohertz_from_hertz(value: Decimal) -> Decimal { return value * 0.001; }
+}
+component GloFyStdFrequenciesRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method hertz_per_day(total_hertz: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return total_hertz / days; }
+    method hertz_change_percent(previous_hertz: Decimal, current_hertz: Decimal) -> Decimal { require(previous_hertz != 0, "previous must not be zero"); return (current_hertz - previous_hertz) / previous_hertz * 100; }
+    method average_daily_hertz(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method hertz_rate_label(rate: Decimal) -> String { if (rate >= 2000) { return "alta"; } if (rate >= 100) { return "moderada"; } if (rate >= 2) { return "baixa"; } return "minima"; }
+    method rate_meets_reference(rate: Decimal, reference_rate: Decimal) -> Bool { return rate >= reference_rate; }
+}
+component GloFyStdFrequenciesGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_hertz: Decimal, goal_hertz: Decimal) -> Decimal { require(goal_hertz != 0, "goal must not be zero"); return current_hertz / goal_hertz * 100; }
+    method remaining_hertz(goal_hertz: Decimal, current_hertz: Decimal) -> Decimal { return goal_hertz - current_hertz; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_hertz: Decimal, goal_hertz: Decimal) -> Bool { return current_hertz >= goal_hertz; }
+}
+component GloFyStdFrequenciesReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_hertz(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method hertz_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method hertz_range(highest_hertz: Decimal, lowest_hertz: Decimal) -> Decimal { return highest_hertz - lowest_hertz; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 20000) { return "alta"; } if (average_value >= 1000) { return "moderada"; } if (average_value >= 20) { return "baixa"; } return "minima"; }
+    method matches_place(place_name: String, expected_name: String) -> Bool { return place_name.trim().lower() == expected_name.trim().lower(); }
+}

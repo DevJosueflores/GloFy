@@ -1,0 +1,30 @@
+// glofy::events — registro de eventos próprio GloFy, do zero.
+component GloFyStdEventLog {
+    state {
+        log: EventLog,
+        owner: String,
+    }
+
+    init() -> Component {
+        return instantiate(Self {
+            log: event_log(),
+            owner: caller(),
+        });
+    }
+
+    method record(name: String) {
+        self.log.record(name);
+    }
+
+    method count() -> Decimal {
+        return self.log.count();
+    }
+
+    method last() -> String {
+        return self.log.last();
+    }
+
+    method all() -> List<String> {
+        return self.log.all();
+    }
+}

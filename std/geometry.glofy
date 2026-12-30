@@ -1,0 +1,106 @@
+// glofy::geometry — geometria própria GloFy, do zero.
+component GloFyStdGeometry {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method pi() -> Decimal { return 3.141593; }
+    method sqrt(x: Decimal) -> Decimal {
+        require(x >= 0, "sqrt of negative");
+        if (x == 0) { return 0; }
+        let guess = self.trunc6(x); if (guess < 1) { guess = 1; }
+        let i = 0;
+        while (i < 60) { guess = self.mul6(guess + self.div_to(x, guess), 0.5); i = i + 1; }
+        return guess;
+    }
+    method trunc6(x: Decimal) -> Decimal { return x - (x % 0.000001); }
+    method abs_of(x: Decimal) -> Decimal {
+        if (x < 0) {
+            return 0 - x;
+        }
+        return x;
+    }
+
+    method mul6(a: Decimal, b: Decimal) -> Decimal {
+        let product = a * b;
+        if (product >= 0) {
+            return self.trunc6(product + 0.0000005);
+        }
+        return self.trunc6(product - 0.0000005);
+    }
+
+    method div_to(a: Decimal, b: Decimal) -> Decimal {
+        require(b != 0, "division by zero");
+        let sign = 1;
+        if ((a < 0 && b > 0) || (a > 0 && b < 0)) {
+            sign = 0 - 1;
+        }
+        let scaled_a = self.trunc6(self.abs_of(a)) * 1000000;
+        let scaled_b = self.trunc6(self.abs_of(b)) * 1000000;
+        require(scaled_b > 0, "divisor too small");
+        let whole = self.div_int(scaled_a, scaled_b);
+        let remainder = scaled_a - whole * scaled_b;
+        let digits = 0;
+        let place = 0;
+        while (place < 7) {
+            remainder = remainder * 10;
+            let digit = 0;
+            while (remainder >= scaled_b) {
+                remainder = remainder - scaled_b;
+                digit = digit + 1;
+            }
+            digits = digits * 10 + digit;
+            place = place + 1;
+        }
+        let rounded = self.div_int(digits, 10);
+        if (digits % 10 >= 5) {
+            rounded = rounded + 1;
+        }
+        if (rounded >= 1000000) {
+            whole = whole + 1;
+            rounded = rounded - 1000000;
+        }
+        return sign * (whole + rounded / 1000000);
+    }
+
+    method div_int(a: Decimal, b: Decimal) -> Decimal {
+        let result = 0;
+        let remainder = a;
+        let multiple = b;
+        let count = 1;
+        while (multiple * 2 <= remainder) {
+            multiple = multiple * 2;
+            count = count * 2;
+        }
+        while (count >= 1) {
+            if (remainder >= multiple) {
+                remainder = remainder - multiple;
+                result = result + count;
+            }
+            multiple = multiple * 0.5;
+            count = count * 0.5;
+        }
+        return result;
+    }
+    method rectangle_area(w: Decimal, h: Decimal) -> Decimal { return w * h; }
+    method rectangle_perimeter(w: Decimal, h: Decimal) -> Decimal { return 2 * (w + h); }
+    method square_area(side: Decimal) -> Decimal { return side * side; }
+    method triangle_area(base: Decimal, height: Decimal) -> Decimal { return base * height / 2; }
+    method circle_area(radius: Decimal) -> Decimal { return self.pi() * radius * radius; }
+    method circle_circumference(radius: Decimal) -> Decimal { return 2 * self.pi() * radius; }
+    method distance(x1: Decimal, y1: Decimal, x2: Decimal, y2: Decimal) -> Decimal {
+        let dx = x2 - x1; let dy = y2 - y1;
+        return self.sqrt(dx * dx + dy * dy);
+    }
+    method midpoint_x(x1: Decimal, x2: Decimal) -> Decimal { return (x1 + x2) / 2; }
+    method midpoint_y(y1: Decimal, y2: Decimal) -> Decimal { return (y1 + y2) / 2; }
+    method hypotenuse(a: Decimal, b: Decimal) -> Decimal { return self.sqrt(a * a + b * b); }
+    method cube_volume(side: Decimal) -> Decimal { return side * side * side; }
+    method box_volume(w: Decimal, h: Decimal, d: Decimal) -> Decimal { return w * h * d; }
+    method cylinder_volume(radius: Decimal, height: Decimal) -> Decimal {
+        return self.circle_area(radius) * height;
+    }
+    method slope(x1: Decimal, y1: Decimal, x2: Decimal, y2: Decimal) -> Decimal {
+        require(x2 != x1, "vertical line"); return (y2 - y1) / (x2 - x1);
+    }
+    method degrees_to_radians(degrees: Decimal) -> Decimal { return degrees * self.pi() / 180; }
+    method radians_to_degrees(radians: Decimal) -> Decimal { return radians * 180 / self.pi(); }
+}

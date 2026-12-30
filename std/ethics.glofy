@@ -1,0 +1,37 @@
+// glofy::ethics — etica e dilemas discutidos, proprio GloFy, do zero.
+component GloFyStdEthics {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_dilemmas(dilemmas_per_period: Decimal, period_count: Decimal) -> Decimal { return dilemmas_per_period * period_count; }
+    method average_dilemmas(dilemmas_readings: List<Decimal>) -> Decimal { require(dilemmas_readings.len() > 0, "list must not be empty"); let total = 0; for entry in dilemmas_readings { total = total + entry; } return total / dilemmas_readings.len(); }
+    method dilemmas_percent_of_target(current_dilemmas: Decimal, target_dilemmas: Decimal) -> Decimal { require(target_dilemmas != 0, "target must not be zero"); return current_dilemmas / target_dilemmas * 100; }
+    method dilemmas_label(value: Decimal) -> String { if (value >= 32) { return "alta"; } if (value >= 16) { return "moderada"; } if (value >= 8) { return "baixa"; } return "minima"; }
+    method monthly_dilemmas(dilemmas_value: Decimal) -> Decimal { return dilemmas_value * 30; }
+}
+component GloFyStdEthicsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method dilemmas_per_hour(total_dilemmas: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_dilemmas / hours; }
+    method dilemmas_change_percent(previous_dilemmas: Decimal, current_dilemmas: Decimal) -> Decimal { require(previous_dilemmas != 0, "previous must not be zero"); return (current_dilemmas - previous_dilemmas) / previous_dilemmas * 100; }
+    method average_daily_dilemmas(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method dilemmas_rate_label(rate: Decimal) -> String { if (rate >= 8) { return "alta"; } if (rate >= 4) { return "moderada"; } if (rate >= 1.6) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdEthicsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_dilemmas: Decimal, goal_dilemmas: Decimal) -> Decimal { require(goal_dilemmas != 0, "goal must not be zero"); return current_dilemmas / goal_dilemmas * 100; }
+    method remaining_dilemmas(goal_dilemmas: Decimal, current_dilemmas: Decimal) -> Decimal { return goal_dilemmas - current_dilemmas; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_dilemmas: Decimal, goal_dilemmas: Decimal) -> Bool { return current_dilemmas >= goal_dilemmas; }
+}
+component GloFyStdEthicsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_dilemmas(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method dilemmas_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method dilemmas_range(highest_dilemmas: Decimal, lowest_dilemmas: Decimal) -> Decimal { return highest_dilemmas - lowest_dilemmas; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 32) { return "alta"; } if (average_value >= 16) { return "moderada"; } if (average_value >= 8) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

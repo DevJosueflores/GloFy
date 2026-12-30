@@ -1,0 +1,37 @@
+// glofy::getaways — escapadas, proprio GloFy, do zero.
+component GloFyStdGetaways {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_nights(per_item_nights: Decimal, item_count: Decimal) -> Decimal { return per_item_nights * item_count; }
+    method average_nights(nights_readings: List<Decimal>) -> Decimal { require(nights_readings.len() > 0, "list must not be empty"); let total = 0; for entry in nights_readings { total = total + entry; } return total / nights_readings.len(); }
+    method nights_percent_of_target(current_nights: Decimal, target_nights: Decimal) -> Decimal { require(target_nights != 0, "target must not be zero"); return current_nights / target_nights * 100; }
+    method nights_label(value: Decimal) -> String { if (value >= 15) { return "alta"; } if (value >= 7.5) { return "moderada"; } if (value >= 3) { return "baixa"; } return "minima"; }
+    method activity_cost_estimate(nights_value: Decimal) -> Decimal { return nights_value * 45; }
+}
+component GloFyStdGetawaysRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method nights_per_hour(total_nights: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_nights / hours; }
+    method nights_change_percent(previous_nights: Decimal, current_nights: Decimal) -> Decimal { require(previous_nights != 0, "previous must not be zero"); return (current_nights - previous_nights) / previous_nights * 100; }
+    method average_daily_nights(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method nights_rate_label(rate: Decimal) -> String { if (rate >= 1.5) { return "alta"; } if (rate >= 0.75) { return "moderada"; } if (rate >= 0.3) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdGetawaysGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_nights: Decimal, goal_nights: Decimal) -> Decimal { require(goal_nights != 0, "goal must not be zero"); return current_nights / goal_nights * 100; }
+    method remaining_nights(goal_nights: Decimal, current_nights: Decimal) -> Decimal { return goal_nights - current_nights; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_nights: Decimal, goal_nights: Decimal) -> Bool { return current_nights >= goal_nights; }
+}
+component GloFyStdGetawaysReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_nights(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method nights_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method nights_range(highest_nights: Decimal, lowest_nights: Decimal) -> Decimal { return highest_nights - lowest_nights; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 15) { return "alta"; } if (average_value >= 7.5) { return "moderada"; } if (average_value >= 3) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

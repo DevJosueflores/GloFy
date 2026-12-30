@@ -1,0 +1,37 @@
+// glofy::gamerooms — salas de jogos, proprio GloFy, do zero.
+component GloFyStdGamerooms {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_games(per_item_games: Decimal, item_count: Decimal) -> Decimal { return per_item_games * item_count; }
+    method average_games(games_readings: List<Decimal>) -> Decimal { require(games_readings.len() > 0, "list must not be empty"); let total = 0; for entry in games_readings { total = total + entry; } return total / games_readings.len(); }
+    method games_percent_of_target(current_games: Decimal, target_games: Decimal) -> Decimal { require(target_games != 0, "target must not be zero"); return current_games / target_games * 100; }
+    method games_label(value: Decimal) -> String { if (value >= 100) { return "alta"; } if (value >= 50) { return "moderada"; } if (value >= 20) { return "baixa"; } return "minima"; }
+    method shelf_meters_needed(games_value: Decimal) -> Decimal { return games_value * 0.15; }
+}
+component GloFyStdGameroomsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method games_per_hour(total_games: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_games / hours; }
+    method games_change_percent(previous_games: Decimal, current_games: Decimal) -> Decimal { require(previous_games != 0, "previous must not be zero"); return (current_games - previous_games) / previous_games * 100; }
+    method average_daily_games(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method games_rate_label(rate: Decimal) -> String { if (rate >= 10) { return "alta"; } if (rate >= 5) { return "moderada"; } if (rate >= 2) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdGameroomsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_games: Decimal, goal_games: Decimal) -> Decimal { require(goal_games != 0, "goal must not be zero"); return current_games / goal_games * 100; }
+    method remaining_games(goal_games: Decimal, current_games: Decimal) -> Decimal { return goal_games - current_games; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_games: Decimal, goal_games: Decimal) -> Bool { return current_games >= goal_games; }
+}
+component GloFyStdGameroomsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_games(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method games_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method games_range(highest_games: Decimal, lowest_games: Decimal) -> Decimal { return highest_games - lowest_games; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 100) { return "alta"; } if (average_value >= 50) { return "moderada"; } if (average_value >= 20) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

@@ -1,0 +1,13 @@
+// glofy::energy — energia, próprio GloFy, do zero.
+component GloFyStdEnergy {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+
+    method kwh(watts: Decimal, hours: Decimal) -> Decimal { return watts * hours / 1000; }
+    method bill_cost(kwh_used: Decimal, price_per_kwh: Decimal) -> Decimal { return kwh_used * price_per_kwh; }
+    method solar_daily_kwh(panel_watts: Decimal, sun_hours: Decimal, efficiency_percent: Decimal) -> Decimal { return panel_watts * sun_hours * efficiency_percent / 100 / 1000; }
+    method battery_hours(capacity_wh: Decimal, load_watts: Decimal) -> Decimal { require(load_watts > 0, "load positive"); return capacity_wh / load_watts; }
+    method joules(watts: Decimal, seconds: Decimal) -> Decimal { return watts * seconds; }
+    method efficiency_percent(useful: Decimal, total: Decimal) -> Decimal { require(total > 0, "total positive"); return useful / total * 100; }
+    method panels_needed(daily_kwh: Decimal, panel_daily_kwh: Decimal) -> Decimal { require(panel_daily_kwh > 0, "panel positive"); let n = (daily_kwh - daily_kwh % panel_daily_kwh) / panel_daily_kwh; if (daily_kwh % panel_daily_kwh > 0) { n = n + 1; } return n; }
+}

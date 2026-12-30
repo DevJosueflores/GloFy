@@ -1,0 +1,37 @@
+// glofy::flightrecorders — gravadores de voo e horas gravadas, proprio GloFy, do zero.
+component GloFyStdFlightrecorders {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_hours(hours_per_unit: Decimal, unit_count: Decimal) -> Decimal { return hours_per_unit * unit_count; }
+    method average_hours(hours_readings: List<Decimal>) -> Decimal { require(hours_readings.len() > 0, "list must not be empty"); let total = 0; for entry in hours_readings { total = total + entry; } return total / hours_readings.len(); }
+    method hours_percent_of_target(current_hours: Decimal, target_hours: Decimal) -> Decimal { require(target_hours != 0, "target must not be zero"); return current_hours / target_hours * 100; }
+    method hours_label(value: Decimal) -> String { if (value >= 500) { return "alta"; } if (value >= 250) { return "moderada"; } if (value >= 100) { return "baixa"; } return "minima"; }
+    method hours_loss_estimate(hours_value: Decimal) -> Decimal { return hours_value * 0.01; }
+}
+component GloFyStdFlightrecordersRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method hours_per_hour(total_hours: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_hours / hours; }
+    method hours_change_percent(previous_hours: Decimal, current_hours: Decimal) -> Decimal { require(previous_hours != 0, "previous must not be zero"); return (current_hours - previous_hours) / previous_hours * 100; }
+    method average_daily_hours(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method hours_rate_label(rate: Decimal) -> String { if (rate >= 50) { return "alta"; } if (rate >= 25) { return "moderada"; } if (rate >= 10) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdFlightrecordersGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_hours: Decimal, goal_hours: Decimal) -> Decimal { require(goal_hours != 0, "goal must not be zero"); return current_hours / goal_hours * 100; }
+    method remaining_hours(goal_hours: Decimal, current_hours: Decimal) -> Decimal { return goal_hours - current_hours; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_hours: Decimal, goal_hours: Decimal) -> Bool { return current_hours >= goal_hours; }
+}
+component GloFyStdFlightrecordersReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_hours(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method hours_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method hours_range(highest_hours: Decimal, lowest_hours: Decimal) -> Decimal { return highest_hours - lowest_hours; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 500) { return "alta"; } if (average_value >= 250) { return "moderada"; } if (average_value >= 100) { return "baixa"; } return "minima"; }
+    method matches_unit(unit_name: String, expected_name: String) -> Bool { return unit_name.trim().lower() == expected_name.trim().lower(); }
+}

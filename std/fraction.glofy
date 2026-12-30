@@ -1,0 +1,15 @@
+// glofy::fraction — frações exatas, próprio GloFy, do zero.
+component GloFyStdFraction {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+
+    method gcd(a: Decimal, b: Decimal) -> Decimal { let x = a; let y = b; if (x < 0) { x = 0 - x; } if (y < 0) { y = 0 - y; } while (y != 0) { let r = x % y; x = y; y = r; } return x; }
+    method simplify_num(num: Decimal, den: Decimal) -> Decimal { return num / self.gcd(num, den); }
+    method simplify_den(num: Decimal, den: Decimal) -> Decimal { return den / self.gcd(num, den); }
+    method add_num(a: Decimal, b: Decimal, c: Decimal, d: Decimal) -> Decimal { return self.simplify_num(a * d + c * b, b * d); }
+    method add_den(a: Decimal, b: Decimal, c: Decimal, d: Decimal) -> Decimal { return self.simplify_den(a * d + c * b, b * d); }
+    method mul_num(a: Decimal, b: Decimal, c: Decimal, d: Decimal) -> Decimal { return self.simplify_num(a * c, b * d); }
+    method mul_den(a: Decimal, b: Decimal, c: Decimal, d: Decimal) -> Decimal { return self.simplify_den(a * c, b * d); }
+    method to_decimal(num: Decimal, den: Decimal) -> Decimal { require(den != 0, "zero denominator"); return num / den; }
+    method compare(a: Decimal, b: Decimal, c: Decimal, d: Decimal) -> Decimal { let left = a * d; let right = c * b; if (left > right) { return 1; } if (left < right) { return 0 - 1; } return 0; }
+}

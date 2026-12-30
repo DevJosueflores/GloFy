@@ -1,0 +1,40 @@
+// glofy::files — arquivos próprios GloFy, do zero.
+// No simulador local os arquivos vivem na memória do runtime;
+// na biblioteca nativa glofy_std o mesmo modelo usa mapa próprio.
+component GloFyStdFiles {
+    state {
+        files: Files,
+        owner: String,
+    }
+
+    event Written(path: String);
+
+    init() -> Component {
+        return instantiate(Self {
+            files: files(),
+            owner: caller(),
+        });
+    }
+
+    method write(path: String, content: String) {
+        self.files.write(path, content);
+        emit Written(path);
+    }
+
+    method read(path: String) -> String {
+        return self.files.read(path);
+    }
+
+    method exists(path: String) -> Bool {
+        return self.files.exists(path);
+    }
+
+    method list() -> List<String> {
+        return self.files.list();
+    }
+
+    #[only(owner)]
+    method delete(path: String) -> Bool {
+        return self.files.delete(path);
+    }
+}

@@ -1,0 +1,13 @@
+// glofy::forms — formularios, campos e envio, proprio GloFy, do zero.
+component GloFyStdForms {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method filled_percent(filled_fields: Decimal, total_fields: Decimal) -> Decimal { require(total_fields != 0, "total_fields must not be zero"); return filled_fields / total_fields * 100; }
+    method fields_left(total_fields: Decimal, filled_fields: Decimal) -> Decimal { require(total_fields >= filled_fields, "total_fields must cover filled_fields"); return total_fields - filled_fields; }
+    method long_answers(answer_lengths: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for item in answer_lengths { if (item >= threshold) { total = total + 1; } } return total; }
+    method answer_words(answer: String) -> Decimal { let clean = answer.trim(); if (clean.len() == 0) { return 0; } return clean.split(" ").len(); }
+    method answer_length(answer: String) -> Decimal { return answer.len(); }
+    method answer_mentions_price(answer: String) -> Bool { return answer.contains("preco"); }
+    method form_label(fields: Decimal) -> String { if (fields >= 25) { return "longo"; } if (fields >= 12) { return "medio"; } if (fields >= 5) { return "curto"; } return "minimo"; }
+    method ready_to_send(filled_percent: Decimal) -> Bool { return filled_percent >= 100; }
+}

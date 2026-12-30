@@ -1,0 +1,40 @@
+// glofy::elevators — elevadores e cabines, proprio GloFy, do zero.
+component GloFyStdElevators {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_passengers(trips: Decimal, passengers_per_trip: Decimal) -> Decimal { return trips * passengers_per_trip; }
+    method meters_per_second(height_meters: Decimal, seconds: Decimal) -> Decimal { require(seconds > 0, "seconds must be positive"); return height_meters / seconds; }
+    method load_percent(load_kg: Decimal, capacity_kg: Decimal) -> Decimal { require(capacity_kg != 0, "capacity_kg must not be zero"); return load_kg / capacity_kg * 100; }
+    method average_wait_seconds(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method speed_label(meters_per_second: Decimal) -> String { if (meters_per_second >= 4) { return "expressa"; } if (meters_per_second >= 2.5) { return "rapida"; } if (meters_per_second >= 1) { return "normal"; } return "lenta"; }
+}
+
+component GloFyStdElevatorsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method trip_per_hour(amount: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return amount / hours; }
+    method trip_per_day(amount: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return amount / days; }
+    method trip_capacity_percent(used: Decimal, capacity: Decimal) -> Decimal { require(capacity != 0, "capacity must not be zero"); return used / capacity * 100; }
+    method average_trip_per_shift(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method trip_capacity_label(percent: Decimal) -> String { if (percent >= 90) { return "critica"; } if (percent >= 70) { return "alta"; } if (percent >= 40) { return "moderada"; } return "baixa"; }
+}
+
+component GloFyStdElevatorsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method trip_goal_progress_percent(current: Decimal, goal: Decimal) -> Decimal { require(goal != 0, "goal must not be zero"); return current / goal * 100; }
+    method trip_remaining_to_goal(goal: Decimal, current: Decimal) -> Decimal { return goal - current; }
+    method trip_needed_per_day(remaining: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return remaining / days; }
+    method average_trip_daily_progress(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method trip_goal_reached(current: Decimal, goal: Decimal) -> Bool { return current >= goal; }
+}
+
+component GloFyStdElevatorsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method average_trip_score(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method best_trip_score(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for item in values { if (item > best) { best = item; } } return best; }
+    method trip_pass_percent(passed: Decimal, total: Decimal) -> Decimal { require(total != 0, "total must not be zero"); return passed / total * 100; }
+    method trip_review_label(score: Decimal) -> String { if (score >= 90) { return "excelente"; } if (score >= 75) { return "bom"; } if (score >= 60) { return "regular"; } return "fraco"; }
+    method trip_approved(score: Decimal) -> Bool { return score >= 60; }
+}

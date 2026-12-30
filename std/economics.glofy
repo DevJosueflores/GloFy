@@ -1,0 +1,14 @@
+// glofy::economics — economia, próprio GloFy, do zero.
+component GloFyStdEconomics {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+
+    method inflation_adjust(amount: Decimal, inflation_percent: Decimal, years: Decimal) -> Decimal { let value = amount; let i = 0; while (i < years) { value = value + value * inflation_percent / 100; i = i + 1; } return value; }
+    method real_rate(nominal: Decimal, inflation: Decimal) -> Decimal { return nominal - inflation; }
+    method unemployment_rate(unemployed: Decimal, workforce: Decimal) -> Decimal { require(workforce > 0, "workforce positive"); return unemployed / workforce * 100; }
+    method gdp_per_capita(gdp: Decimal, population: Decimal) -> Decimal { require(population > 0, "population positive"); return gdp / population; }
+    method elasticity(qty_change_percent: Decimal, price_change_percent: Decimal) -> Decimal { require(price_change_percent != 0, "price change nonzero"); return qty_change_percent / price_change_percent; }
+    method savings_rate(saved: Decimal, income: Decimal) -> Decimal { require(income > 0, "income positive"); return saved / income * 100; }
+    method debt_ratio(debt: Decimal, income: Decimal) -> Decimal { require(income > 0, "income positive"); return debt / income; }
+    method growth_rate(current: Decimal, previous: Decimal) -> Decimal { require(previous != 0, "previous nonzero"); return (current - previous) / previous * 100; }
+}

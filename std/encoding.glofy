@@ -1,0 +1,65 @@
+// glofy::encoding — codificação de texto própria GloFy, do zero.
+// Codificação é formato, não sigilo: não use como proteção de segredo.
+component GloFyStdEncoding {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method shift_letter(ch: String, shift: Decimal) -> String {
+        let lower = "abcdefghijklmnopqrstuvwxyz";
+        let upper = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        let i = 0;
+        while (i < 26) {
+            if (lower.char_at(i) == ch) { return lower.char_at((i + shift) % 26); }
+            if (upper.char_at(i) == ch) { return upper.char_at((i + shift) % 26); }
+            i = i + 1;
+        }
+        return ch;
+    }
+    method caesar(text: String, shift: Decimal) -> String {
+        let out = ""; let i = 0;
+        while (i < text.len()) { out = out + self.shift_letter(text.char_at(i), shift); i = i + 1; }
+        return out;
+    }
+    method caesar_decode(text: String, shift: Decimal) -> String {
+        return self.caesar(text, 26 - shift % 26);
+    }
+    method rot13(text: String) -> String { return self.caesar(text, 13); }
+    method checksum(text: String) -> Decimal {
+        let total = 0; let i = 0;
+        while (i < text.len()) { total = (total * 31 + i + text.char_at(i).len()) % 1000000007; i = i + 1; }
+        return total + text.len();
+    }
+    method hex_digit(value: Decimal) -> String {
+        let digits = "0123456789abcdef";
+        require(value >= 0 && value < 16, "hex digit out of range");
+        return digits.char_at(value);
+    }
+    method to_hex(value: Decimal) -> String {
+        require(value >= 0, "hex of negative");
+        if (value == 0) { return "0"; }
+        let out = ""; let rest = value;
+        while (rest > 0) {
+            out = self.hex_digit(rest % 16) + out;
+            rest = (rest - rest % 16) / 16;
+        }
+        return out;
+    }
+    method to_binary(value: Decimal) -> String {
+        require(value >= 0, "binary of negative");
+        if (value == 0) { return "0"; }
+        let out = ""; let rest = value;
+        while (rest > 0) {
+            if (rest % 2 == 1) { out = "1" + out; } else { out = "0" + out; }
+            rest = (rest - rest % 2) / 2;
+        }
+        return out;
+    }
+    method from_binary(text: String) -> Decimal {
+        let total = 0; let i = 0;
+        while (i < text.len()) {
+            total = total * 2;
+            if (text.char_at(i) == "1") { total = total + 1; }
+            i = i + 1;
+        }
+        return total;
+    }
+}

@@ -1,0 +1,14 @@
+// glofy::format — formatação, próprio GloFy, do zero.
+component GloFyStdFormat {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+
+    method int_to_text(n: Decimal) -> String { if (n == 0) { return "0"; } let v = n; let neg = false; if (v < 0) { neg = true; v = 0 - v; } let digits = "0123456789"; let out = ""; while (v > 0) { out = digits.char_at(v % 10) + out; v = (v - v % 10) / 10; } if (neg) { return "-" + out; } return out; }
+    method pad_number(n: Decimal, width: Decimal) -> String { let out = self.int_to_text(n); while (out.len() < width) { out = "0" + out; } return out; }
+    method money_cents(cents: Decimal) -> String { let whole = (cents - cents % 100) / 100; return self.int_to_text(whole) + "." + self.pad_number(cents % 100, 2); }
+    method repeat_char(ch: String, times: Decimal) -> String { let out = ""; let i = 0; while (i < times) { out = out + ch; i = i + 1; } return out; }
+    method bar(percent: Decimal, width: Decimal) -> String { let filled = (percent * width - (percent * width) % 100) / 100; return self.repeat_char("#", filled) + self.repeat_char("-", width - filled); }
+    method thousands(n: Decimal) -> String { let text = self.int_to_text(n); let out = ""; let i = text.len() - 1; let count = 0; while (i >= 0) { if (count == 3) { out = "." + out; count = 0; } out = text.char_at(i) + out; count = count + 1; i = i - 1; } return out; }
+    method yes_no(flag: Bool) -> String { if (flag) { return "sim"; } return "nao"; }
+    method parse_int(text: String) -> Decimal { let digits = "0123456789"; let value = 0; let i = 0; let neg = false; if (text.starts_with("-")) { neg = true; i = 1; } while (i < text.len()) { let ch = text.char_at(i); let d = 0; let found = false; let j = 0; while (j < 10) { if (digits.char_at(j) == ch) { d = j; found = true; } j = j + 1; } require(found, "not a digit"); value = value * 10 + d; i = i + 1; } if (neg) { return 0 - value; } return value; }
+}

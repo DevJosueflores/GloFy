@@ -1,0 +1,13 @@
+// glofy::geography — geografia, próprio GloFy, do zero.
+component GloFyStdGeography {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+
+    method latitude_zone(lat: Decimal) -> String { let a = lat; if (a < 0) { a = 0 - a; } if (a <= 23.5) { return "tropical"; } if (a <= 66.5) { return "temperada"; } return "polar"; }
+    method hemisphere(lat: Decimal) -> String { if (lat >= 0) { return "norte"; } return "sul"; }
+    method area_density(population: Decimal, area_km2: Decimal) -> Decimal { require(area_km2 > 0, "area positive"); return population / area_km2; }
+    method altitude_category(meters: Decimal) -> String { if (meters < 500) { return "baixa"; } if (meters < 2500) { return "media"; } return "alta"; }
+    method compass(degrees: Decimal) -> String { let names = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]; let shifted = degrees + 22.5; let idx = (shifted - shifted % 45) / 45; return names.get(idx % 8); }
+    method scale_distance_km(map_cm: Decimal, scale: Decimal) -> Decimal { return map_cm * scale / 100000; }
+    method km_per_degree_lat() -> Decimal { return 111.32; }
+}

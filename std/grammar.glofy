@@ -1,0 +1,13 @@
+// glofy::grammar — gramatica, frases e pontuacao, proprio GloFy, do zero.
+component GloFyStdGrammar {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method sentence_words(sentence: String) -> Decimal { let clean = sentence.trim(); if (clean.len() == 0) { return 0; } return clean.split(" ").len(); }
+    method comma_count(sentence: String) -> Decimal { let total = 0; let i = 0; while (i < sentence.len()) { if (sentence.char_at(i) == ",") { total = total + 1; } i = i + 1; } return total; }
+    method period_count(text: String) -> Decimal { let total = 0; let i = 0; while (i < text.len()) { if (text.char_at(i) == ".") { total = total + 1; } i = i + 1; } return total; }
+    method starts_with_capital_a(sentence: String) -> Bool { return sentence.starts_with("A"); }
+    method has_question_word(sentence: String) -> Bool { return sentence.contains("como"); }
+    method ends_with_period(sentence: String) -> Bool { if (sentence.len() == 0) { return false; } return sentence.char_at(sentence.len() - 1) == "."; }
+    method average_words_per_sentence(words: Decimal, sentences: Decimal) -> Decimal { require(sentences > 0, "sentences must be positive"); return words / sentences; }
+    method sentence_label(words: Decimal) -> String { if (words >= 30) { return "longa"; } if (words >= 18) { return "media"; } if (words >= 8) { return "curta"; } return "minima"; }
+}

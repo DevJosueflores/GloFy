@@ -1,0 +1,13 @@
+// glofy::fitness — treino, forca e condicionamento, proprio GloFy, do zero.
+component GloFyStdFitness {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method one_rep_max_estimate(weight_kg: Decimal, reps: Decimal) -> Decimal { return weight_kg * (1 + reps / 30); }
+    method training_volume_kg(sets: Decimal, reps_weight: Decimal) -> Decimal { return sets * reps_weight; }
+    method intensity_percent(weight_kg: Decimal, max_kg: Decimal) -> Decimal { require(max_kg != 0, "max_kg must not be zero"); return weight_kg / max_kg * 100; }
+    method max_heart_rate(age: Decimal) -> Decimal { return 220 - age; }
+    method target_heart_rate(max_rate: Decimal, percent: Decimal) -> Decimal { return max_rate * percent / 100; }
+    method weekly_distance_km(daily_km: List<Decimal>) -> Decimal { let total = 0; for item in daily_km { total = total + item; } return total; }
+    method fitness_label(weekly_km: Decimal) -> String { if (weekly_km >= 60) { return "atleta"; } if (weekly_km >= 35) { return "avancado"; } if (weekly_km >= 15) { return "ativo"; } return "iniciante"; }
+    method weight_progress_kg(current_kg: Decimal, start_kg: Decimal) -> Decimal { return current_kg - start_kg; }
+}

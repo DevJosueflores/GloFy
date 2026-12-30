@@ -1,0 +1,37 @@
+// glofy::gadgets — aparelhos eletronicos pequenos e acessorios, proprio GloFy, do zero.
+component GloFyStdGadgets {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method gadget_revenue(units_sold: Decimal, average_unit_price: Decimal) -> Decimal { return units_sold * average_unit_price; }
+    method units_left(units_received: Decimal, units_sold: Decimal) -> Decimal { return units_received - units_sold; }
+    method return_percent(units_returned: Decimal, units_sold: Decimal) -> Decimal { require(units_sold != 0, "units_sold must not be zero"); return units_returned / units_sold * 100; }
+    method average_battery_hours(battery_hours_list: List<Decimal>) -> Decimal { let total = 0; let count = 0; for item in battery_hours_list { total = total + item; count = count + 1; } require(count > 0, "battery_hours_list must not be empty"); return total / count; }
+    method gadget_label(battery_hours: Decimal) -> String { if (battery_hours >= 48) { return "longa"; } if (battery_hours >= 16) { return "media"; } return "curta"; }
+}
+component GloFyStdGadgetsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method gadget_rate_percent(part_amount: Decimal, total_amount: Decimal) -> Decimal { require(total_amount != 0, "total_amount must not be zero"); return part_amount / total_amount * 100; }
+    method gadget_fee_amount(base_amount: Decimal, rate_percent: Decimal) -> Decimal { return base_amount * rate_percent / 100; }
+    method gadget_net_after_fee(base_amount: Decimal, rate_percent: Decimal) -> Decimal { return base_amount - base_amount * rate_percent / 100; }
+    method gadget_per_unit(total_amount: Decimal, units: Decimal) -> Decimal { require(units > 0, "units must be positive"); return total_amount / units; }
+    method gadget_rate_is_fair(rate_percent: Decimal) -> Bool { return rate_percent <= 10; }
+}
+component GloFyStdGadgetsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method gadget_goal_progress(current_amount: Decimal, goal_amount: Decimal) -> Decimal { require(goal_amount != 0, "goal_amount must not be zero"); return current_amount / goal_amount * 100; }
+    method gadget_goal_remaining(goal_amount: Decimal, current_amount: Decimal) -> Decimal { return goal_amount - current_amount; }
+    method gadget_months_to_goal(goal_amount: Decimal, monthly_amount: Decimal) -> Decimal { require(monthly_amount > 0, "monthly_amount must be positive"); let periods = 0; let reached = 0; while (reached < goal_amount) { reached = reached + monthly_amount; periods = periods + 1; } return periods; }
+    method gadget_average_goal(monthly_goals: List<Decimal>) -> Decimal { let total = 0; let count = 0; for item in monthly_goals { total = total + item; count = count + 1; } require(count > 0, "monthly_goals must not be empty"); return total / count; }
+    method gadget_goal_label(progress_percent: Decimal) -> String { if (progress_percent >= 100) { return "atingida"; } if (progress_percent >= 75) { return "perto"; } if (progress_percent >= 50) { return "metade"; } return "inicio"; }
+}
+component GloFyStdGadgetsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method gadget_review_average(scores: List<Decimal>) -> Decimal { let total = 0; let count = 0; for item in scores { total = total + item; count = count + 1; } require(count > 0, "scores must not be empty"); return total / count; }
+    method gadget_approval_percent(approved_reviews: Decimal, total_reviews: Decimal) -> Decimal { require(total_reviews != 0, "total_reviews must not be zero"); return approved_reviews / total_reviews * 100; }
+    method gadget_reviews_above(scores: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for item in scores { if (item >= threshold) { total = total + 1; } } return total; }
+    method gadget_review_label(average_score: Decimal) -> String { if (average_score >= 4.5) { return "excelente"; } if (average_score >= 3.5) { return "bom"; } if (average_score >= 2.5) { return "regular"; } return "fraco"; }
+    method gadget_is_recommended(average_score: Decimal) -> Bool { return average_score >= 4; }
+}

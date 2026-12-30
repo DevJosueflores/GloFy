@@ -1,0 +1,37 @@
+// glofy::ferns — samambaias e sombra umida, proprio GloFy, do zero.
+component GloFyStdFerns {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_plants(plants_per_bed: Decimal, bed_count: Decimal) -> Decimal { return plants_per_bed * bed_count; }
+    method average_plants(plants_readings: List<Decimal>) -> Decimal { require(plants_readings.len() > 0, "list must not be empty"); let total = 0; for entry in plants_readings { total = total + entry; } return total / plants_readings.len(); }
+    method plants_percent_of_target(current_plants: Decimal, target_plants: Decimal) -> Decimal { require(target_plants != 0, "target must not be zero"); return current_plants / target_plants * 100; }
+    method plants_label(value: Decimal) -> String { if (value >= 500) { return "alta"; } if (value >= 250) { return "moderada"; } if (value >= 100) { return "baixa"; } return "minima"; }
+    method fronds_estimate(plants_value: Decimal) -> Decimal { return plants_value * 8; }
+}
+component GloFyStdFernsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method plants_per_hour(total_plants: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_plants / hours; }
+    method plants_change_percent(previous_plants: Decimal, current_plants: Decimal) -> Decimal { require(previous_plants != 0, "previous must not be zero"); return (current_plants - previous_plants) / previous_plants * 100; }
+    method average_daily_plants(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method plants_rate_label(rate: Decimal) -> String { if (rate >= 50) { return "alta"; } if (rate >= 25) { return "moderada"; } if (rate >= 10) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdFernsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_plants: Decimal, goal_plants: Decimal) -> Decimal { require(goal_plants != 0, "goal must not be zero"); return current_plants / goal_plants * 100; }
+    method remaining_plants(goal_plants: Decimal, current_plants: Decimal) -> Decimal { return goal_plants - current_plants; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_plants: Decimal, goal_plants: Decimal) -> Bool { return current_plants >= goal_plants; }
+}
+component GloFyStdFernsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_plants(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method plants_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method plants_range(highest_plants: Decimal, lowest_plants: Decimal) -> Decimal { return highest_plants - lowest_plants; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 500) { return "alta"; } if (average_value >= 250) { return "moderada"; } if (average_value >= 100) { return "baixa"; } return "minima"; }
+    method matches_site(site_name: String, expected_name: String) -> Bool { return site_name.trim().lower() == expected_name.trim().lower(); }
+}

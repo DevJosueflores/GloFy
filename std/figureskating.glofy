@@ -1,0 +1,37 @@
+// glofy::figureskating — patinacao artistica e nota, proprio GloFy, do zero.
+component GloFyStdFigureskating {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_score_points(score_points_per_match: Decimal, match_count: Decimal) -> Decimal { return score_points_per_match * match_count; }
+    method average_score_points(score_points_readings: List<Decimal>) -> Decimal { require(score_points_readings.len() > 0, "list must not be empty"); let total = 0; for entry in score_points_readings { total = total + entry; } return total / score_points_readings.len(); }
+    method score_points_percent_of_target(current_score_points: Decimal, target_score_points: Decimal) -> Decimal { require(target_score_points != 0, "target must not be zero"); return current_score_points / target_score_points * 100; }
+    method score_points_label(value: Decimal) -> String { if (value >= 160) { return "alta"; } if (value >= 80) { return "moderada"; } if (value >= 40) { return "baixa"; } return "minima"; }
+    method monthly_score_points(score_points_value: Decimal) -> Decimal { return score_points_value * 30; }
+}
+component GloFyStdFigureskatingRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method score_points_per_hour(total_score_points: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_score_points / hours; }
+    method score_points_change_percent(previous_score_points: Decimal, current_score_points: Decimal) -> Decimal { require(previous_score_points != 0, "previous must not be zero"); return (current_score_points - previous_score_points) / previous_score_points * 100; }
+    method average_daily_score_points(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method score_points_rate_label(rate: Decimal) -> String { if (rate >= 40) { return "alta"; } if (rate >= 20) { return "moderada"; } if (rate >= 8) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdFigureskatingGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_score_points: Decimal, goal_score_points: Decimal) -> Decimal { require(goal_score_points != 0, "goal must not be zero"); return current_score_points / goal_score_points * 100; }
+    method remaining_score_points(goal_score_points: Decimal, current_score_points: Decimal) -> Decimal { return goal_score_points - current_score_points; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_score_points: Decimal, goal_score_points: Decimal) -> Bool { return current_score_points >= goal_score_points; }
+}
+component GloFyStdFigureskatingReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_score_points(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method score_points_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method score_points_range(highest_score_points: Decimal, lowest_score_points: Decimal) -> Decimal { return highest_score_points - lowest_score_points; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 160) { return "alta"; } if (average_value >= 80) { return "moderada"; } if (average_value >= 40) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

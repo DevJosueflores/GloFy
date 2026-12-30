@@ -1,0 +1,37 @@
+// glofy::grains — graos e cereais, proprio GloFy, do zero.
+component GloFyStdGrains {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_kg(kg_per_field: Decimal, field_count: Decimal) -> Decimal { return kg_per_field * field_count; }
+    method average_kg(kg_readings: List<Decimal>) -> Decimal { require(kg_readings.len() > 0, "list must not be empty"); let total = 0; for entry in kg_readings { total = total + entry; } return total / kg_readings.len(); }
+    method kg_percent_of_target(current_kg: Decimal, target_kg: Decimal) -> Decimal { require(target_kg != 0, "target must not be zero"); return current_kg / target_kg * 100; }
+    method kg_label(value: Decimal) -> String { if (value >= 10000) { return "alta"; } if (value >= 5000) { return "moderada"; } if (value >= 2000) { return "baixa"; } return "minima"; }
+    method grain_tons(kg_value: Decimal) -> Decimal { return kg_value * 0.001; }
+}
+component GloFyStdGrainsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method kg_per_hour(total_kg: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_kg / hours; }
+    method kg_change_percent(previous_kg: Decimal, current_kg: Decimal) -> Decimal { require(previous_kg != 0, "previous must not be zero"); return (current_kg - previous_kg) / previous_kg * 100; }
+    method average_daily_kg(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method kg_rate_label(rate: Decimal) -> String { if (rate >= 1000) { return "alta"; } if (rate >= 500) { return "moderada"; } if (rate >= 200) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdGrainsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_kg: Decimal, goal_kg: Decimal) -> Decimal { require(goal_kg != 0, "goal must not be zero"); return current_kg / goal_kg * 100; }
+    method remaining_kg(goal_kg: Decimal, current_kg: Decimal) -> Decimal { return goal_kg - current_kg; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_kg: Decimal, goal_kg: Decimal) -> Bool { return current_kg >= goal_kg; }
+}
+component GloFyStdGrainsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_kg(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method kg_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method kg_range(highest_kg: Decimal, lowest_kg: Decimal) -> Decimal { return highest_kg - lowest_kg; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 10000) { return "alta"; } if (average_value >= 5000) { return "moderada"; } if (average_value >= 2000) { return "baixa"; } return "minima"; }
+    method matches_site(site_name: String, expected_name: String) -> Bool { return site_name.trim().lower() == expected_name.trim().lower(); }
+}

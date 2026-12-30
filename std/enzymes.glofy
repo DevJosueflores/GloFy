@@ -1,0 +1,37 @@
+// glofy::enzymes — enzimas catalisadoras biologicas, proprio GloFy, do zero.
+component GloFyStdEnzymes {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_reactions_second(reactions_second_per_unit: Decimal, unit_count: Decimal) -> Decimal { return reactions_second_per_unit * unit_count; }
+    method average_reactions_second(reactions_second_readings: List<Decimal>) -> Decimal { require(reactions_second_readings.len() > 0, "list must not be empty"); let total = 0; for entry in reactions_second_readings { total = total + entry; } return total / reactions_second_readings.len(); }
+    method reactions_second_percent_of_reference(current_reactions_second: Decimal, reference_reactions_second: Decimal) -> Decimal { require(reference_reactions_second != 0, "reference must not be zero"); return current_reactions_second / reference_reactions_second * 100; }
+    method reactions_second_label(value: Decimal) -> String { if (value >= 1000000) { return "alta"; } if (value >= 100000) { return "moderada"; } if (value >= 10000) { return "baixa"; } return "minima"; }
+    method reactions_minute_from_second(value: Decimal) -> Decimal { return value * 60; }
+}
+component GloFyStdEnzymesRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method reactions_second_per_day(total_reactions_second: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return total_reactions_second / days; }
+    method reactions_second_change_percent(previous_reactions_second: Decimal, current_reactions_second: Decimal) -> Decimal { require(previous_reactions_second != 0, "previous must not be zero"); return (current_reactions_second - previous_reactions_second) / previous_reactions_second * 100; }
+    method average_daily_reactions_second(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method reactions_second_rate_label(rate: Decimal) -> String { if (rate >= 100000) { return "alta"; } if (rate >= 10000) { return "moderada"; } if (rate >= 1000) { return "baixa"; } return "minima"; }
+    method rate_meets_reference(rate: Decimal, reference_rate: Decimal) -> Bool { return rate >= reference_rate; }
+}
+component GloFyStdEnzymesGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_reactions_second: Decimal, goal_reactions_second: Decimal) -> Decimal { require(goal_reactions_second != 0, "goal must not be zero"); return current_reactions_second / goal_reactions_second * 100; }
+    method remaining_reactions_second(goal_reactions_second: Decimal, current_reactions_second: Decimal) -> Decimal { return goal_reactions_second - current_reactions_second; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_reactions_second: Decimal, goal_reactions_second: Decimal) -> Bool { return current_reactions_second >= goal_reactions_second; }
+}
+component GloFyStdEnzymesReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_reactions_second(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method reactions_second_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method reactions_second_range(highest_reactions_second: Decimal, lowest_reactions_second: Decimal) -> Decimal { return highest_reactions_second - lowest_reactions_second; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 1000000) { return "alta"; } if (average_value >= 100000) { return "moderada"; } if (average_value >= 10000) { return "baixa"; } return "minima"; }
+    method matches_place(place_name: String, expected_name: String) -> Bool { return place_name.trim().lower() == expected_name.trim().lower(); }
+}

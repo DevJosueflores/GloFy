@@ -1,0 +1,13 @@
+// glofy::fonts — fontes, tamanhos e leitura, proprio GloFy, do zero.
+component GloFyStdFonts {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method points_to_px(points: Decimal) -> Decimal { return points * 1.333333; }
+    method px_to_points(px: Decimal) -> Decimal { let result = px * 0.75; return result; }
+    method line_height_px(font_px: Decimal, factor: Decimal) -> Decimal { return font_px * factor; }
+    method chars_per_line(line_width_px: Decimal, char_width_px: Decimal) -> Decimal { require(char_width_px > 0, "char_width_px must be positive"); return line_width_px / char_width_px; }
+    method size_label(px: Decimal) -> String { if (px >= 32) { return "titulo"; } if (px >= 20) { return "subtitulo"; } if (px >= 14) { return "texto"; } return "pequeno"; }
+    method readable_body_px(px: Decimal) -> Bool { return px >= 14 && px <= 20; }
+    method text_block_height_px(lines: Decimal, line_height_px: Decimal) -> Decimal { return lines * line_height_px; }
+    method size_gap_px(heading_px: Decimal, body_px: Decimal) -> Decimal { return heading_px - body_px; }
+}

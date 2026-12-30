@@ -1,0 +1,37 @@
+// glofy::fencing — esgrima e toques marcados, proprio GloFy, do zero.
+component GloFyStdFencing {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_touches(touches_per_match: Decimal, match_count: Decimal) -> Decimal { return touches_per_match * match_count; }
+    method average_touches(touches_readings: List<Decimal>) -> Decimal { require(touches_readings.len() > 0, "list must not be empty"); let total = 0; for entry in touches_readings { total = total + entry; } return total / touches_readings.len(); }
+    method touches_percent_of_target(current_touches: Decimal, target_touches: Decimal) -> Decimal { require(target_touches != 0, "target must not be zero"); return current_touches / target_touches * 100; }
+    method touches_label(value: Decimal) -> String { if (value >= 30) { return "alta"; } if (value >= 15) { return "moderada"; } if (value >= 7.5) { return "baixa"; } return "minima"; }
+    method weekly_touches(touches_value: Decimal) -> Decimal { return touches_value * 7; }
+}
+component GloFyStdFencingRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method touches_per_hour(total_touches: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_touches / hours; }
+    method touches_change_percent(previous_touches: Decimal, current_touches: Decimal) -> Decimal { require(previous_touches != 0, "previous must not be zero"); return (current_touches - previous_touches) / previous_touches * 100; }
+    method average_daily_touches(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method touches_rate_label(rate: Decimal) -> String { if (rate >= 7.5) { return "alta"; } if (rate >= 3.75) { return "moderada"; } if (rate >= 1.5) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdFencingGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_touches: Decimal, goal_touches: Decimal) -> Decimal { require(goal_touches != 0, "goal must not be zero"); return current_touches / goal_touches * 100; }
+    method remaining_touches(goal_touches: Decimal, current_touches: Decimal) -> Decimal { return goal_touches - current_touches; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_touches: Decimal, goal_touches: Decimal) -> Bool { return current_touches >= goal_touches; }
+}
+component GloFyStdFencingReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_touches(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method touches_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method touches_range(highest_touches: Decimal, lowest_touches: Decimal) -> Decimal { return highest_touches - lowest_touches; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 30) { return "alta"; } if (average_value >= 15) { return "moderada"; } if (average_value >= 7.5) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

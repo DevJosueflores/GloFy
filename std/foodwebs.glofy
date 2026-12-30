@@ -1,0 +1,37 @@
+// glofy::foodwebs — teias alimentares ecologicas, proprio GloFy, do zero.
+component GloFyStdFoodwebs {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_links_count(links_count_per_unit: Decimal, unit_count: Decimal) -> Decimal { return links_count_per_unit * unit_count; }
+    method average_links_count(links_count_readings: List<Decimal>) -> Decimal { require(links_count_readings.len() > 0, "list must not be empty"); let total = 0; for entry in links_count_readings { total = total + entry; } return total / links_count_readings.len(); }
+    method links_count_percent_of_reference(current_links_count: Decimal, reference_links_count: Decimal) -> Decimal { require(reference_links_count != 0, "reference must not be zero"); return current_links_count / reference_links_count * 100; }
+    method links_count_label(value: Decimal) -> String { if (value >= 1000) { return "alta"; } if (value >= 400) { return "moderada"; } if (value >= 100) { return "baixa"; } return "minima"; }
+    method dozens_from_count(value: Decimal) -> Decimal { return value * 0.0833; }
+}
+component GloFyStdFoodwebsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method links_count_per_day(total_links_count: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return total_links_count / days; }
+    method links_count_change_percent(previous_links_count: Decimal, current_links_count: Decimal) -> Decimal { require(previous_links_count != 0, "previous must not be zero"); return (current_links_count - previous_links_count) / previous_links_count * 100; }
+    method average_daily_links_count(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method links_count_rate_label(rate: Decimal) -> String { if (rate >= 100) { return "alta"; } if (rate >= 40) { return "moderada"; } if (rate >= 10) { return "baixa"; } return "minima"; }
+    method rate_meets_reference(rate: Decimal, reference_rate: Decimal) -> Bool { return rate >= reference_rate; }
+}
+component GloFyStdFoodwebsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_links_count: Decimal, goal_links_count: Decimal) -> Decimal { require(goal_links_count != 0, "goal must not be zero"); return current_links_count / goal_links_count * 100; }
+    method remaining_links_count(goal_links_count: Decimal, current_links_count: Decimal) -> Decimal { return goal_links_count - current_links_count; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_links_count: Decimal, goal_links_count: Decimal) -> Bool { return current_links_count >= goal_links_count; }
+}
+component GloFyStdFoodwebsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_links_count(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method links_count_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method links_count_range(highest_links_count: Decimal, lowest_links_count: Decimal) -> Decimal { return highest_links_count - lowest_links_count; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 1000) { return "alta"; } if (average_value >= 400) { return "moderada"; } if (average_value >= 100) { return "baixa"; } return "minima"; }
+    method matches_place(place_name: String, expected_name: String) -> Bool { return place_name.trim().lower() == expected_name.trim().lower(); }
+}

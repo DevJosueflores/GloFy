@@ -1,0 +1,13 @@
+// glofy::environment — meio ambiente, próprio GloFy, do zero.
+component GloFyStdEnvironment {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+
+    method aqi_category(aqi: Decimal) -> String { if (aqi <= 50) { return "boa"; } if (aqi <= 100) { return "moderada"; } if (aqi <= 150) { return "ruim para sensiveis"; } if (aqi <= 200) { return "ruim"; } return "muito ruim"; }
+    method recycling_rate(recycled: Decimal, total: Decimal) -> Decimal { require(total > 0, "total positive"); return recycled / total * 100; }
+    method water_saved_liters(old_use: Decimal, new_use: Decimal, days: Decimal) -> Decimal { return (old_use - new_use) * days; }
+    method trees_for_co2(co2_kg_year: Decimal) -> Decimal { return co2_kg_year / 21; }
+    method rain_volume_liters(mm: Decimal, area_m2: Decimal) -> Decimal { return mm * area_m2; }
+    method waste_per_person(total_kg: Decimal, people: Decimal) -> Decimal { require(people > 0, "people positive"); return total_kg / people; }
+    method green_area_percent(green: Decimal, total: Decimal) -> Decimal { require(total > 0, "total positive"); return green / total * 100; }
+}

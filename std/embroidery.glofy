@@ -1,0 +1,37 @@
+// glofy::embroidery — bordado e pontos bordados, proprio GloFy, do zero.
+component GloFyStdEmbroidery {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_stitches(stitches_per_work: Decimal, work_count: Decimal) -> Decimal { return stitches_per_work * work_count; }
+    method average_stitches(stitches_readings: List<Decimal>) -> Decimal { require(stitches_readings.len() > 0, "list must not be empty"); let total = 0; for entry in stitches_readings { total = total + entry; } return total / stitches_readings.len(); }
+    method stitches_percent_of_target(current_stitches: Decimal, target_stitches: Decimal) -> Decimal { require(target_stitches != 0, "target must not be zero"); return current_stitches / target_stitches * 100; }
+    method stitches_label(value: Decimal) -> String { if (value >= 2000) { return "alta"; } if (value >= 1000) { return "moderada"; } if (value >= 500) { return "baixa"; } return "minima"; }
+    method weekly_stitches(stitches_value: Decimal) -> Decimal { return stitches_value * 7; }
+}
+component GloFyStdEmbroideryRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method stitches_per_hour(total_stitches: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_stitches / hours; }
+    method stitches_change_percent(previous_stitches: Decimal, current_stitches: Decimal) -> Decimal { require(previous_stitches != 0, "previous must not be zero"); return (current_stitches - previous_stitches) / previous_stitches * 100; }
+    method average_daily_stitches(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method stitches_rate_label(rate: Decimal) -> String { if (rate >= 500) { return "alta"; } if (rate >= 250) { return "moderada"; } if (rate >= 100) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdEmbroideryGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_stitches: Decimal, goal_stitches: Decimal) -> Decimal { require(goal_stitches != 0, "goal must not be zero"); return current_stitches / goal_stitches * 100; }
+    method remaining_stitches(goal_stitches: Decimal, current_stitches: Decimal) -> Decimal { return goal_stitches - current_stitches; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_stitches: Decimal, goal_stitches: Decimal) -> Bool { return current_stitches >= goal_stitches; }
+}
+component GloFyStdEmbroideryReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_stitches(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method stitches_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method stitches_range(highest_stitches: Decimal, lowest_stitches: Decimal) -> Decimal { return highest_stitches - lowest_stitches; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 2000) { return "alta"; } if (average_value >= 1000) { return "moderada"; } if (average_value >= 500) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

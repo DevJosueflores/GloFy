@@ -1,0 +1,13 @@
+// glofy::flights — voos, assentos e bagagem, proprio GloFy, do zero.
+component GloFyStdFlights {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method flight_hours(distance_km: Decimal, speed_kmh: Decimal) -> Decimal { require(speed_kmh > 0, "speed_kmh must be positive"); return distance_km / speed_kmh; }
+    method ticket_total(passengers: Decimal, ticket_price: Decimal) -> Decimal { return passengers * ticket_price; }
+    method seat_occupancy(passengers: Decimal, seats: Decimal) -> Decimal { require(seats != 0, "seats must not be zero"); return passengers / seats * 100; }
+    method empty_seats(seats: Decimal, passengers: Decimal) -> Decimal { require(seats >= passengers, "seats must cover passengers"); return seats - passengers; }
+    method extra_baggage_fee(weight_kg: Decimal, limit_kg: Decimal, fee_per_kg: Decimal) -> Decimal { if (weight_kg <= limit_kg) { return 0; } return (weight_kg - limit_kg) * fee_per_kg; }
+    method kmh_to_knots(kmh: Decimal) -> Decimal { return kmh * 0.539957; }
+    method flight_label(hours: Decimal) -> String { if (hours >= 12) { return "longo"; } if (hours >= 6) { return "medio"; } if (hours >= 2) { return "curto"; } return "regional"; }
+    method door_to_door_hours(flight_hours: Decimal, airport_hours: Decimal) -> Decimal { return flight_hours + airport_hours; }
+}

@@ -1,0 +1,55 @@
+// glofy::finance — finanças próprias GloFy, do zero. Cálculo, não
+// promessa de ganho: resultado depende das taxas informadas.
+component GloFyStdFinance {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method simple_interest(principal: Decimal, rate_percent: Decimal, periods: Decimal) -> Decimal {
+        return principal * rate_percent / 100 * periods;
+    }
+    method compound_amount(principal: Decimal, rate_percent: Decimal, periods: Decimal) -> Decimal {
+        let amount = principal; let i = 0;
+        while (i < periods) { amount = amount + amount * rate_percent / 100; i = i + 1; }
+        return amount;
+    }
+    method discount(price: Decimal, percent: Decimal) -> Decimal {
+        require(percent >= 0 && percent <= 100, "percent out of range");
+        return price - price * percent / 100;
+    }
+    method with_tax(price: Decimal, percent: Decimal) -> Decimal {
+        return price + price * percent / 100;
+    }
+    method tip(bill: Decimal, percent: Decimal) -> Decimal { return bill * percent / 100; }
+    method split_bill(total: Decimal, people: Decimal) -> Decimal {
+        require(people > 0, "people must be positive"); return total / people;
+    }
+    method roi_percent(gain: Decimal, invested: Decimal) -> Decimal {
+        require(invested != 0, "invested must not be zero");
+        return gain / invested * 100;
+    }
+    method margin_percent(price: Decimal, cost: Decimal) -> Decimal {
+        require(price != 0, "price must not be zero");
+        return (price - cost) / price * 100;
+    }
+    method break_even_units(fixed_cost: Decimal, price: Decimal, unit_cost: Decimal) -> Decimal {
+        require(price > unit_cost, "price must exceed unit cost");
+        return fixed_cost / (price - unit_cost);
+    }
+    method months_to_goal(goal: Decimal, monthly: Decimal) -> Decimal {
+        require(monthly > 0, "monthly must be positive");
+        let months = 0; let saved = 0;
+        while (saved < goal) { saved = saved + monthly; months = months + 1; }
+        return months;
+    }
+    method convert(amount: Decimal, rate: Decimal) -> Decimal { return amount * rate; }
+    method installment(total: Decimal, parts: Decimal) -> Decimal {
+        require(parts > 0, "parts must be positive"); return total / parts;
+    }
+    method savings_projection(monthly: Decimal, rate_percent: Decimal, months: Decimal) -> Decimal {
+        let total = 0; let i = 0;
+        while (i < months) { total = total + total * rate_percent / 100 + monthly; i = i + 1; }
+        return total;
+    }
+    method change(price: Decimal, paid: Decimal) -> Decimal {
+        require(paid >= price, "paid less than price"); return paid - price;
+    }
+}

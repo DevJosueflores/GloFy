@@ -1,0 +1,13 @@
+// glofy::fluids — fluidos, pressao e vazao, proprio GloFy, do zero.
+component GloFyStdFluids {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method pressure_pa(force_newtons: Decimal, area_m2: Decimal) -> Decimal { require(area_m2 > 0, "area_m2 must be positive"); return force_newtons / area_m2; }
+    method flow_liters(liters_per_minute: Decimal, minutes: Decimal) -> Decimal { return liters_per_minute * minutes; }
+    method flow_rate(volume_liters: Decimal, minutes: Decimal) -> Decimal { require(minutes > 0, "minutes must be positive"); return volume_liters / minutes; }
+    method hydrostatic_pressure_kpa(depth_m: Decimal) -> Decimal { return depth_m * 9.81; }
+    method tank_volume_liters(area_m2: Decimal, height_m: Decimal) -> Decimal { return area_m2 * height_m * 1000; }
+    method minutes_to_fill(tank_liters: Decimal, liters_per_minute: Decimal) -> Decimal { require(liters_per_minute > 0, "liters_per_minute must be positive"); let periods = 0; let reached = 0; while (reached < tank_liters) { reached = reached + liters_per_minute; periods = periods + 1; } return periods; }
+    method pressure_label(kpa: Decimal) -> String { if (kpa >= 500) { return "alta"; } if (kpa >= 200) { return "media"; } if (kpa >= 80) { return "baixa"; } return "minima"; }
+    method liters_to_cubic_m(liters: Decimal) -> Decimal { return liters * 0.001; }
+}

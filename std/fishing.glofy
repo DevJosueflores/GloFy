@@ -1,0 +1,13 @@
+// glofy::fishing — pesca, isca e captura, proprio GloFy, do zero.
+component GloFyStdFishing {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method catch_per_hour(fish_caught: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return fish_caught / hours; }
+    method total_weight_kg(fish_count: Decimal, average_weight_kg: Decimal) -> Decimal { return fish_count * average_weight_kg; }
+    method keep_rate_percent(kept: Decimal, caught: Decimal) -> Decimal { require(caught != 0, "caught must not be zero"); return kept / caught * 100; }
+    method released_count(caught: Decimal, kept: Decimal) -> Decimal { return caught - kept; }
+    method biggest_fish_kg(weights: List<Decimal>) -> Decimal { require(weights.len() > 0, "list must not be empty"); let best = weights.get(0); for item in weights { if (item > best) { best = item; } } return best; }
+    method average_fish_kg(weights: List<Decimal>) -> Decimal { require(weights.len() > 0, "list must not be empty"); let total = 0; for item in weights { total = total + item; } return total / weights.len(); }
+    method day_label(fish_caught: Decimal) -> String { if (fish_caught >= 20) { return "excelente"; } if (fish_caught >= 10) { return "bom"; } if (fish_caught >= 4) { return "regular"; } return "fraco"; }
+    method line_length_m(depth_m: Decimal) -> Decimal { return depth_m * 3; }
+}
