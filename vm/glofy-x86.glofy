@@ -1,0 +1,1976 @@
+// GloFy VM x86 — camada de computador real dentro da GloFy VM,
+// escrita somente na linguagem GloFy.
+//
+// Sistema NOVO e ISOLADO dentro da VM, diferente dos existentes:
+// o convidado so enxerga CPU x86 (modo real 16 bits), BIOS,
+// memoria paginada esparsa, VGA texto, teclado e disco virtuais.
+// Nao ha caminho do convidado para o hospedeiro: toda leitura e
+// escrita passa pela memoria virtual, toda entrada/saida passa
+// pelas interrupcoes BIOS e portas virtuais, e instrucao fora do
+// conjunto suportado vira trap com a maquina parada.
+//
+// Leveza e requisito: a RAM de 1 MiB e paginada esparsa (paginas
+// de 4 KiB alocadas sob demanda). Um boot tipico toca poucas
+// paginas; o resto nao existe na memoria do hospedeiro.
+//
+// O que esta camada faz de verdade:
+//   - CPU x86 modo real: registradores AX..DI, segmentos ES/CS/SS/DS,
+//     IP, flags CF/ZF/SF/OF/DF/IF/PF/AF, pilha, ModRM 16 bits
+//   - BIOS: int 10h video (teletype/modo/cursor), int 13h disco
+//     (CHS AH=02h e LBA estendido AH=42h), int 16h teclado,
+//     int 1Ah relogio, int 19h reiniciar (para a maquina)
+//   - VGA texto em B8000h: escrita direta na memoria de video
+//   - Teclado virtual (fila) + portas 60h/64h
+//   - Disco virtual: imagem de disquete/HD (setores de 512) e
+//     ISO9660 + El Torito (setores de 2048, boot sem emulacao)
+//   - Boot como BIOS real: valida assinatura 55AAh, carrega o
+//     setor de boot em 0000:7C00h, DL = unidade de boot, salta
+//
+// Limites honestos: modo real 16 bits apenas (sem modo protegido,
+// sem paginacao x86, sem FPU/SSE), conjunto de instrucoes comum de
+// boot loaders (nao e 100% do x86), video texto 80x25 (sem modo
+// grafico), sem rede/USB/audio, ISO de terceiros so boota se o
+// boot loader dela usar este subconjunto. Nao e hipervisor de
+// hardware (sem VT-x/AMD-V): e emulacao em software, isolada.
+
+// ---------- aritmetica de bits (a GloFy nao tem & | ^) ----------
+
+fn idiv(a: Decimal, b: Decimal) -> Decimal {
+    return (a - a % b) / b;
+}
+
+fn band(a: Decimal, b: Decimal) -> Decimal {
+    let r = 0;
+    let p = 1;
+    let x = a;
+    let y = b;
+    let i = 0;
+    while (i < 32) {
+        if (x % 2 == 1 && y % 2 == 1) { r = r + p; }
+        x = idiv(x, 2);
+        y = idiv(y, 2);
+        p = p * 2;
+        i = i + 1;
+    }
+    return r;
+}
+
+fn bor(a: Decimal, b: Decimal) -> Decimal {
+    let r = 0;
+    let p = 1;
+    let x = a;
+    let y = b;
+    let i = 0;
+    while (i < 32) {
+        if (x % 2 == 1 || y % 2 == 1) { r = r + p; }
+        x = idiv(x, 2);
+        y = idiv(y, 2);
+        p = p * 2;
+        i = i + 1;
+    }
+    return r;
+}
+
+fn bxor(a: Decimal, b: Decimal) -> Decimal {
+    let r = 0;
+    let p = 1;
+    let x = a;
+    let y = b;
+    let i = 0;
+    while (i < 32) {
+        if (x % 2 != y % 2) { r = r + p; }
+        x = idiv(x, 2);
+        y = idiv(y, 2);
+        p = p * 2;
+        i = i + 1;
+    }
+    return r;
+}
+
+fn shl(v: Decimal, n: Decimal) -> Decimal {
+    let r = v;
+    let i = 0;
+    while (i < n) { r = r * 2; i = i + 1; }
+    return r;
+}
+
+fn shr(v: Decimal, n: Decimal) -> Decimal {
+    let r = v;
+    let i = 0;
+    while (i < n) { r = idiv(r, 2); i = i + 1; }
+    return r;
+}
+
+fn zeros(n: Decimal) -> List<Decimal> {
+    let lista = [];
+    let i = 0;
+    while (i < n) { lista.push(0); i = i + 1; }
+    return lista;
+}
+
+fn ascii() -> String {
+    return " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~";
+}
+
+fn caractere(codigo: Decimal) -> String {
+    if (codigo == 10) { return "\n"; }
+    if (codigo < 32 || codigo > 126) { return " "; }
+    return ascii().char_at(codigo - 32);
+}
+
+fn codigo_ascii(c: String) -> Decimal {
+    let tabela = ascii();
+    let i = 0;
+    while (i < tabela.len()) {
+        if (tabela.char_at(i) == c) { return i + 32; }
+        i = i + 1;
+    }
+    return 32;
+}
+
+fn hex(v: Decimal, digitos: Decimal) -> String {
+    let tabela = "0123456789ABCDEF";
+    let saida = "";
+    let i = digitos - 1;
+    while (i >= 0) {
+        saida = saida + tabela.char_at(shr(v, i * 4) % 16);
+        i = i - 1;
+    }
+    return saida;
+}
+
+// ---------- a maquina x86 isolada ----------
+// Registradores: 0 AX, 1 CX, 2 DX, 3 BX, 4 SP, 5 BP, 6 SI, 7 DI
+// Segmentos:     0 ES, 1 CS, 2 SS, 3 DS
+
+component MaquinaX86 {
+    state {
+        regs: List<Decimal>,
+        segs: List<Decimal>,
+        ip: Decimal,
+        cf: Decimal, zf: Decimal, sf: Decimal, of: Decimal,
+        df: Decimal, intf: Decimal, pf: Decimal, af: Decimal,
+        paginas: List<List<Decimal>>,
+        indice_paginas: Map<Decimal>,
+        vga: List<Decimal>,
+        cursor_linha: Decimal,
+        cursor_coluna: Decimal,
+        teclado: List<Decimal>,
+        teclado_pos: Decimal,
+        disco: List<Decimal>,
+        disco_setor: Decimal,
+        unidade_boot: Decimal,
+        estado: String,
+        armadilha_msg: String,
+        instrucoes: Decimal,
+        relogio: Decimal,
+    }
+
+    event BootX86(unidade: Decimal);
+    event MaquinaParada(motivo: String);
+
+    init() -> Component {
+        return instantiate(Self {
+            regs: zeros(8), segs: zeros(4), ip: 0,
+            cf: 0, zf: 0, sf: 0, of: 0, df: 0, intf: 1, pf: 0, af: 0,
+            paginas: [], indice_paginas: map(),
+            vga: zeros(80 * 25 * 2),
+            cursor_linha: 0, cursor_coluna: 0,
+            teclado: [], teclado_pos: 0,
+            disco: [], disco_setor: 512, unidade_boot: 0,
+            estado: "desligada", armadilha_msg: "",
+            instrucoes: 0, relogio: 0,
+        });
+    }
+
+    // ----- memoria paginada esparsa (leveza) -----
+    method pagina(linear: Decimal, criar: Bool) -> Decimal {
+        let numero = idiv(linear, 4096);
+        let chave = text(numero);
+        if (self.indice_paginas.has(chave)) {
+            return self.indice_paginas.get(chave);
+        }
+        if (!criar) { return 0 - 1; }
+        let nova = zeros(4096);
+        self.paginas.push(nova);
+        self.indice_paginas.put(chave, self.paginas.len() - 1);
+        return self.paginas.len() - 1;
+    }
+
+    method ler_byte(linear: Decimal) -> Decimal {
+        let endereco = linear % 1048576;
+        if (endereco >= 753664 && endereco < 757760) {
+            return self.vga[endereco - 753664];
+        }
+        let p = self.pagina(endereco, false);
+        if (p < 0) { return 0; }
+        return self.paginas[p][endereco % 4096];
+    }
+
+    method escrever_byte(linear: Decimal, valor: Decimal) {
+        let endereco = linear % 1048576;
+        if (endereco >= 753664 && endereco < 757760) {
+            self.vga[endereco - 753664] = valor % 256;
+            return;
+        }
+        let p = self.pagina(endereco, true);
+        self.paginas[p][endereco % 4096] = valor % 256;
+    }
+
+    method ler_palavra(linear: Decimal) -> Decimal {
+        return self.ler_byte(linear) + self.ler_byte(linear + 1) * 256;
+    }
+
+    method escrever_palavra(linear: Decimal, valor: Decimal) {
+        let v = ((valor % 65536) + 65536) % 65536;
+        self.escrever_byte(linear, v % 256);
+        self.escrever_byte(linear + 1, idiv(v, 256));
+    }
+
+    method paginas_alocadas() -> Decimal { return self.paginas.len(); }
+
+    // ----- registradores -----
+    method reg16(i: Decimal) -> Decimal { return self.regs[i]; }
+    method por_reg16(i: Decimal, v: Decimal) { self.regs[i] = v % 65536; }
+
+    method reg8(i: Decimal) -> Decimal {
+        if (i < 4) { return self.regs[i] % 256; }
+        return idiv(self.regs[i - 4], 256);
+    }
+
+    method por_reg8(i: Decimal, v: Decimal) {
+        let valor = v % 256;
+        if (i < 4) {
+            self.regs[i] = idiv(self.regs[i], 256) * 256 + valor;
+        } else {
+            self.regs[i - 4] = self.regs[i - 4] % 256 + valor * 256;
+        }
+    }
+
+    method linear(seg: Decimal, desloc: Decimal) -> Decimal {
+        return (self.segs[seg] * 16 + desloc) % 1048576;
+    }
+
+    method buscar_byte() -> Decimal {
+        let v = self.ler_byte(self.linear(1, self.ip));
+        self.ip = (self.ip + 1) % 65536;
+        return v;
+    }
+
+    method buscar_palavra() -> Decimal {
+        let baixo = self.buscar_byte();
+        return baixo + self.buscar_byte() * 256;
+    }
+
+    // ----- pilha -----
+    method empilhar(v: Decimal) {
+        self.regs[4] = (self.regs[4] + 65534) % 65536;
+        self.escrever_palavra(self.linear(2, self.regs[4]), v);
+    }
+
+    method desempilhar() -> Decimal {
+        let v = self.ler_palavra(self.linear(2, self.regs[4]));
+        self.regs[4] = (self.regs[4] + 2) % 65536;
+        return v;
+    }
+
+    // ----- flags -----
+    method flags_sz(v: Decimal, bits: Decimal) {
+        let mascara = 255;
+        if (bits == 16) { mascara = 65535; }
+        let r = band(v, mascara);
+        if (r == 0) { self.zf = 1; } else { self.zf = 0; }
+        let sinal = 128;
+        if (bits == 16) { sinal = 32768; }
+        if (band(r, sinal) != 0) { self.sf = 1; } else { self.sf = 0; }
+        let paridade = 0;
+        let x = r % 256;
+        let i = 0;
+        while (i < 8) { paridade = paridade + x % 2; x = idiv(x, 2); i = i + 1; }
+        if (paridade % 2 == 0) { self.pf = 1; } else { self.pf = 0; }
+    }
+
+    method palavra_flags() -> Decimal {
+        return self.cf + 2 + self.pf * 4 + self.af * 16 + self.zf * 64 +
+               self.sf * 128 + self.intf * 512 + self.df * 1024 +
+               self.of * 2048;
+    }
+
+    method por_flags(v: Decimal) {
+        self.cf = band(v, 1);
+        self.pf = idiv(band(v, 4), 4);
+        self.af = idiv(band(v, 16), 16);
+        self.zf = idiv(band(v, 64), 64);
+        self.sf = idiv(band(v, 128), 128);
+        self.df = idiv(band(v, 1024), 1024);
+        self.of = idiv(band(v, 2048), 2048);
+    }
+
+    // operacao ALU: 0 ADD 1 OR 2 ADC 3 SBB 4 AND 5 SUB 6 XOR 7 CMP
+    method alu(op: Decimal, a: Decimal, b: Decimal, bits: Decimal) -> Decimal {
+        let mascara = 255;
+        let sinal = 128;
+        if (bits == 16) { mascara = 65535; sinal = 32768; }
+        let x = band(a, mascara);
+        let y = band(b, mascara);
+        let r = 0;
+        if (op == 0 || op == 2) {
+            let extra = 0;
+            if (op == 2) { extra = self.cf; }
+            let soma = x + y + extra;
+            if (soma > mascara) { self.cf = 1; } else { self.cf = 0; }
+            if (band(bxor(bxor(x, y), soma), sinal) != 0 &&
+                band(bxor(x, soma), sinal) != 0) {
+                self.of = 1;
+            } else { self.of = 0; }
+            if (band(bxor(bxor(x, y), soma), 16) != 0) {
+                self.af = 1;
+            } else { self.af = 0; }
+            r = band(soma, mascara);
+        } else if (op == 5 || op == 7 || op == 3) {
+            let extra = 0;
+            if (op == 3) { extra = self.cf; }
+            let dif = x - y - extra;
+            if (dif < 0) { self.cf = 1; } else { self.cf = 0; }
+            r = band(dif + mascara + 1, mascara);
+            if (band(bxor(x, y), sinal) != 0 &&
+                band(bxor(x, r), sinal) != 0) {
+                self.of = 1;
+            } else { self.of = 0; }
+            if (band(bxor(bxor(x, y), r), 16) != 0) {
+                self.af = 1;
+            } else { self.af = 0; }
+        } else if (op == 1) {
+            r = bor(x, y); self.cf = 0; self.of = 0; self.af = 0;
+        } else if (op == 4) {
+            r = band(x, y); self.cf = 0; self.of = 0; self.af = 0;
+        } else {
+            r = bxor(x, y); self.cf = 0; self.of = 0; self.af = 0;
+        }
+        self.flags_sz(r, bits);
+        return r;
+    }
+
+    method condicao(cc: Decimal) -> Bool {
+        if (cc == 0) { return self.of == 1; }
+        if (cc == 1) { return self.of == 0; }
+        if (cc == 2) { return self.cf == 1; }
+        if (cc == 3) { return self.cf == 0; }
+        if (cc == 4) { return self.zf == 1; }
+        if (cc == 5) { return self.zf == 0; }
+        if (cc == 6) { return self.cf == 1 || self.zf == 1; }
+        if (cc == 7) { return self.cf == 0 && self.zf == 0; }
+        if (cc == 8) { return self.sf == 1; }
+        if (cc == 9) { return self.sf == 0; }
+        if (cc == 10) { return self.pf == 1; }
+        if (cc == 11) { return self.pf == 0; }
+        if (cc == 12) { return self.sf != self.of; }
+        if (cc == 13) { return self.sf == self.of; }
+        if (cc == 14) { return self.zf == 1 || self.sf != self.of; }
+        return self.zf == 0 && self.sf == self.of;
+    }
+
+    // ----- ModRM 16 bits -----
+    // Retorna [reg, eh_memoria, endereco_linear_ou_reg_rm]
+    method decodificar_modrm(seg_padrao: Decimal) -> List<Decimal> {
+        let modrm = self.buscar_byte();
+        let modo = idiv(modrm, 64);
+        let reg = idiv(modrm % 64, 8);
+        let rm = modrm % 8;
+        if (modo == 3) {
+            let r = [reg, 0, rm];
+            return r;
+        }
+        let desloc = 0;
+        let seg = seg_padrao;
+        if (rm == 0) { desloc = self.regs[3] + self.regs[6]; }
+        if (rm == 1) { desloc = self.regs[3] + self.regs[7]; }
+        if (rm == 2) { desloc = self.regs[5] + self.regs[6]; seg = 2; }
+        if (rm == 3) { desloc = self.regs[5] + self.regs[7]; seg = 2; }
+        if (rm == 4) { desloc = self.regs[6]; }
+        if (rm == 5) { desloc = self.regs[7]; }
+        if (rm == 6) {
+            if (modo == 0) {
+                desloc = self.buscar_palavra();
+            } else {
+                desloc = self.regs[5]; seg = 2;
+            }
+        }
+        if (rm == 7) { desloc = self.regs[3]; }
+        if (modo == 1) {
+            let d = self.buscar_byte();
+            if (d >= 128) { d = d - 256; }
+            desloc = desloc + d;
+        }
+        if (modo == 2) {
+            desloc = desloc + self.buscar_palavra();
+        }
+        desloc = (desloc % 65536 + 65536) % 65536;
+        let r = [reg, 1, self.linear(seg, desloc)];
+        return r;
+    }
+
+    method ler_rm(dec: List<Decimal>, bits: Decimal) -> Decimal {
+        if (dec[1] == 0) {
+            if (bits == 8) { return self.reg8(dec[2]); }
+            return self.reg16(dec[2]);
+        }
+        if (bits == 8) { return self.ler_byte(dec[2]); }
+        return self.ler_palavra(dec[2]);
+    }
+
+    method escrever_rm(dec: List<Decimal>, bits: Decimal, v: Decimal) {
+        if (dec[1] == 0) {
+            if (bits == 8) { self.por_reg8(dec[2], v); }
+            else { self.por_reg16(dec[2], v); }
+            return;
+        }
+        if (bits == 8) { self.escrever_byte(dec[2], v); }
+        else { self.escrever_palavra(dec[2], v); }
+    }
+
+    // ----- VGA texto 80x25 -----
+    method vga_limpar() {
+        let i = 0;
+        while (i < 80 * 25) {
+            self.vga[i * 2] = 32;
+            self.vga[i * 2 + 1] = 7;
+            i = i + 1;
+        }
+        self.cursor_linha = 0;
+        self.cursor_coluna = 0;
+    }
+
+    method vga_rolar() {
+        let i = 0;
+        while (i < 80 * 24 * 2) {
+            self.vga[i] = self.vga[i + 160];
+            i = i + 1;
+        }
+        i = 80 * 24;
+        while (i < 80 * 25) {
+            self.vga[i * 2] = 32;
+            self.vga[i * 2 + 1] = 7;
+            i = i + 1;
+        }
+        self.cursor_linha = 24;
+    }
+
+    method vga_caractere(c: Decimal) {
+        if (c == 13) { self.cursor_coluna = 0; return; }
+        if (c == 10) {
+            self.cursor_linha = self.cursor_linha + 1;
+            if (self.cursor_linha >= 25) { self.vga_rolar(); }
+            return;
+        }
+        if (c == 8) {
+            if (self.cursor_coluna > 0) {
+                self.cursor_coluna = self.cursor_coluna - 1;
+            }
+            return;
+        }
+        if (c == 7) { return; }
+        let pos = (self.cursor_linha * 80 + self.cursor_coluna) * 2;
+        self.vga[pos] = c;
+        self.vga[pos + 1] = 7;
+        self.cursor_coluna = self.cursor_coluna + 1;
+        if (self.cursor_coluna >= 80) {
+            self.cursor_coluna = 0;
+            self.cursor_linha = self.cursor_linha + 1;
+            if (self.cursor_linha >= 25) { self.vga_rolar(); }
+        }
+    }
+
+    method tela_texto() -> String {
+        let saida = "";
+        let linha = 0;
+        while (linha < 25) {
+            let texto = "";
+            let ultima = 0 - 1;
+            let col = 0;
+            while (col < 80) {
+                let c = self.vga[(linha * 80 + col) * 2];
+                if (c != 32 && c != 0) { ultima = col; }
+                col = col + 1;
+            }
+            col = 0;
+            while (col <= ultima) {
+                texto = texto + caractere(self.vga[(linha * 80 + col) * 2]);
+                col = col + 1;
+            }
+            if (ultima >= 0) {
+                if (saida.len() > 0) { saida = saida + "\n"; }
+                saida = saida + texto;
+            }
+            linha = linha + 1;
+        }
+        return saida;
+    }
+
+    // ----- teclado virtual -----
+    method tecla(codigo: Decimal) { self.teclado.push(codigo); }
+
+    // ----- disco virtual -----
+    method anexar_disco(imagem: List<Decimal>, tamanho_setor: Decimal) {
+        self.disco = imagem;
+        self.disco_setor = tamanho_setor;
+    }
+
+    method disco_ler_lba(lba: Decimal, quantidade: Decimal,
+                        seg: Decimal, desloc: Decimal) -> Bool {
+        let inicio = lba * self.disco_setor;
+        let total = quantidade * self.disco_setor;
+        if (inicio + total > self.disco.len()) { return false; }
+        let i = 0;
+        while (i < total) {
+            self.escrever_byte(seg * 16 + desloc + i,
+                               self.disco[inicio + i]);
+            i = i + 1;
+        }
+        return true;
+    }
+
+    // ----- BIOS -----
+    method bios(numero: Decimal) {
+        let ah = self.reg8(4);
+        if (numero == 16) {
+            // int 10h video
+            if (ah == 0) {
+                self.vga_limpar();
+            } else if (ah == 14) {
+                self.vga_caractere(self.reg8(0));
+            } else if (ah == 2) {
+                self.cursor_linha = self.reg8(6);
+                self.cursor_coluna = self.reg8(2);
+            } else if (ah == 3) {
+                self.por_reg8(6, self.cursor_linha);
+                self.por_reg8(2, self.cursor_coluna);
+            } else if (ah == 15) {
+                self.por_reg8(0, 80);
+                self.por_reg8(4, 3);
+                self.por_reg8(7, 0);
+            } else if (ah == 9 || ah == 10) {
+                let vezes = self.regs[1];
+                let i = 0;
+                while (i < vezes) {
+                    let pos = (self.cursor_linha * 80 + self.cursor_coluna) * 2;
+                    self.vga[pos] = self.reg8(0);
+                    if (ah == 9) { self.vga[pos + 1] = self.reg8(3); }
+                    i = i + 1;
+                }
+            }
+            return;
+        }
+        if (numero == 19) {
+            // int 13h disco
+            if (ah == 0) {
+                self.cf = 0;
+                self.por_reg8(4, 0);
+            } else if (ah == 2) {
+                // CHS: AL setores, CH cilindro, CL setor, DH cabeca
+                let quantidade = self.reg8(0);
+                let cilindro = self.reg8(5) + band(self.reg8(1), 192) * 4;
+                let setor = band(self.reg8(1), 63);
+                let cabeca = self.reg8(6);
+                let por_trilha = 18;
+                let cabecas = 2;
+                if (self.disco_setor == 2048) { por_trilha = 1; cabecas = 1; }
+                let lba = (cilindro * cabecas + cabeca) * por_trilha +
+                          setor - 1;
+                let ok = self.disco_ler_lba(lba, quantidade,
+                                            self.segs[0], self.regs[3]);
+                if (ok) {
+                    self.cf = 0;
+                    self.por_reg8(4, 0);
+                    self.por_reg8(0, quantidade);
+                } else {
+                    self.cf = 1;
+                    self.por_reg8(4, 4);
+                }
+            } else if (ah == 66) {
+                // AH=42h leitura estendida LBA, pacote em DS:SI
+                let pacote = self.linear(3, self.regs[6]);
+                let quantidade = self.ler_palavra(pacote + 2);
+                let desloc = self.ler_palavra(pacote + 4);
+                let seg = self.ler_palavra(pacote + 6);
+                let lba = self.ler_palavra(pacote + 8) +
+                          self.ler_palavra(pacote + 10) * 65536;
+                // disco CD: setor 2048; disco comum: 512
+                let ok = self.disco_ler_lba(lba, quantidade, seg, desloc);
+                if (ok) {
+                    self.cf = 0;
+                    self.por_reg8(4, 0);
+                } else {
+                    self.cf = 1;
+                    self.por_reg8(4, 4);
+                }
+            } else if (ah == 65) {
+                // AH=41h extensoes presentes
+                self.cf = 0;
+                self.por_reg16(3, 43605);
+                self.por_reg16(1, 1);
+                self.por_reg8(4, 32);
+            } else if (ah == 8) {
+                self.cf = 0;
+                self.por_reg8(4, 0);
+                self.por_reg8(6, 1);
+                self.por_reg8(2, 1);
+                self.por_reg8(5, 79);
+                self.por_reg8(1, 18);
+            } else {
+                self.cf = 1;
+                self.por_reg8(4, 1);
+            }
+            return;
+        }
+        if (numero == 22) {
+            // int 16h teclado
+            if (ah == 0 || ah == 16) {
+                if (self.teclado_pos < self.teclado.len()) {
+                    let c = self.teclado[self.teclado_pos];
+                    self.teclado_pos = self.teclado_pos + 1;
+                    self.por_reg8(0, c);
+                    self.por_reg8(4, c);
+                } else {
+                    self.por_reg8(0, 0);
+                    self.por_reg8(4, 0);
+                }
+            } else if (ah == 1 || ah == 17) {
+                if (self.teclado_pos < self.teclado.len()) {
+                    self.zf = 0;
+                    let c = self.teclado[self.teclado_pos];
+                    self.por_reg8(0, c);
+                    self.por_reg8(4, c);
+                } else {
+                    self.zf = 1;
+                }
+            }
+            return;
+        }
+        if (numero == 26) {
+            // int 1Ah relogio
+            self.relogio = self.relogio + 1;
+            self.por_reg16(1, idiv(self.relogio, 65536));
+            self.por_reg16(2, self.relogio % 65536);
+            self.por_reg8(0, 0);
+            return;
+        }
+        if (numero == 25) {
+            self.estado = "reiniciar";
+            return;
+        }
+        if (numero == 32) {
+            self.estado = "finalizada";
+            return;
+        }
+        // interrupcao desconhecida: BIOS ignora (retorna)
+    }
+
+    method armadilha(mensagem: String) {
+        self.armadilha_msg = mensagem;
+        self.estado = "armadilha";
+        emit MaquinaParada(mensagem);
+    }
+
+    method estado_atual() -> String { return self.estado; }
+    method armadilha_atual() -> String { return self.armadilha_msg; }
+    method instrucoes_executadas() -> Decimal { return self.instrucoes; }
+    method registrador(i: Decimal) -> Decimal { return self.regs[i]; }
+    method ip_atual() -> Decimal { return self.ip; }
+
+    // ----- CPU: um passo -----
+    method passo() -> Bool {
+        if (self.estado != "executando") { return false; }
+        self.instrucoes = self.instrucoes + 1;
+        let ip_inicio = self.ip;
+        let op = self.buscar_byte();
+        let seg_prefixo = 3;
+        let rep = 0;
+        let prefixos = 0;
+        while (prefixos < 4 &&
+               (op == 38 || op == 46 || op == 54 || op == 62 ||
+                op == 240 || op == 242 || op == 243)) {
+            if (op == 38) { seg_prefixo = 0; }
+            if (op == 46) { seg_prefixo = 1; }
+            if (op == 54) { seg_prefixo = 2; }
+            if (op == 62) { seg_prefixo = 3; }
+            if (op == 243) { rep = 1; }
+            if (op == 242) { rep = 2; }
+            op = self.buscar_byte();
+            prefixos = prefixos + 1;
+        }
+
+        // ALU r/m, reg e reg, r/m: 00-3D (sem PUSH seg etc.)
+        if (op < 64 && op % 8 < 6 && idiv(op, 8) < 8 &&
+            !(op % 8 == 6 || op % 8 == 7)) {
+            let operacao = idiv(op, 8);
+            let forma = op % 8;
+            if (forma < 4) {
+                let bits = 8;
+                if (forma % 2 == 1) { bits = 16; }
+                let dec = self.decodificar_modrm(seg_prefixo);
+                let a = 0;
+                let b = 0;
+                if (forma < 2) {
+                    a = self.ler_rm(dec, bits);
+                    if (bits == 8) { b = self.reg8(dec[0]); }
+                    else { b = self.reg16(dec[0]); }
+                    let r = self.alu(operacao, a, b, bits);
+                    if (operacao != 7) { self.escrever_rm(dec, bits, r); }
+                } else {
+                    if (bits == 8) { a = self.reg8(dec[0]); }
+                    else { a = self.reg16(dec[0]); }
+                    b = self.ler_rm(dec, bits);
+                    let r = self.alu(operacao, a, b, bits);
+                    if (operacao != 7) {
+                        if (bits == 8) { self.por_reg8(dec[0], r); }
+                        else { self.por_reg16(dec[0], r); }
+                    }
+                }
+                return true;
+            }
+            // acumulador, imediato
+            if (forma == 4) {
+                let r = self.alu(operacao, self.reg8(0),
+                                 self.buscar_byte(), 8);
+                if (operacao != 7) { self.por_reg8(0, r); }
+                return true;
+            }
+            let r = self.alu(operacao, self.regs[0],
+                             self.buscar_palavra(), 16);
+            if (operacao != 7) { self.por_reg16(0, r); }
+            return true;
+        }
+
+        // PUSH/POP segmento
+        if (op == 6 || op == 14 || op == 22 || op == 30) {
+            self.empilhar(self.segs[idiv(op, 8)]);
+            return true;
+        }
+        if (op == 7 || op == 23 || op == 31) {
+            self.segs[idiv(op, 8)] = self.desempilhar();
+            return true;
+        }
+        if (op == 39) { // DAA (aproximado: nao usado em boot comum)
+            return true;
+        }
+        if (op == 47 || op == 55 || op == 63) { return true; }
+
+        // INC/DEC reg16 40-4F
+        if (op >= 64 && op < 72) {
+            let i = op - 64;
+            let cf_antes = self.cf;
+            self.por_reg16(i, self.alu(0, self.regs[i], 1, 16));
+            self.cf = cf_antes;
+            return true;
+        }
+        if (op >= 72 && op < 80) {
+            let i = op - 72;
+            let cf_antes = self.cf;
+            self.por_reg16(i, self.alu(5, self.regs[i], 1, 16));
+            self.cf = cf_antes;
+            return true;
+        }
+        // PUSH/POP reg16 50-5F
+        if (op >= 80 && op < 88) {
+            self.empilhar(self.regs[op - 80]);
+            return true;
+        }
+        if (op >= 88 && op < 96) {
+            self.por_reg16(op - 88, self.desempilhar());
+            return true;
+        }
+        if (op == 96) { // PUSHA
+            let sp_antes = self.regs[4];
+            self.empilhar(self.regs[0]); self.empilhar(self.regs[1]);
+            self.empilhar(self.regs[2]); self.empilhar(self.regs[3]);
+            self.empilhar(sp_antes); self.empilhar(self.regs[5]);
+            self.empilhar(self.regs[6]); self.empilhar(self.regs[7]);
+            return true;
+        }
+        if (op == 97) { // POPA
+            self.por_reg16(7, self.desempilhar());
+            self.por_reg16(6, self.desempilhar());
+            self.por_reg16(5, self.desempilhar());
+            self.desempilhar();
+            self.por_reg16(3, self.desempilhar());
+            self.por_reg16(2, self.desempilhar());
+            self.por_reg16(1, self.desempilhar());
+            self.por_reg16(0, self.desempilhar());
+            return true;
+        }
+        if (op == 104) { self.empilhar(self.buscar_palavra()); return true; }
+        if (op == 106) {
+            let v = self.buscar_byte();
+            if (v >= 128) { v = v - 256; }
+            self.empilhar(v % 65536);
+            return true;
+        }
+        if (op == 105 || op == 107) { // IMUL reg, r/m, imm
+            let dec = self.decodificar_modrm(seg_prefixo);
+            let imm = 0;
+            if (op == 105) { imm = self.buscar_palavra(); }
+            else {
+                imm = self.buscar_byte();
+                if (imm >= 128) { imm = imm - 256; }
+            }
+            let fonte = self.ler_rm(dec, 16);
+            if (fonte >= 32768) { fonte = fonte - 65536; }
+            self.por_reg16(dec[0], fonte * imm);
+            self.flags_sz(self.regs[dec[0]], 16);
+            return true;
+        }
+
+        // Jcc curto 70-7F
+        if (op >= 112 && op < 128) {
+            let d = self.buscar_byte();
+            if (d >= 128) { d = d - 256; }
+            if (self.condicao(op - 112)) {
+                self.ip = (self.ip + d) % 65536;
+            }
+            return true;
+        }
+
+        // Grupo 80/81/83 imediato
+        if (op == 128 || op == 129 || op == 131) {
+            let bits = 16;
+            if (op == 128) { bits = 8; }
+            let dec = self.decodificar_modrm(seg_prefixo);
+            let imm = 0;
+            if (op == 128) { imm = self.buscar_byte(); }
+            if (op == 129) { imm = self.buscar_palavra(); }
+            if (op == 131) {
+                imm = self.buscar_byte();
+                if (imm >= 128) { imm = imm + 65280; }
+            }
+            let r = self.alu(dec[0], self.ler_rm(dec, bits), imm, bits);
+            if (dec[0] != 7) { self.escrever_rm(dec, bits, r); }
+            return true;
+        }
+        // TEST 84/85, XCHG 86/87
+        if (op == 132 || op == 133) {
+            let bits = 8;
+            if (op == 133) { bits = 16; }
+            let dec = self.decodificar_modrm(seg_prefixo);
+            let b = 0;
+            if (bits == 8) { b = self.reg8(dec[0]); }
+            else { b = self.reg16(dec[0]); }
+            self.alu(4, self.ler_rm(dec, bits), b, bits);
+            return true;
+        }
+        if (op == 134 || op == 135) {
+            let bits = 8;
+            if (op == 135) { bits = 16; }
+            let dec = self.decodificar_modrm(seg_prefixo);
+            let a = self.ler_rm(dec, bits);
+            let b = 0;
+            if (bits == 8) { b = self.reg8(dec[0]); }
+            else { b = self.reg16(dec[0]); }
+            self.escrever_rm(dec, bits, b);
+            if (bits == 8) { self.por_reg8(dec[0], a); }
+            else { self.por_reg16(dec[0], a); }
+            return true;
+        }
+        // MOV 88-8B, MOV seg 8C/8E, LEA 8D, POP r/m 8F
+        if (op >= 136 && op < 140) {
+            let bits = 8;
+            if (op % 2 == 1) { bits = 16; }
+            let dec = self.decodificar_modrm(seg_prefixo);
+            if (op < 138) {
+                if (bits == 8) {
+                    self.escrever_rm(dec, bits, self.reg8(dec[0]));
+                } else {
+                    self.escrever_rm(dec, bits, self.reg16(dec[0]));
+                }
+            } else {
+                if (bits == 8) { self.por_reg8(dec[0], self.ler_rm(dec, bits)); }
+                else { self.por_reg16(dec[0], self.ler_rm(dec, bits)); }
+            }
+            return true;
+        }
+        if (op == 140) {
+            let dec = self.decodificar_modrm(seg_prefixo);
+            self.escrever_rm(dec, 16, self.segs[dec[0] % 4]);
+            return true;
+        }
+        if (op == 142) {
+            let dec = self.decodificar_modrm(seg_prefixo);
+            if (dec[0] % 4 != 1) {
+                self.segs[dec[0] % 4] = self.ler_rm(dec, 16);
+            }
+            return true;
+        }
+        if (op == 141) { // LEA
+            let dec = self.decodificar_modrm(seg_prefixo);
+            let desloc = dec[2] - self.segs[seg_prefixo] * 16;
+            self.por_reg16(dec[0], desloc);
+            return true;
+        }
+        if (op == 143) {
+            let dec = self.decodificar_modrm(seg_prefixo);
+            self.escrever_rm(dec, 16, self.desempilhar());
+            return true;
+        }
+        if (op == 144) { return true; } // NOP
+        if (op >= 145 && op < 152) { // XCHG AX, reg
+            let i = op - 144;
+            let tmp = self.regs[0];
+            self.por_reg16(0, self.regs[i]);
+            self.por_reg16(i, tmp);
+            return true;
+        }
+        if (op == 152) { // CBW
+            if (self.reg8(0) >= 128) { self.por_reg8(4, 255); }
+            else { self.por_reg8(4, 0); }
+            return true;
+        }
+        if (op == 153) { // CWD
+            if (self.regs[0] >= 32768) { self.por_reg16(2, 65535); }
+            else { self.por_reg16(2, 0); }
+            return true;
+        }
+        if (op == 154) { // CALL far
+            let novo_ip = self.buscar_palavra();
+            let novo_cs = self.buscar_palavra();
+            self.empilhar(self.segs[1]);
+            self.empilhar(self.ip);
+            self.segs[1] = novo_cs;
+            self.ip = novo_ip;
+            return true;
+        }
+        if (op == 155) { return true; } // WAIT
+        if (op == 156) { self.empilhar(self.palavra_flags()); return true; }
+        if (op == 157) { self.por_flags(self.desempilhar()); return true; }
+        if (op == 158) { // SAHF
+            self.sf = idiv(self.reg8(4), 128);
+            self.zf = idiv(band(self.reg8(4), 64), 64);
+            self.af = idiv(band(self.reg8(4), 16), 16);
+            self.pf = idiv(band(self.reg8(4), 4), 4);
+            self.cf = band(self.reg8(4), 1);
+            return true;
+        }
+        if (op == 159) { // LAHF
+            self.por_reg8(4, self.sf * 128 + self.zf * 64 + self.af * 16 +
+                          self.pf * 4 + 2 + self.cf);
+            return true;
+        }
+        // MOV acumulador <-> memoria direta A0-A3
+        if (op >= 160 && op < 164) {
+            let desloc = self.buscar_palavra();
+            let endereco = self.linear(seg_prefixo, desloc);
+            if (op == 160) { self.por_reg8(0, self.ler_byte(endereco)); }
+            if (op == 161) { self.por_reg16(0, self.ler_palavra(endereco)); }
+            if (op == 162) { self.escrever_byte(endereco, self.reg8(0)); }
+            if (op == 163) { self.escrever_palavra(endereco, self.regs[0]); }
+            return true;
+        }
+        // MOVS/CMPS/STOS/LODS/SCAS A4-AF
+        if (op >= 164 && op < 176) {
+            let bits = 8;
+            if (op % 2 == 1) { bits = 16; }
+            let passo_dir = 1;
+            if (bits == 16) { passo_dir = 2; }
+            if (self.df == 1) { passo_dir = 0 - passo_dir; }
+            let repetir = 1;
+            if (rep != 0) { repetir = self.regs[1]; }
+            let feitos = 0;
+            let parar = false;
+            while (feitos < repetir && !parar) {
+                if (op == 164 || op == 165) { // MOVS
+                    let v = 0;
+                    if (bits == 8) {
+                        v = self.ler_byte(self.linear(seg_prefixo, self.regs[6]));
+                        self.escrever_byte(self.linear(0, self.regs[7]), v);
+                    } else {
+                        v = self.ler_palavra(self.linear(seg_prefixo, self.regs[6]));
+                        self.escrever_palavra(self.linear(0, self.regs[7]), v);
+                    }
+                    self.por_reg16(6, self.regs[6] + passo_dir);
+                    self.por_reg16(7, self.regs[7] + passo_dir);
+                } else if (op == 166 || op == 167) { // CMPS
+                    let a = 0;
+                    let b = 0;
+                    if (bits == 8) {
+                        a = self.ler_byte(self.linear(seg_prefixo, self.regs[6]));
+                        b = self.ler_byte(self.linear(0, self.regs[7]));
+                    } else {
+                        a = self.ler_palavra(self.linear(seg_prefixo, self.regs[6]));
+                        b = self.ler_palavra(self.linear(0, self.regs[7]));
+                    }
+                    self.alu(7, a, b, bits);
+                    self.por_reg16(6, self.regs[6] + passo_dir);
+                    self.por_reg16(7, self.regs[7] + passo_dir);
+                    if (rep == 1 && self.zf == 0) { parar = true; }
+                    if (rep == 2 && self.zf == 1) { parar = true; }
+                } else if (op == 168 || op == 169) { // TEST acumulador, imm
+                    if (bits == 8) {
+                        self.alu(4, self.reg8(0), self.buscar_byte(), 8);
+                    } else {
+                        self.alu(4, self.regs[0], self.buscar_palavra(), 16);
+                    }
+                    parar = true;
+                } else if (op == 170 || op == 171) { // STOS
+                    if (bits == 8) {
+                        self.escrever_byte(self.linear(0, self.regs[7]),
+                                           self.reg8(0));
+                    } else {
+                        self.escrever_palavra(self.linear(0, self.regs[7]),
+                                              self.regs[0]);
+                    }
+                    self.por_reg16(7, self.regs[7] + passo_dir);
+                } else if (op == 172 || op == 173) { // LODS
+                    if (bits == 8) {
+                        self.por_reg8(0, self.ler_byte(
+                            self.linear(seg_prefixo, self.regs[6])));
+                    } else {
+                        self.por_reg16(0, self.ler_palavra(
+                            self.linear(seg_prefixo, self.regs[6])));
+                    }
+                    self.por_reg16(6, self.regs[6] + passo_dir);
+                } else { // SCAS
+                    let b = 0;
+                    let a = 0;
+                    if (bits == 8) {
+                        a = self.reg8(0);
+                        b = self.ler_byte(self.linear(0, self.regs[7]));
+                    } else {
+                        a = self.regs[0];
+                        b = self.ler_palavra(self.linear(0, self.regs[7]));
+                    }
+                    self.alu(7, a, b, bits);
+                    self.por_reg16(7, self.regs[7] + passo_dir);
+                    if (rep == 1 && self.zf == 0) { parar = true; }
+                    if (rep == 2 && self.zf == 1) { parar = true; }
+                }
+                feitos = feitos + 1;
+                if (rep != 0) {
+                    self.por_reg16(1, self.regs[1] - 1);
+                    if (self.regs[1] == 0) { parar = true; }
+                }
+            }
+            return true;
+        }
+        // MOV reg8, imm8 B0-B7 / reg16, imm16 B8-BF
+        if (op >= 176 && op < 184) {
+            self.por_reg8(op - 176, self.buscar_byte());
+            return true;
+        }
+        if (op >= 184 && op < 192) {
+            self.por_reg16(op - 184, self.buscar_palavra());
+            return true;
+        }
+        // Grupo C0/C1 deslocamento imediato, C2/C3 RET, C4/C5 LES/LDS
+        if (op == 192 || op == 193) {
+            let bits = 8;
+            if (op == 193) { bits = 16; }
+            let dec = self.decodificar_modrm(seg_prefixo);
+            let n = self.buscar_byte() % 32;
+            self.deslocar(dec, bits, n);
+            return true;
+        }
+        if (op == 194) {
+            let extra = self.buscar_palavra();
+            self.ip = self.desempilhar();
+            self.por_reg16(4, self.regs[4] + extra);
+            return true;
+        }
+        if (op == 195) { self.ip = self.desempilhar(); return true; }
+        if (op == 196 || op == 197) {
+            let dec = self.decodificar_modrm(seg_prefixo);
+            let valor = self.ler_palavra(dec[2]);
+            let seg = self.ler_palavra(dec[2] + 2);
+            self.por_reg16(dec[0], valor);
+            if (op == 196) { self.segs[0] = seg; }
+            else { self.segs[3] = seg; }
+            return true;
+        }
+        if (op == 198 || op == 199) { // MOV r/m, imm
+            let bits = 8;
+            if (op == 199) { bits = 16; }
+            let dec = self.decodificar_modrm(seg_prefixo);
+            if (bits == 8) {
+                self.escrever_rm(dec, bits, self.buscar_byte());
+            } else {
+                self.escrever_rm(dec, bits, self.buscar_palavra());
+            }
+            return true;
+        }
+        if (op == 202) {
+            let extra = self.buscar_palavra();
+            self.ip = self.desempilhar();
+            self.segs[1] = self.desempilhar();
+            self.por_reg16(4, self.regs[4] + extra);
+            return true;
+        }
+        if (op == 203) {
+            self.ip = self.desempilhar();
+            self.segs[1] = self.desempilhar();
+            return true;
+        }
+        if (op == 204) { self.bios(3); return true; }
+        if (op == 205) { self.bios(self.buscar_byte()); return true; }
+        if (op == 206) {
+            if (self.of == 1) { self.bios(4); }
+            return true;
+        }
+        if (op == 207) { // IRET
+            self.ip = self.desempilhar();
+            self.segs[1] = self.desempilhar();
+            self.por_flags(self.desempilhar());
+            return true;
+        }
+        // Grupo D0-D3 deslocamento por 1 ou CL
+        if (op >= 208 && op < 212) {
+            let bits = 8;
+            if (op % 2 == 1) { bits = 16; }
+            let dec = self.decodificar_modrm(seg_prefixo);
+            let n = 1;
+            if (op >= 210) { n = self.reg8(1) % 32; }
+            self.deslocar(dec, bits, n);
+            return true;
+        }
+        if (op == 212) { // AAM
+            let base = self.buscar_byte();
+            if (base != 0) {
+                self.por_reg8(4, idiv(self.reg8(0), base));
+                self.por_reg8(0, self.reg8(0) % base);
+            }
+            return true;
+        }
+        if (op == 213) { // AAD
+            let base = self.buscar_byte();
+            self.por_reg8(0, self.reg8(4) * base + self.reg8(0));
+            self.por_reg8(4, 0);
+            return true;
+        }
+        if (op == 215) { // XLAT
+            self.por_reg8(0, self.ler_byte(self.linear(
+                seg_prefixo, (self.regs[3] + self.reg8(0)) % 65536)));
+            return true;
+        }
+        // LOOP/JCXZ E0-E3
+        if (op >= 224 && op < 228) {
+            let d = self.buscar_byte();
+            if (d >= 128) { d = d - 256; }
+            let saltar = false;
+            if (op == 227) {
+                saltar = self.regs[1] == 0;
+            } else {
+                self.por_reg16(1, self.regs[1] - 1);
+                if (op == 224) { saltar = self.regs[1] != 0 && self.zf == 0; }
+                if (op == 225) { saltar = self.regs[1] != 0 && self.zf == 1; }
+                if (op == 226) { saltar = self.regs[1] != 0; }
+            }
+            if (saltar) { self.ip = (self.ip + d) % 65536; }
+            return true;
+        }
+        // IN/OUT E4-E7, EC-EF
+        if (op >= 228 && op < 232) {
+            let porta = self.buscar_byte();
+            self.porta_saida_entrada(op, porta);
+            return true;
+        }
+        if (op >= 236 && op < 240) {
+            self.porta_saida_entrada(op, self.regs[2]);
+            return true;
+        }
+        if (op == 232) { // CALL rel16
+            let d = self.buscar_palavra();
+            if (d >= 32768) { d = d - 65536; }
+            self.empilhar(self.ip);
+            self.ip = (self.ip + d) % 65536;
+            return true;
+        }
+        if (op == 233) { // JMP rel16
+            let d = self.buscar_palavra();
+            if (d >= 32768) { d = d - 65536; }
+            self.ip = (self.ip + d) % 65536;
+            return true;
+        }
+        if (op == 234) { // JMP far
+            let novo_ip = self.buscar_palavra();
+            let novo_cs = self.buscar_palavra();
+            self.segs[1] = novo_cs;
+            self.ip = novo_ip;
+            return true;
+        }
+        if (op == 235) { // JMP rel8
+            let d = self.buscar_byte();
+            if (d >= 128) { d = d - 256; }
+            self.ip = (self.ip + d) % 65536;
+            return true;
+        }
+        if (op == 244) { // HLT
+            self.estado = "finalizada";
+            emit MaquinaParada("HLT");
+            return false;
+        }
+        if (op == 245) { self.cf = 1 - self.cf; return true; }
+        // Grupo F6/F7
+        if (op == 246 || op == 247) {
+            let bits = 8;
+            if (op == 247) { bits = 16; }
+            let dec = self.decodificar_modrm(seg_prefixo);
+            self.grupo_f6(dec, bits);
+            return true;
+        }
+        if (op == 248) { self.cf = 0; return true; }
+        if (op == 249) { self.cf = 1; return true; }
+        if (op == 250) { self.intf = 0; return true; }
+        if (op == 251) { self.intf = 1; return true; }
+        if (op == 252) { self.df = 0; return true; }
+        if (op == 253) { self.df = 1; return true; }
+        // Grupo FE/FF
+        if (op == 254 || op == 255) {
+            let bits = 8;
+            if (op == 255) { bits = 16; }
+            let dec = self.decodificar_modrm(seg_prefixo);
+            let v = self.ler_rm(dec, bits);
+            if (dec[0] == 0) {
+                let cf_antes = self.cf;
+                self.escrever_rm(dec, bits, self.alu(0, v, 1, bits));
+                self.cf = cf_antes;
+            } else if (dec[0] == 1) {
+                let cf_antes = self.cf;
+                self.escrever_rm(dec, bits, self.alu(5, v, 1, bits));
+                self.cf = cf_antes;
+            } else if (op == 255 && dec[0] == 2) {
+                self.empilhar(self.ip);
+                self.ip = v;
+            } else if (op == 255 && dec[0] == 3) {
+                self.empilhar(self.segs[1]);
+                self.empilhar(self.ip);
+                self.ip = self.ler_palavra(dec[2]);
+                self.segs[1] = self.ler_palavra(dec[2] + 2);
+            } else if (op == 255 && dec[0] == 4) {
+                self.ip = v;
+            } else if (op == 255 && dec[0] == 5) {
+                self.ip = self.ler_palavra(dec[2]);
+                self.segs[1] = self.ler_palavra(dec[2] + 2);
+            } else if (op == 255 && dec[0] == 6) {
+                self.empilhar(v);
+            } else {
+                self.armadilha("grupo FE/FF invalido | invalid FE/FF group");
+                return false;
+            }
+            return true;
+        }
+        // 0F: Jcc rel16 e MOVZX/MOVSX (286+ comum em boot)
+        if (op == 15) {
+            let op2 = self.buscar_byte();
+            if (op2 >= 128 && op2 < 144) {
+                let d = self.buscar_palavra();
+                if (d >= 32768) { d = d - 65536; }
+                if (self.condicao(op2 - 128)) {
+                    self.ip = (self.ip + d) % 65536;
+                }
+                return true;
+            }
+            if (op2 == 182 || op2 == 183 || op2 == 190 || op2 == 191) {
+                let bits = 8;
+                if (op2 == 183 || op2 == 191) { bits = 16; }
+                let dec = self.decodificar_modrm(seg_prefixo);
+                let v = self.ler_rm(dec, bits);
+                if ((op2 == 190 && v >= 128) || (op2 == 191 && v >= 32768)) {
+                    if (bits == 8) { v = v + 65280; }
+                }
+                self.por_reg16(dec[0], v);
+                return true;
+            }
+            self.armadilha("opcode 0F nao suportado: " + hex(op2, 2) +
+                           " em " + hex(self.segs[1], 4) + ":" +
+                           hex(ip_inicio, 4));
+            return false;
+        }
+        self.armadilha("opcode nao suportado: " + hex(op, 2) + " em " +
+                       hex(self.segs[1], 4) + ":" + hex(ip_inicio, 4));
+        return false;
+    }
+
+    method deslocar(dec: List<Decimal>, bits: Decimal, n: Decimal) {
+        if (n == 0) { return; }
+        let v = self.ler_rm(dec, bits);
+        let mascara = 255;
+        let sinal = 128;
+        if (bits == 16) { mascara = 65535; sinal = 32768; }
+        let r = v;
+        if (dec[0] == 0) { // ROL
+            let i = 0;
+            while (i < n % bits) {
+                let topo = idiv(band(r, sinal), sinal);
+                r = band(r * 2, mascara) + topo;
+                self.cf = topo;
+                i = i + 1;
+            }
+        } else if (dec[0] == 1) { // ROR
+            let i = 0;
+            while (i < n % bits) {
+                let baixo = r % 2;
+                r = idiv(r, 2) + baixo * sinal;
+                self.cf = baixo;
+                i = i + 1;
+            }
+        } else if (dec[0] == 2) { // RCL
+            let i = 0;
+            while (i < n) {
+                let topo = idiv(band(r, sinal), sinal);
+                r = band(r * 2, mascara) + self.cf;
+                self.cf = topo;
+                i = i + 1;
+            }
+        } else if (dec[0] == 3) { // RCR
+            let i = 0;
+            while (i < n) {
+                let baixo = r % 2;
+                r = idiv(r, 2) + self.cf * sinal;
+                self.cf = baixo;
+                i = i + 1;
+            }
+        } else if (dec[0] == 4 || dec[0] == 6) { // SHL/SAL
+            self.cf = idiv(band(shl(v, n - 1), sinal), sinal);
+            r = band(shl(v, n), mascara);
+            self.flags_sz(r, bits);
+        } else if (dec[0] == 5) { // SHR
+            self.cf = shr(v, n - 1) % 2;
+            r = shr(v, n);
+            self.flags_sz(r, bits);
+        } else { // SAR
+            let sinalizado = v;
+            if (v >= sinal) { sinalizado = v - mascara - 1; }
+            let i = 0;
+            let x = sinalizado;
+            while (i < n) {
+                self.cf = ((x % 2) + 2) % 2;
+                x = idiv(x - ((x % 2) + 2) % 2, 2);
+                i = i + 1;
+            }
+            r = band(x + mascara + 1, mascara);
+            self.flags_sz(r, bits);
+        }
+        self.escrever_rm(dec, bits, r);
+    }
+
+    method grupo_f6(dec: List<Decimal>, bits: Decimal) {
+        let v = self.ler_rm(dec, bits);
+        if (dec[0] == 0) { // TEST imm
+            if (bits == 8) { self.alu(4, v, self.buscar_byte(), 8); }
+            else { self.alu(4, v, self.buscar_palavra(), 16); }
+        } else if (dec[0] == 2) { // NOT
+            let mascara = 255;
+            if (bits == 16) { mascara = 65535; }
+            self.escrever_rm(dec, bits, bxor(v, mascara));
+        } else if (dec[0] == 3) { // NEG
+            self.escrever_rm(dec, bits, self.alu(5, 0, v, bits));
+        } else if (dec[0] == 4) { // MUL
+            if (bits == 8) {
+                let r = self.reg8(0) * v;
+                self.por_reg16(0, r);
+                if (r > 255) { self.cf = 1; self.of = 1; }
+                else { self.cf = 0; self.of = 0; }
+            } else {
+                let r = self.regs[0] * v;
+                self.por_reg16(0, r % 65536);
+                self.por_reg16(2, idiv(r, 65536));
+                if (self.regs[2] != 0) { self.cf = 1; self.of = 1; }
+                else { self.cf = 0; self.of = 0; }
+            }
+        } else if (dec[0] == 5) { // IMUL
+            if (bits == 8) {
+                let a = self.reg8(0);
+                if (a >= 128) { a = a - 256; }
+                let b = v;
+                if (b >= 128) { b = b - 256; }
+                self.por_reg16(0, a * b);
+            } else {
+                let a = self.regs[0];
+                if (a >= 32768) { a = a - 65536; }
+                let b = v;
+                if (b >= 32768) { b = b - 65536; }
+                let r = a * b;
+                self.por_reg16(0, r);
+                self.por_reg16(2, idiv(r - r % 65536, 65536));
+            }
+        } else if (dec[0] == 6) { // DIV
+            if (v == 0) {
+                self.armadilha("divisao por zero | division by zero");
+                return;
+            }
+            if (bits == 8) {
+                let dividendo = self.regs[0];
+                self.por_reg8(0, idiv(dividendo, v));
+                self.por_reg8(4, dividendo % v);
+            } else {
+                let dividendo = self.regs[2] * 65536 + self.regs[0];
+                self.por_reg16(0, idiv(dividendo, v));
+                self.por_reg16(2, dividendo % v);
+            }
+        } else if (dec[0] == 7) { // IDIV (aproximado p/ positivos)
+            if (v == 0) {
+                self.armadilha("divisao por zero | division by zero");
+                return;
+            }
+            if (bits == 8) {
+                let dividendo = self.regs[0];
+                if (dividendo >= 32768) { dividendo = dividendo - 65536; }
+                let divisor = v;
+                if (divisor >= 128) { divisor = divisor - 256; }
+                self.por_reg8(0, idiv(dividendo - dividendo % divisor, divisor));
+                self.por_reg8(4, dividendo % divisor);
+            } else {
+                let dividendo = self.regs[2] * 65536 + self.regs[0];
+                let divisor = v;
+                if (divisor >= 32768) { divisor = divisor - 65536; }
+                self.por_reg16(0, idiv(dividendo - dividendo % divisor, divisor));
+                self.por_reg16(2, dividendo % divisor);
+            }
+        }
+    }
+
+    method porta_saida_entrada(op: Decimal, porta: Decimal) {
+        // IN: E4/E5/EC/ED  OUT: E6/E7/EE/EF
+        let entrada = op == 228 || op == 229 || op == 236 || op == 237;
+        let palavra = op % 2 == 1;
+        if (entrada) {
+            let v = 0;
+            if (porta == 96) {
+                if (self.teclado_pos < self.teclado.len()) {
+                    v = self.teclado[self.teclado_pos];
+                    self.teclado_pos = self.teclado_pos + 1;
+                }
+            } else if (porta == 100) {
+                if (self.teclado_pos < self.teclado.len()) { v = 1; }
+            } else if (porta == 64) {
+                self.relogio = self.relogio + 1;
+                v = self.relogio % 256;
+            }
+            if (palavra) { self.por_reg16(0, v); }
+            else { self.por_reg8(0, v); }
+        }
+        // OUT: portas virtuais aceitam e ignoram (PIC/PIT/VGA basico),
+        // exceto 0E9h console de depuracao comum em boot loaders.
+        if (!entrada && porta == 233) {
+            self.vga_caractere(self.reg8(0));
+        }
+    }
+
+    method executar(maximo: Decimal) -> Decimal {
+        let feitos = 0;
+        while (feitos < maximo && self.estado == "executando") {
+            self.passo();
+            feitos = feitos + 1;
+        }
+        if (self.estado == "executando") {
+            self.armadilha("orcamento de instrucoes esgotado | " +
+                           "instruction budget exhausted");
+        }
+        return feitos;
+    }
+
+    // ----- boot como BIOS real -----
+    method carregar_em(endereco: Decimal, bytes: List<Decimal>,
+                       inicio: Decimal, quantidade: Decimal) {
+        let i = 0;
+        while (i < quantidade) {
+            self.escrever_byte(endereco + i, bytes[inicio + i]);
+            i = i + 1;
+        }
+    }
+
+    method ligar_boot(bytes: List<Decimal>, inicio: Decimal,
+                      unidade: Decimal) -> Bool {
+        if (bytes.len() - inicio < 512 ||
+            bytes[inicio + 510] != 85 || bytes[inicio + 511] != 170) {
+            self.armadilha("assinatura de boot invalida (esperado 55AAh) | " +
+                           "invalid boot signature");
+            return false;
+        }
+        self.regs = zeros(8);
+        self.segs = zeros(4);
+        self.ip = 31744;
+        self.cf = 0; self.zf = 0; self.sf = 0; self.of = 0;
+        self.df = 0; self.intf = 1;
+        self.vga_limpar();
+        self.instrucoes = 0;
+        self.unidade_boot = unidade;
+        self.carregar_em(31744, bytes, inicio, 512);
+        self.por_reg8(2, unidade);
+        self.regs[4] = 31744;
+        self.estado = "executando";
+        emit BootX86(unidade);
+        return true;
+    }
+
+    method painel() {
+        print("=== GloFy VM x86 (isolada) ===");
+        print("estado:", self.estado,
+              "| instrucoes:", self.instrucoes,
+              "| paginas RAM alocadas:", self.paginas.len(),
+              "de 256 (1 MiB esparsa)");
+        print("AX:", hex(self.regs[0], 4), "BX:", hex(self.regs[3], 4),
+              "CX:", hex(self.regs[1], 4), "DX:", hex(self.regs[2], 4),
+              "SP:", hex(self.regs[4], 4), "BP:", hex(self.regs[5], 4),
+              "SI:", hex(self.regs[6], 4), "DI:", hex(self.regs[7], 4));
+        print("CS:IP", hex(self.segs[1], 4) + ":" + hex(self.ip, 4),
+              "DS:", hex(self.segs[3], 4), "ES:", hex(self.segs[0], 4),
+              "SS:", hex(self.segs[2], 4));
+        if (self.armadilha_msg.len() > 0) {
+            print("armadilha:", self.armadilha_msg);
+        }
+        print("--- tela VGA 80x25 ---");
+        print(self.tela_texto());
+        print("----------------------");
+    }
+}
+
+// ---------- montagem de imagens de boot (em GloFy) ----------
+
+fn por16le(bytes: List<Decimal>, pos: Decimal, v: Decimal) {
+    let valor = ((v % 65536) + 65536) % 65536;
+    bytes[pos] = valor % 256;
+    bytes[pos + 1] = idiv(valor, 256);
+}
+
+fn por32le(bytes: List<Decimal>, pos: Decimal, v: Decimal) {
+    bytes[pos] = v % 256;
+    bytes[pos + 1] = idiv(v, 256) % 256;
+    bytes[pos + 2] = idiv(v, 65536) % 256;
+    bytes[pos + 3] = idiv(v, 16777216) % 256;
+}
+
+fn por32be(bytes: List<Decimal>, pos: Decimal, v: Decimal) {
+    bytes[pos] = idiv(v, 16777216) % 256;
+    bytes[pos + 1] = idiv(v, 65536) % 256;
+    bytes[pos + 2] = idiv(v, 256) % 256;
+    bytes[pos + 3] = v % 256;
+}
+
+fn escrever_texto(bytes: List<Decimal>, pos: Decimal, texto: String) {
+    let i = 0;
+    while (i < texto.len()) {
+        bytes[pos + i] = codigo_ascii(texto.char_at(i));
+        i = i + 1;
+    }
+}
+
+fn empurrar_texto(bytes: List<Decimal>, texto: String) {
+    let i = 0;
+    while (i < texto.len()) {
+        bytes.push(codigo_ascii(texto.char_at(i)));
+        i = i + 1;
+    }
+}
+
+// Setor de boot (org 7C00h): imprime, le o segundo estagio do CD
+// via int 13h AH=42h (LBA 21 -> 0000:8000h) e salta para ele.
+fn setor_boot_iso() -> List<Decimal> {
+    let b = [];
+    b.push(250);                       // cli
+    b.push(49); b.push(192);           // xor ax, ax
+    b.push(142); b.push(216);          // mov ds, ax
+    b.push(142); b.push(192);          // mov es, ax
+    b.push(142); b.push(208);          // mov ss, ax
+    b.push(188); b.push(0); b.push(124); // mov sp, 7C00h
+    b.push(251);                       // sti
+    let pos_drive = b.len();
+    b.push(136); b.push(22); b.push(0); b.push(0); // mov [drive], dl
+    let pos_msg = b.len();
+    b.push(190); b.push(0); b.push(0); // mov si, msg
+    let pos_call1 = b.len();
+    b.push(232); b.push(0); b.push(0); // call print
+    let pos_pacote = b.len();
+    b.push(190); b.push(0); b.push(0); // mov si, pacote
+    b.push(180); b.push(66);           // mov ah, 42h
+    b.push(205); b.push(19);           // int 13h
+    let pos_jc = b.len();
+    b.push(114); b.push(0);            // jc falha
+    b.push(233);                       // jmp 8000h (rel16)
+    let rel = 32768 - (31744 + b.len() + 2);
+    b.push(rel % 256); b.push(idiv(rel, 256));
+    let falha = b.len();
+    b[pos_jc + 1] = falha - (pos_jc + 2);
+    let pos_erro = b.len();
+    b.push(190); b.push(0); b.push(0); // mov si, erro
+    let pos_call2 = b.len();
+    b.push(232); b.push(0); b.push(0); // call print
+    b.push(244);                       // hlt
+    b.push(235); b.push(253);          // jmp $
+    let imprimir = b.len();
+    b.push(172);                       // print: lodsb
+    b.push(132); b.push(192);          // test al, al
+    b.push(116); b.push(8);            // jz fim
+    b.push(180); b.push(14);           // mov ah, 0Eh
+    b.push(187); b.push(7); b.push(0); // mov bx, 0007h
+    b.push(205); b.push(16);           // int 10h
+    b.push(235); b.push(242);          // jmp print
+    b.push(195);                       // fim: ret
+    let msg = b.len();
+    empurrar_texto(b, "GLOFY VM X86 BOOT");
+    b.push(13); b.push(10); b.push(0);
+    let erro = b.len();
+    empurrar_texto(b, "ERRO DE DISCO");
+    b.push(13); b.push(10); b.push(0);
+    let drive = b.len();
+    b.push(0);
+    let pacote = b.len();
+    b.push(16); b.push(0);             // tamanho do pacote
+    b.push(1); b.push(0);              // 1 setor
+    b.push(0); b.push(128);            // desloc 8000h
+    b.push(0); b.push(0);              // segmento 0
+    b.push(21); b.push(0); b.push(0); b.push(0);
+    b.push(0); b.push(0); b.push(0); b.push(0); // LBA 21
+    por16le(b, pos_drive + 2, 31744 + drive);
+    por16le(b, pos_msg + 1, 31744 + msg);
+    por16le(b, pos_erro + 1, 31744 + erro);
+    por16le(b, pos_pacote + 1, 31744 + pacote);
+    por16le(b, pos_call1 + 1, imprimir - (pos_call1 + 3));
+    por16le(b, pos_call2 + 1, imprimir - (pos_call2 + 3));
+    while (b.len() < 510) { b.push(0); }
+    b.push(85); b.push(170);
+    return b;
+}
+
+// Segundo estagio (org 8000h): BIOS, VGA direta, teclado, fim.
+fn segundo_estagio() -> List<Decimal> {
+    let b = [];
+    b.push(250);
+    b.push(49); b.push(192);
+    b.push(142); b.push(216);
+    b.push(142); b.push(192);
+    b.push(142); b.push(208);
+    b.push(188); b.push(0); b.push(124);
+    b.push(251);
+    let pos_msg = b.len();
+    b.push(190); b.push(0); b.push(0); // mov si, msg
+    let pos_call1 = b.len();
+    b.push(232); b.push(0); b.push(0); // call print
+    // escrita direta na VGA B8000h, linha 4
+    b.push(184); b.push(0); b.push(184); // mov ax, B800h
+    b.push(142); b.push(192);            // mov es, ax
+    b.push(191); b.push(128); b.push(2); // mov di, 640
+    let pos_vmsg = b.len();
+    b.push(190); b.push(0); b.push(0);   // mov si, vmsg
+    let laco_vga = b.len();
+    b.push(172);                         // lodsb
+    b.push(132); b.push(192);            // test al, al
+    let pos_jz = b.len();
+    b.push(116); b.push(0);              // jz teclado
+    b.push(180); b.push(31);             // mov ah, 1Fh
+    b.push(171);                         // stosw
+    b.push(235);                         // jmp laco_vga
+    b.push(((laco_vga - (b.len() + 1)) % 256 + 256) % 256);
+    let teclado = b.len();
+    b[pos_jz + 1] = teclado - (pos_jz + 2);
+    b.push(180); b.push(0);              // mov ah, 00h
+    b.push(205); b.push(22);             // int 16h
+    b.push(80);                          // push ax
+    let pos_tecla = b.len();
+    b.push(190); b.push(0); b.push(0);   // mov si, tecla_msg
+    let pos_call2 = b.len();
+    b.push(232); b.push(0); b.push(0);   // call print
+    b.push(88);                          // pop ax
+    b.push(180); b.push(14);             // mov ah, 0Eh
+    b.push(187); b.push(7); b.push(0);
+    b.push(205); b.push(16);             // int 10h
+    let pos_fim = b.len();
+    b.push(190); b.push(0); b.push(0);   // mov si, fim_msg
+    let pos_call3 = b.len();
+    b.push(232); b.push(0); b.push(0);   // call print
+    b.push(244);                         // hlt
+    b.push(235); b.push(253);
+    let imprimir = b.len();
+    b.push(172);
+    b.push(132); b.push(192);
+    b.push(116); b.push(8);
+    b.push(180); b.push(14);
+    b.push(187); b.push(7); b.push(0);
+    b.push(205); b.push(16);
+    b.push(235); b.push(242);
+    b.push(195);
+    let msg = b.len();
+    empurrar_texto(b, "SEGUNDO ESTAGIO OK");
+    b.push(13); b.push(10); b.push(0);
+    let vmsg = b.len();
+    empurrar_texto(b, "VGA DIRETA B8000");
+    b.push(0);
+    let tecla_msg = b.len();
+    empurrar_texto(b, "TECLA: ");
+    b.push(0);
+    let fim_msg = b.len();
+    b.push(13); b.push(10);
+    empurrar_texto(b, "BOOT ISO OK");
+    b.push(13); b.push(10); b.push(0);
+    por16le(b, pos_msg + 1, 32768 + msg);
+    por16le(b, pos_vmsg + 1, 32768 + vmsg);
+    por16le(b, pos_tecla + 1, 32768 + tecla_msg);
+    por16le(b, pos_fim + 1, 32768 + fim_msg);
+    por16le(b, pos_call1 + 1, imprimir - (pos_call1 + 3));
+    por16le(b, pos_call2 + 1, imprimir - (pos_call2 + 3));
+    por16le(b, pos_call3 + 1, imprimir - (pos_call3 + 3));
+    return b;
+}
+
+// Setor de boot simples para disquete/HD (int 10h + soma + hlt)
+fn setor_boot_simples() -> List<Decimal> {
+    let b = [];
+    b.push(250);
+    b.push(49); b.push(192);
+    b.push(142); b.push(216);
+    b.push(142); b.push(192);
+    b.push(142); b.push(208);
+    b.push(188); b.push(0); b.push(124);
+    b.push(251);
+    // soma 1..100 em AX com LOOP
+    b.push(49); b.push(192);           // xor ax, ax
+    b.push(185); b.push(100); b.push(0); // mov cx, 100
+    let laco = b.len();
+    b.push(1); b.push(200);            // add ax, cx
+    b.push(226);                       // loop laco
+    b.push(((laco - (b.len() + 1)) % 256 + 256) % 256);
+    b.push(163);                       // mov [resultado], ax
+    let pos_res = b.len();
+    b.push(0); b.push(0);
+    let pos_msg = b.len();
+    b.push(190); b.push(0); b.push(0);
+    let imprimir = b.len() + 3;
+    b.push(232); b.push(0); b.push(0);
+    b.push(244);
+    b.push(235); b.push(253);
+    // print em imprimir:
+    b.push(172);
+    b.push(132); b.push(192);
+    b.push(116); b.push(8);
+    b.push(180); b.push(14);
+    b.push(187); b.push(7); b.push(0);
+    b.push(205); b.push(16);
+    b.push(235); b.push(242);
+    b.push(195);
+    let msg = b.len();
+    empurrar_texto(b, "BOOT DISQUETE OK");
+    b.push(13); b.push(10); b.push(0);
+    let resultado = b.len();
+    b.push(0); b.push(0);
+    por16le(b, pos_res, 31744 + resultado);
+    por16le(b, pos_msg + 1, 31744 + msg);
+    por16le(b, imprimir - 2, 3);
+    while (b.len() < 510) { b.push(0); }
+    b.push(85); b.push(170);
+    return b;
+}
+
+// ---------- ISO9660 + El Torito (gerada em GloFy) ----------
+
+fn gerar_iso_teste() -> List<Decimal> {
+    let setores = 22;
+    let iso = zeros(setores * 2048);
+    // descritor primario (setor 16)
+    let pvd = 16 * 2048;
+    iso[pvd] = 1;
+    escrever_texto(iso, pvd + 1, "CD001");
+    iso[pvd + 6] = 1;
+    escrever_texto(iso, pvd + 40, "GLOFY_VM_X86");
+    por32le(iso, pvd + 80, setores);
+    por32be(iso, pvd + 84, setores);
+    por16le(iso, pvd + 128, 2048);
+    iso[pvd + 131] = 8;
+    por32le(iso, pvd + 132, 1);
+    por32le(iso, pvd + 140, 19);
+    por32be(iso, pvd + 148, 19);
+    // registro do diretorio raiz
+    iso[pvd + 156] = 34;
+    por32le(iso, pvd + 158, 19);
+    por32be(iso, pvd + 162, 19);
+    por32le(iso, pvd + 166, 2048);
+    por32be(iso, pvd + 170, 2048);
+    iso[pvd + 181] = 2;
+    iso[pvd + 188] = 1;
+    // registro de boot El Torito (setor 17)
+    let br = 17 * 2048;
+    iso[br] = 0;
+    escrever_texto(iso, br + 1, "CD001");
+    iso[br + 6] = 1;
+    escrever_texto(iso, br + 7, "EL TORITO SPECIFICATION");
+    por32le(iso, br + 71, 19);
+    // terminador (setor 18)
+    let term = 18 * 2048;
+    iso[term] = 255;
+    escrever_texto(iso, term + 1, "CD001");
+    iso[term + 6] = 1;
+    // catalogo de boot (setor 19)
+    let cat = 19 * 2048;
+    iso[cat] = 1;
+    iso[cat + 1] = 0;
+    escrever_texto(iso, cat + 4, "GloFy VM x86");
+    iso[cat + 30] = 85;
+    iso[cat + 31] = 170;
+    let soma = 0;
+    let i = 0;
+    while (i < 16) {
+        soma = soma + iso[cat + i * 2] + iso[cat + i * 2 + 1] * 256;
+        i = i + 1;
+    }
+    let checksum = (65536 - soma % 65536) % 65536;
+    por16le(iso, cat + 28, checksum);
+    let entrada = cat + 32;
+    iso[entrada] = 136;
+    iso[entrada + 1] = 0;
+    por16le(iso, entrada + 2, 0);
+    iso[entrada + 4] = 0;
+    por16le(iso, entrada + 6, 4);
+    por32le(iso, entrada + 8, 20);
+    // imagem de boot (setor 20) e segundo estagio (setor 21)
+    let boot = setor_boot_iso();
+    i = 0;
+    while (i < boot.len()) {
+        iso[20 * 2048 + i] = boot[i];
+        i = i + 1;
+    }
+    let stage2 = segundo_estagio();
+    i = 0;
+    while (i < stage2.len()) {
+        iso[21 * 2048 + i] = stage2[i];
+        i = i + 1;
+    }
+    return iso;
+}
+
+// Le a ISO como a BIOS: acha El Torito, valida catalogo e devolve
+// [lba_boot, setores_boot, midia] ou [-1, 0, 0] se nao for bootavel.
+fn analisar_iso(iso: List<Decimal>) -> List<Decimal> {
+    let resultado = [0 - 1, 0, 0];
+    let setor = 16;
+    let catalogo = 0 - 1;
+    while (setor * 2048 + 2048 <= iso.len() && catalogo < 0) {
+        let base = setor * 2048;
+        let eh_cd001 = iso[base + 1] == 67 && iso[base + 2] == 68 &&
+                       iso[base + 3] == 48 && iso[base + 4] == 48 &&
+                       iso[base + 5] == 49;
+        if (eh_cd001 && iso[base] == 0) {
+            catalogo = iso[base + 71] + iso[base + 72] * 256 +
+                       iso[base + 73] * 65536;
+        }
+        if (eh_cd001 && iso[base] == 255) {
+            setor = 1000000;
+        }
+        setor = setor + 1;
+    }
+    if (catalogo < 0) { return resultado; }
+    let cat = catalogo * 2048;
+    if (iso[cat] != 1 || iso[cat + 30] != 85 || iso[cat + 31] != 170) {
+        return resultado;
+    }
+    let soma = 0;
+    let i = 0;
+    while (i < 16) {
+        soma = soma + iso[cat + i * 2] + iso[cat + i * 2 + 1] * 256;
+        i = i + 1;
+    }
+    if (soma % 65536 != 0) { return resultado; }
+    let entrada = cat + 32;
+    if (iso[entrada] != 136) { return resultado; }
+    resultado[0] = iso[entrada + 8] + iso[entrada + 9] * 256 +
+                   iso[entrada + 10] * 65536;
+    resultado[1] = iso[entrada + 6] + iso[entrada + 7] * 256;
+    resultado[2] = iso[entrada + 1];
+    return resultado;
+}
+
+// ---------- provas ----------
+
+main {
+    let entrada = input_text();
+    if (entrada.starts_with("// GLOFYVM-ISO-HEX")) {
+        // Exporta a ISO de teste em hexadecimal (o hospedeiro so
+        // converte hex -> bytes; a ISO nasce inteira em GloFy).
+        let iso_hex = gerar_iso_teste();
+        let linha = "";
+        let j = 0;
+        while (j < iso_hex.len()) {
+            linha = linha + hex(iso_hex[j], 2);
+            if (linha.len() >= 128) {
+                print(linha);
+                linha = "";
+            }
+            j = j + 1;
+        }
+        if (linha.len() > 0) { print(linha); }
+        return;
+    }
+    print("GloFy VM x86 - computador real isolado dentro da VM, so em GloFy");
+    print("");
+
+    // 1. ISO9660 + El Torito gerada e analisada
+    let iso = gerar_iso_teste();
+    let info = analisar_iso(iso);
+    print("ISO gerada:", iso.len(), "bytes | boot LBA:", info[0],
+          "| setores de boot:", info[1], "| midia:", info[2],
+          "(0 = sem emulacao)");
+    require(info[0] == 20, "LBA de boot da ISO errado");
+    require(info[1] == 4, "setores de boot errados");
+    require(info[2] == 0, "midia deveria ser sem emulacao");
+    print("PASS ISO9660/El Torito gerada e validada");
+    print("");
+
+    // 2. Boot da ISO como BIOS real
+    let vm = MaquinaX86::instantiate();
+    vm.anexar_disco(iso, 2048);
+    vm.tecla(71);
+    let ligou = vm.ligar_boot(iso, info[0] * 2048, 224);
+    require(ligou, "BIOS recusou a ISO");
+    vm.executar(100000);
+    vm.painel();
+    let tela = vm.tela_texto();
+    require(vm.estado_atual() == "finalizada",
+            "maquina nao finalizou: " + vm.estado_atual() + " " +
+            vm.armadilha_atual());
+    require(tela.contains("GLOFY VM X86 BOOT"), "stage1 nao imprimiu");
+    require(tela.contains("SEGUNDO ESTAGIO OK"), "stage2 nao rodou");
+    require(tela.contains("VGA DIRETA B8000"), "VGA direta nao escreveu");
+    require(tela.contains("TECLA: G"), "teclado nao leu G");
+    require(tela.contains("BOOT ISO OK"), "boot ISO nao completou");
+    print("PASS boot ISO completo (BIOS + int13 LBA + VGA + teclado)");
+    print("leveza: paginas RAM alocadas:", vm.paginas_alocadas(),
+          "de 256 para 1 MiB de RAM convidada");
+    require(vm.paginas_alocadas() <= 8,
+            "memoria esparsa alocou paginas demais");
+    print("PASS leveza (memoria esparsa sob demanda)");
+    print("");
+
+    // 3. Boot de disquete/HD (setor 512, assinatura 55AAh)
+    let disquete = zeros(512 * 4);
+    let boot_simples = setor_boot_simples();
+    let i = 0;
+    while (i < 512) {
+        disquete[i] = boot_simples[i];
+        i = i + 1;
+    }
+    let vm2 = MaquinaX86::instantiate();
+    vm2.anexar_disco(disquete, 512);
+    require(vm2.ligar_boot(disquete, 0, 0), "BIOS recusou o disquete");
+    vm2.executar(100000);
+    vm2.painel();
+    require(vm2.tela_texto().contains("BOOT DISQUETE OK"),
+            "boot disquete nao imprimiu");
+    require(vm2.estado_atual() == "finalizada", "disquete nao finalizou");
+    print("PASS boot disquete/HD (setor 512)");
+    print("");
+
+    // 4. Isolamento: assinatura invalida e opcode desconhecido
+    let invalido = zeros(512);
+    let vm3 = MaquinaX86::instantiate();
+    let recusou = vm3.ligar_boot(invalido, 0, 0);
+    require(!recusou, "BIOS aceitou setor sem assinatura");
+    print("PASS isolamento: setor sem 55AAh recusado");
+    let hostil = zeros(512);
+    hostil[0] = 130;
+    hostil[510] = 85;
+    hostil[511] = 170;
+    let vm4 = MaquinaX86::instantiate();
+    require(vm4.ligar_boot(hostil, 0, 0), "boot hostil nao ligou");
+    vm4.executar(1000);
+    require(vm4.estado_atual() == "armadilha",
+            "opcode desconhecido nao virou trap");
+    print("PASS isolamento: opcode fora do conjunto vira trap:",
+          vm4.armadilha_atual());
+    print("");
+    print("GloFy VM x86: todas as provas passaram");
+}

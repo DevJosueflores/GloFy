@@ -6649,7 +6649,7 @@ glofy native votacao.glofy -o votacao      # executavel ELF real
 <section id="glofy-vm-detalhe" data-busca="glofy vm maquina virtual cpu registradores instrucoes opcode ram disco tela teclado snapshot traps montador gvm">
 <h2>GloFy VM por dentro — nosso sistema de máquina virtual</h2>
 <p>A GloFy VM é o sistema de máquina virtual próprio da GloFy, escrito <strong>somente na linguagem GloFy</strong> (<code>glofy-vm.glofy</code>, 811 linhas): CPU, memória, disco, tela, teclado, snapshot e o montador do programa convidado são todos código <code>.glofy</code> — um componente <code>VirtualMachine</code> com estado, eventos e métodos, como qualquer sistema escrito na linguagem. Ela roda no simulador, pelo compilador em GloFy e como binário nativo ELF, com as mesmas provas nos três caminhos.</p>
-<div class="callout"><strong>Honesto sobre o que ela é:</strong> uma máquina virtual em software, interpretada ciclo a ciclo. Não é hipervisor de hardware, não usa virtualização do processador e ainda não roda sistema operacional de terceiros. O convidado roda o programa escrito para esta CPU virtual — e é exatamente assim que ela prova, na prática, que a GloFy constrói sistemas de máquina.</div>
+<div class="callout"><strong>Honesto sobre o que ela é:</strong> uma máquina virtual em software, interpretada ciclo a ciclo. Não é hipervisor de hardware e não usa virtualização do processador. Ao lado da CPU virtual própria, a camada x86 abaixo boota setor de boot e ISO El Torito de verdade em modo real; sistema de terceiros só roda se o boot loader dele usar o subconjunto suportado — limite dito sem maquiagem.</div>
 
 <h3>A máquina, peça por peça</h3>
 <div class="grid">
@@ -6743,6 +6743,24 @@ glofy self glofy-vm.glofy          # pelo compilador escrito em GloFy
 glofy native glofy-vm.glofy -o glofy-vm
 ./glofy-vm guests/boot.gvm run     # binario nativo rodando um convidado
 ./glofy-vm guests/fibonacci.gvm run</pre></div>
+<h3>Camada x86 — computador real isolado dentro da VM</h3>
+<p>Sistema novo e <strong>isolado</strong> dentro da GloFy VM (<code>glofy-x86.glofy</code>, somente GloFy): o convidado só enxerga CPU x86 em modo real de 16 bits, BIOS, memória, VGA texto, teclado e disco virtuais — não há caminho dele para o hospedeiro. Instrução fora do conjunto suportado vira trap com a máquina parada, setor sem assinatura <code>55AAh</code> é recusado e toda entrada/saída passa pelas interrupções BIOS e portas virtuais.</p>
+<div class="grid">
+<div class="card"><h3>CPU x86 modo real</h3><p>Registradores <code>AX..DI</code>, segmentos <code>ES/CS/SS/DS</code>, <code>IP</code>, flags <code>CF/ZF/SF/OF/DF/IF/PF/AF</code>, pilha e endereçamento <code>ModRM</code> de 16 bits: MOV, ALU, saltos condicionais, CALL/RET, PUSH/POP, strings (LODS/STOS/MOVS com REP), deslocamentos, MUL/DIV e os grupos comuns de boot loader.</p></div>
+<div class="card"><h3>BIOS, VGA e teclado</h3><p><code>int 10h</code> vídeo (teletype, modo, cursor), <code>int 13h</code> disco (CHS <code>AH=02h</code> e LBA estendido <code>AH=42h</code>), <code>int 16h</code> teclado, <code>int 1Ah</code> relógio. VGA texto 80x25 em <code>B8000h</code> com escrita direta na memória de vídeo e portas <code>60h/64h</code> de teclado.</p></div>
+<div class="card"><h3>Boot ISO de verdade</h3><p>ISO9660 + El Torito gerada e analisada em GloFy: descritor primário, registro de boot, catálogo validado por checksum, imagem sem emulação carregada em <code>0000:7C00h</code> com <code>DL</code> = unidade de boot. O setor de boot imprime pela BIOS, lê o segundo estágio do CD via <code>int 13h AH=42h</code>, escreve direto na VGA, lê uma tecla e finaliza. A ISO de teste também foi reconhecida fora da VM como <code>ISO 9660 CD-ROM filesystem data (bootable)</code>.</p></div>
+<div class="card"><h3>Leveza medida</h3><p>RAM convidada de 1 MiB <strong>paginada esparsa</strong>: páginas de 4 KiB só nascem quando tocadas. No boot ISO completo foram <strong>2 páginas de 256</strong> alocadas e 582 instruções; o binário nativo da camada tem 248 KB, roda a bateria inteira em cerca de 23 ms com pico de cerca de 11,6 MiB de RSS medidos no hospedeiro. Computador guardado dentro da VM sem pesar a máquina de fora.</p></div>
+</div>
+<div class="code"><div class="code-head"><span>terminal — boot ISO na GloFy VM x86</span><button class="copy">Copiar</button></div><pre>glofy run glofy-x86.glofy
+ISO gerada: 45056 bytes | boot LBA: 20 | setores de boot: 4
+GLOFY VM X86 BOOT
+SEGUNDO ESTAGIO OK
+TECLA: G
+BOOT ISO OK
+VGA DIRETA B8000
+PASS boot ISO completo (BIOS + int13 LBA + VGA + teclado)
+PASS leveza (memoria esparsa sob demanda)</pre></div>
+<p>Limites honestos da camada x86: modo real de 16 bits apenas (sem modo protegido, paginação x86, FPU ou SSE), subconjunto de instruções comum de boot loaders (não é 100% do x86), vídeo texto sem modo gráfico, sem rede/USB/áudio e sem hipervisor de hardware. É emulação em software, contida e isolada — força interna da VM, sem explodir para fora.</p>
 </section>
 
 <section id="seguranca-recursos" data-busca="seguranca modelo recursos store parcel receipt nao duplica acesso only role limites require eventos">

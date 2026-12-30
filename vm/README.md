@@ -104,9 +104,10 @@ cd interface && python3 servidor.py   # http://127.0.0.1:8798/
 
 - É uma **máquina virtual em software** (emulador interpretado
   ciclo a ciclo), não um hipervisor de hardware: não usa
-  VT-x/AMD-V e ainda não roda sistema operacional de terceiros
-  (Windows/Linux). O convidado roda o programa escrito para esta
-  CPU virtual.
+  VT-x/AMD-V. A CPU virtual própria roda o programa escrito para
+  ela; a camada x86 (abaixo) boota setor de boot e ISO El Torito
+  em modo real, e sistema de terceiros só roda se o boot loader
+  dele usar o subconjunto suportado.
 - RAM/disco são células numéricas (decimal exato da GloFy), não
   bytes; a tela é texto, sem modo gráfico; sem rede virtual,
   USB, áudio ou pastas compartilhadas ainda.
@@ -116,3 +117,52 @@ cd interface && python3 servidor.py   # http://127.0.0.1:8798/
   sem árvore de snapshots ainda.
 - Caminho futuro: disco em arquivo, tela gráfica, rede virtual,
   interrupções/timer, e só depois hipervisor de hardware.
+
+## Camada x86 — computador real isolado dentro da VM
+
+`glofy-x86.glofy` (~1.970 linhas, somente GloFy) é um sistema novo
+e isolado dentro da GloFy VM, diferente da CPU virtual própria: o
+convidado só enxerga CPU x86 em modo real de 16 bits, BIOS,
+memória paginada esparsa, VGA texto, teclado e disco virtuais.
+Não há caminho do convidado para o hospedeiro.
+
+- CPU x86 modo real: `AX..DI`, `ES/CS/SS/DS`, `IP`, flags
+  `CF/ZF/SF/OF/DF/IF/PF/AF`, pilha, ModRM 16 bits, MOV/ALU/Jcc/
+  CALL/RET/PUSH/POP/strings com REP/deslocamentos/MUL/DIV e os
+  grupos comuns de boot loader. Opcode fora do conjunto = trap.
+- BIOS: `int 10h` vídeo, `int 13h` disco (CHS `AH=02h` e LBA
+  estendido `AH=42h`), `int 16h` teclado, `int 1Ah` relógio.
+- VGA texto 80x25 em `B8000h` (escrita direta), teclado virtual
+  + portas `60h/64h`, console de depuração `0E9h`.
+- Boot como BIOS real: valida `55AAh`, carrega em `0000:7C00h`,
+  `DL` = unidade de boot. Disquete/HD (setor 512) e ISO9660 +
+  El Torito (setor 2048, sem emulação, catálogo com checksum).
+- Leveza: RAM convidada de 1 MiB paginada esparsa (páginas de
+  4 KiB sob demanda). Boot ISO completo: **2 páginas de 256**
+  alocadas, 582 instruções; binário nativo 248 KB, bateria em
+  ~23 ms, pico ~11,6 MiB de RSS medidos no hospedeiro.
+
+```bash
+~/workspace/glofy-lang/target/release/glofy run glofy-x86.glofy
+~/workspace/glofy-lang/target/release/glofy self glofy-x86.glofy
+~/workspace/glofy-lang/target/release/glofy native glofy-x86.glofy -o glofy-x86
+./glofy-x86
+```
+
+Provas (2026-12-30, iguais no simulador, no compilador em GloFy
+e no binário nativo, 6 PASS): ISO9660/El Torito gerada e validada
+em GloFy (45.056 bytes, boot LBA 20); boot ISO completo — setor
+de boot imprime via BIOS, lê o segundo estágio via `int 13h
+AH=42h`, escreve direto na VGA, lê a tecla `G`, `BOOT ISO OK`;
+leveza (2/256 páginas); boot disquete/HD; isolamento (setor sem
+`55AAh` recusado, opcode desconhecido vira trap). A ISO de teste
+`guests/glofy-teste.iso`, gerada pela própria camada, também foi
+reconhecida fora da VM como `ISO 9660 CD-ROM filesystem data
+'GLOFY_VM_X86' (bootable)`.
+
+Limites honestos da camada x86: modo real 16 bits apenas (sem
+modo protegido, paginação x86, FPU/SSE), subconjunto de
+instruções comum de boot loaders (não é 100% do x86), vídeo
+texto sem modo gráfico, sem rede/USB/áudio, sem hipervisor de
+hardware. ISO de terceiros só boota se o boot loader dela usar
+este subconjunto. Emulação em software, contida e isolada.
