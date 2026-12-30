@@ -1,0 +1,13 @@
+// Segundo teste criado na GloFy IDE
+fn dobro(n: Decimal) -> Decimal {
+return n * 2;
+}
+main {
+print("Teste 2 da GloFy IDE!");
+print("dobro de 21 =", dobro(21));
+let total = 0;
+for i in range(6) {
+total = total + i;
+}
+print("soma de 0 a 5:", total);
+}
