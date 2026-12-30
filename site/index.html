@@ -6761,7 +6761,7 @@ BOOT ISO OK
 VGA DIRETA B8000
 PASS boot ISO completo (BIOS + int13 LBA + VGA + teclado)
 PASS leveza (memoria esparsa sob demanda)</pre></div>
-<p>Limites honestos da camada x86: subconjunto de 32 bits comum de boot loaders e kernels iniciais (sem modo longo de 64 bits, FPU/SSE, interrupções de hardware/APIC ou EFI), vídeo texto + gráfico 13h sem VESA, rede do convidado terminando no gateway virtual sem bridge para a internet ainda, e sem hipervisor de hardware. Ainda não é qualquer ISO de sistema completo — é o degrau de modo protegido com paginação que faltava. Emulação em software, contida e isolada — força interna da VM, sem explodir para fora.</p>
+<p>Avanço: <strong>modo longo de 64 bits</strong> com paginação de 4 níveis, <strong>FPU x87 e SSE</strong>, <strong>IDT/PIC/PIT/LAPIC</strong>, <strong>VESA VBE</strong> 640x480x32, <strong>firmware EFI</strong> (ESP FAT + BOOTX64.EFI PE32+ executando), DHCP, NAT user-mode real (UDP/TCP), disco persistente esparso, áudio PCM SoundBlaster e USB virtual — bateria <strong>14 PASS</strong> no simulador e no binário nativo. Limites honestos: subconjuntos (sem AVX, sem passthrough USB do hospedeiro, sem bridge L2 crua, sem hipervisor de hardware); Windows/Linux completos ainda não rodam — ainda não é qualquer ISO. Emulação em software, contida e isolada.</p>
 </section>
 
 <section id="seguranca-recursos" data-busca="seguranca modelo recursos store parcel receipt nao duplica acesso only role limites require eventos">

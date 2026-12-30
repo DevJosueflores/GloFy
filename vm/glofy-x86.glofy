@@ -251,6 +251,25 @@ component MaquinaX86 {
         disco_esparso: Decimal, disco_total: Decimal,
         disco_mapa: Map<Decimal>, setor_faltando: Decimal,
         cache_pagina_base: Decimal, cache_pagina_idx: Decimal,
+        regs64lo: List<Decimal>, regs64hi: List<Decimal>,
+        rip_hi: Decimal, modo_longo: Decimal,
+        efer_lo: Decimal, efer_hi: Decimal, cr4: Decimal,
+        seg_l: List<Decimal>, fpu: List<Decimal>, fpu_topo: Decimal,
+        xmm: List<Decimal>, vesa_modo: Decimal, vesa_largura: Decimal,
+        vesa_altura: Decimal, vesa_bpp: Decimal, vesa_fb: List<Decimal>,
+        apic: List<Decimal>, apic_timer: Decimal,
+        pic_base_m: Decimal, pic_base_s: Decimal,
+        pic_mask_m: Decimal, pic_mask_s: Decimal,
+        pit_divisor: Decimal, pit_conta: Decimal,
+        irq_fila: List<Decimal>, interrupcoes_hw: Decimal,
+        audio_pcm: List<Decimal>, audio_taxa: Decimal,
+        dma_addr: Decimal, dma_conta: Decimal, dma_pagina: Decimal,
+        sb_estado: Decimal, sb_comando: Decimal,
+        usb_pos: Decimal, usb_transferencias: Decimal,
+        hd_mapa: Map<Decimal>, hd_dados: List<Decimal>,
+        hd_escritas: List<String>, hd_setor_faltando: Decimal,
+        rede_saida: List<String>, rede_entrada: List<List<Decimal>>,
+        efi_ativo: Decimal, efi_texto: String,
     }
 
     event BootX86(unidade: Decimal);
@@ -285,6 +304,24 @@ component MaquinaX86 {
             disco_esparso: 0, disco_total: 0,
             disco_mapa: map(), setor_faltando: 0 - 1,
             cache_pagina_base: 0 - 1, cache_pagina_idx: 0 - 1,
+            regs64lo: zeros(16), regs64hi: zeros(16),
+            rip_hi: 0, modo_longo: 0, efer_lo: 0, efer_hi: 0, cr4: 0,
+            seg_l: zeros(6), fpu: zeros(8), fpu_topo: 0,
+            xmm: zeros(256), vesa_modo: 0, vesa_largura: 0,
+            vesa_altura: 0, vesa_bpp: 0, vesa_fb: [],
+            apic: zeros(256), apic_timer: 0,
+            pic_base_m: 32, pic_base_s: 40,
+            pic_mask_m: 0, pic_mask_s: 0,
+            pit_divisor: 65536, pit_conta: 0,
+            irq_fila: [], interrupcoes_hw: 0,
+            audio_pcm: [], audio_taxa: 22050,
+            dma_addr: 0, dma_conta: 0, dma_pagina: 0,
+            sb_estado: 0, sb_comando: 0,
+            usb_pos: 0, usb_transferencias: 0,
+            hd_mapa: map(), hd_dados: [], hd_escritas: [],
+            hd_setor_faltando: 0 - 1,
+            rede_saida: [], rede_entrada: [],
+            efi_ativo: 0, efi_texto: "",
         });
     }
 
@@ -318,6 +355,13 @@ component MaquinaX86 {
     // e RAM esparsa sem teto de 1 MiB (paginas sob demanda; a RAM
     // montada em GB e so o limite, nao alocacao).
     method ler_fisico(endereco: Decimal) -> Decimal {
+        if (endereco >= 4276092928 && endereco < 4276097024) {
+            return self.apic_ler(endereco - 4276092928);
+        }
+        if (endereco >= 3758096384 && endereco <
+            3758096384 + self.vesa_fb.len()) {
+            return self.vesa_fb[endereco - 3758096384];
+        }
         if (endereco >= 753664 && endereco < 757760) {
             return self.vga[endereco - 753664];
         }
@@ -330,6 +374,15 @@ component MaquinaX86 {
     }
 
     method escrever_fisico(endereco: Decimal, valor: Decimal) {
+        if (endereco >= 4276092928 && endereco < 4276097024) {
+            self.apic_escrever(endereco - 4276092928, valor);
+            return;
+        }
+        if (endereco >= 3758096384 && endereco <
+            3758096384 + self.vesa_fb.len()) {
+            self.vesa_fb[endereco - 3758096384] = valor % 256;
+            return;
+        }
         if (endereco >= 753664 && endereco < 757760) {
             self.vga[endereco - 753664] = valor % 256;
             return;
@@ -352,6 +405,35 @@ component MaquinaX86 {
     // Pagina ausente = falha de pagina (trap honesta, sem inventar).
     method traduzir(linear: Decimal) -> Decimal {
         if (self.cr0 < 2147483648) { return linear; }
+        if (self.modo_longo == 1) {
+            // paginacao 4 niveis (PML4->PDPT->PD->PT), entradas 64 bits
+            let niveis = [idiv(linear, 549755813888) % 512,
+                          idiv(linear, 1073741824) % 512,
+                          idiv(linear, 2097152) % 512,
+                          idiv(linear, 4096) % 512];
+            let tabela = self.cr3;
+            let nivel = 0;
+            while (nivel < 4) {
+                let entrada_lo = self.ler_fisico_dword(
+                    tabela + niveis[nivel] * 8);
+                let entrada_hi = self.ler_fisico_dword(
+                    tabela + niveis[nivel] * 8 + 4);
+                if (entrada_lo % 2 == 0) {
+                    self.falhas_pagina = self.falhas_pagina + 1;
+                    self.armadilha("falha de pagina 64 nivel " +
+                        text(nivel) + " | 64-bit page fault");
+                    return linear;
+                }
+                if (nivel == 2 && band(entrada_lo, 128) != 0) {
+                    return band(entrada_lo, 4293918720) +
+                           entrada_hi * 4294967296 + linear % 2097152;
+                }
+                tabela = band(entrada_lo, 4294963200) +
+                         entrada_hi * 4294967296;
+                nivel = nivel + 1;
+            }
+            return tabela + linear % 4096;
+        }
         let dir = idiv(linear, 4194304) % 1024;
         let tab = idiv(linear, 4096) % 1024;
         let pde = self.ler_fisico_dword(self.cr3 + dir * 4);
@@ -464,7 +546,14 @@ component MaquinaX86 {
                " | armazenamento=" + text(self.armazenamento) +
                " | " + self.rede_quadros_texto() +
                " | modo=" + text(self.video_modo) +
-               " | pm=" + text(self.pm_ativo);
+               " | pm=" + text(self.pm_ativo) +
+               " | longo=" + text(self.modo_longo) +
+               " | efi=" + text(self.efi_ativo) +
+               " | irq=" + text(self.interrupcoes_hw) +
+               " | pcm=" + text(self.audio_pcm.len()) +
+               " | usb_tx=" + text(self.usb_transferencias) +
+               " | hd_escritas=" + text(self.hd_escritas.len()) +
+               " | rede_saida=" + text(self.rede_saida.len());
     }
 
     // ----- registradores -----
@@ -749,7 +838,12 @@ component MaquinaX86 {
     }
 
     // ----- teclado virtual -----
-    method tecla(codigo: Decimal) { self.teclado.push(codigo); }
+    method tecla(codigo: Decimal) {
+        self.teclado.push(codigo);
+        if (band(self.pic_mask_m, 2) == 0) {
+            self.enfileirar_irq(self.pic_base_m + 1);
+        }
+    }
 
     // ----- disco virtual -----
     method anexar_disco(imagem: List<Decimal>, tamanho_setor: Decimal) {
@@ -834,6 +928,7 @@ component MaquinaX86 {
     method bios(numero: Decimal) {
         let ah = self.reg8(4);
         if (numero == 16) {
+            if (self.vesa_bios()) { return; }
             // int 10h video
             if (ah == 0) {
                 self.video_modo = self.reg8(0) % 128;
@@ -892,6 +987,32 @@ component MaquinaX86 {
             if (ah == 0) {
                 self.cf = 0;
                 self.por_reg8(4, 0);
+            } else if ((ah == 2 || ah == 3) && self.reg8(2) == 128) {
+                // HD persistente CHS (DL=80h): geometria 63/255
+                let quantidade_hd = self.reg8(0);
+                let cilindro_hd = self.reg8(5) +
+                                  band(self.reg8(1), 192) * 4;
+                let setor_hd = band(self.reg8(1), 63);
+                let cabeca_hd = self.reg8(6);
+                let lba_hd = (cilindro_hd * 255 + cabeca_hd) * 63 +
+                             setor_hd - 1;
+                let linear_hd = self.linear(0, self.regs[3]);
+                let ok_hd = true;
+                if (ah == 2) {
+                    ok_hd = self.hd_ler_para(lba_hd, quantidade_hd,
+                                             linear_hd);
+                } else {
+                    ok_hd = self.hd_escrever_de(lba_hd, quantidade_hd,
+                                                linear_hd);
+                }
+                if (ok_hd) {
+                    self.cf = 0;
+                    self.por_reg8(4, 0);
+                    self.por_reg8(0, quantidade_hd);
+                } else {
+                    self.cf = 1;
+                    self.por_reg8(4, 4);
+                }
             } else if (ah == 2) {
                 // CHS: AL setores, CH cilindro, CL setor, DH cabeca
                 let quantidade = self.reg8(0);
@@ -909,6 +1030,30 @@ component MaquinaX86 {
                     self.cf = 0;
                     self.por_reg8(4, 0);
                     self.por_reg8(0, quantidade);
+                } else {
+                    self.cf = 1;
+                    self.por_reg8(4, 4);
+                }
+            } else if ((ah == 66 || ah == 67) &&
+                       self.reg8(2) == 128) {
+                // AH=42h/43h no HD persistente (DL=80h)
+                let pacote_hd = self.linear(3, self.regs[6]);
+                let qtd_hd = self.ler_palavra(pacote_hd + 2);
+                let linear2_hd = self.ler_palavra(pacote_hd + 6) * 16 +
+                                 self.ler_palavra(pacote_hd + 4);
+                let lba2_hd = self.ler_palavra(pacote_hd + 8) +
+                              self.ler_palavra(pacote_hd + 10) * 65536;
+                let ok2_hd = true;
+                if (ah == 66) {
+                    ok2_hd = self.hd_ler_para(lba2_hd, qtd_hd,
+                                              linear2_hd);
+                } else {
+                    ok2_hd = self.hd_escrever_de(lba2_hd, qtd_hd,
+                                                 linear2_hd);
+                }
+                if (ok2_hd) {
+                    self.cf = 0;
+                    self.por_reg8(4, 0);
                 } else {
                     self.cf = 1;
                     self.por_reg8(4, 4);
@@ -1041,6 +1186,15 @@ component MaquinaX86 {
         self.seg_limite[idx] = limite;
         if (band(gran, 64) != 0) { self.seg_d[idx] = 1; }
         else { self.seg_d[idx] = 0; }
+        if (band(gran, 32) != 0) { self.seg_l[idx] = 1; }
+        else { self.seg_l[idx] = 0; }
+        // entrada no modo longo: EFER.LME + CR0.PG + CS com L=1
+        if (idx == 1 && self.seg_l[1] == 1 &&
+            band(self.efer_lo, 256) != 0 &&
+            self.cr0 >= 2147483648 && self.modo_longo == 0) {
+            self.modo_longo = 1;
+            self.sincronizar_regs64();
+        }
         return true;
     }
 
@@ -1229,6 +1383,1991 @@ component MaquinaX86 {
         self.escrever_rm32(dec, bits, r);
     }
 
+    // ----- modo longo 64 bits, FPU/SSE, IDT/APIC/PIC/PIT -----
+    method sincronizar_regs64() {
+        let i = 0;
+        while (i < 8) {
+            self.regs64lo[i] = self.regs32[i];
+            self.regs64hi[i] = 0;
+            i = i + 1;
+        }
+    }
+    method reg64_texto(i: Decimal) -> String {
+        return hex(self.regs64hi[i], 8) + hex(self.regs64lo[i], 8);
+    }
+    method modo_longo_atual() -> Decimal { return self.modo_longo; }
+    // firmware: entra em modo longo com GDT/IDT/paginacao do convidado
+    method iniciar_modo_longo(ip_inicial: Decimal, rsp: Decimal,
+                              gdtr_base_v: Decimal,
+                              gdtr_limite_v: Decimal,
+                              idtr_base_v: Decimal,
+                              idtr_limite_v: Decimal,
+                              cr3_v: Decimal) {
+        self.gdtr_base = gdtr_base_v;
+        self.gdtr_limite = gdtr_limite_v;
+        self.idtr_base = idtr_base_v;
+        self.idtr_limite = idtr_limite_v;
+        self.cr3 = cr3_v;
+        self.cr4 = 32;
+        self.efer_lo = 1280;
+        self.cr0 = 2147483649;
+        self.pm_ativo = 1;
+        self.carregar_descritor(1, 8);
+        self.carregar_descritor(3, 16);
+        self.carregar_descritor(2, 16);
+        self.carregar_descritor(0, 16);
+        self.regs64lo[4] = rsp % 4294967296;
+        self.regs64hi[4] = idiv(rsp, 4294967296);
+        self.ip = ip_inicial % 4294967296;
+        self.rip_hi = idiv(ip_inicial, 4294967296);
+        self.estado = "executando";
+    }
+    method interrupcoes_hw_total() -> Decimal {
+        return self.interrupcoes_hw;
+    }
+    method efi_texto_atual() -> String { return self.efi_texto; }
+
+    // entrega interrupcao pela IDT do convidado (32/64 bits) ou
+    // pela IVT em modo real. Retorna false sem gate valido.
+    method entregar_interrupcao(vetor: Decimal) -> Bool {
+        if (self.pm_ativo == 0 && self.modo_longo == 0) {
+            let alvo_ip = self.ler_palavra(vetor * 4);
+            let alvo_cs = self.ler_palavra(vetor * 4 + 2);
+            if (alvo_ip == 0 && alvo_cs == 0) { return false; }
+            self.empilhar(self.palavra_flags());
+            self.empilhar(self.segs[1]);
+            self.empilhar(self.ip);
+            self.intf = 0;
+            self.segs[1] = alvo_cs;
+            self.ip = alvo_ip;
+            self.interrupcoes_hw = self.interrupcoes_hw + 1;
+            return true;
+        }
+        let tamanho_gate = 8;
+        if (self.modo_longo == 1) { tamanho_gate = 16; }
+        if (vetor * tamanho_gate + tamanho_gate - 1 > self.idtr_limite) {
+            return false;
+        }
+        let g = self.idtr_base + vetor * tamanho_gate;
+        let tipo = self.ler_fisico(g + 5);
+        if (band(tipo, 128) == 0) { return false; }
+        let alvo = self.ler_palavra(g) +
+                   self.ler_palavra(g + 6) * 65536;
+        let seletor = self.ler_palavra(g + 2);
+        if (self.modo_longo == 1) {
+            let alvo_hi = self.ler_fisico_dword(g + 8);
+            self.empilhar64(0, self.segs[2]);
+            self.empilhar64(self.regs64hi[4], self.regs64lo[4]);
+            self.empilhar64(0, self.palavra_flags());
+            self.empilhar64(0, self.segs[1]);
+            self.empilhar64(self.rip_hi, self.ip);
+            self.intf = 0;
+            self.carregar_descritor(1, seletor);
+            self.ip = alvo;
+            self.rip_hi = alvo_hi;
+        } else {
+            self.empilhar32(self.palavra_flags());
+            self.empilhar32(self.segs[1]);
+            self.empilhar32(self.ip);
+            self.intf = 0;
+            self.carregar_descritor(1, seletor);
+            self.ip = alvo;
+        }
+        self.interrupcoes_hw = self.interrupcoes_hw + 1;
+        return true;
+    }
+    method enfileirar_irq(irq: Decimal) {
+        if (self.irq_fila.len() < 64) { self.irq_fila.push(irq); }
+    }
+    // relogios: PIT (IRQ0) e timer do LAPIC, um tique por instrucao
+    method dispositivos_tick() {
+        if (self.estado != "executando") { return; }
+        self.pit_conta = self.pit_conta + 1;
+        let periodo = idiv(self.pit_divisor, 64);
+        if (periodo < 1) { periodo = 1; }
+        if (self.pit_conta >= periodo) {
+            self.pit_conta = 0;
+            if (band(self.pic_mask_m, 1) == 0) {
+                self.enfileirar_irq(self.pic_base_m);
+            }
+        }
+        if (self.apic_timer > 0) {
+            self.apic_timer = self.apic_timer - 1;
+            if (self.apic_timer == 0) {
+                let vetor = self.apic[200] % 256;
+                if (vetor >= 16 && band(self.apic[200], 65536) == 0) {
+                    self.enfileirar_irq(vetor);
+                }
+                if (band(self.apic[200], 131072) != 0) {
+                    self.apic_timer = self.apic[224];
+                }
+            }
+        }
+        if (self.intf == 1 && self.irq_fila.len() > 0) {
+            let vetor = self.irq_fila[0];
+            let resto = [];
+            let i = 1;
+            while (i < self.irq_fila.len()) {
+                resto.push(self.irq_fila[i]);
+                i = i + 1;
+            }
+            if (self.entregar_interrupcao(vetor)) {
+                self.irq_fila = resto;
+            } else {
+                // sem handler: descarta para nao travar a maquina
+                self.irq_fila = resto;
+            }
+        }
+    }
+    // LAPIC MMIO em FEE00000h (registradores de 32 bits)
+    method apic_ler(desloc: Decimal) -> Decimal {
+        let idx = idiv(desloc, 4);
+        if (idx == 8) { return 0; }              // ID
+        if (idx == 12) { return 786437; }        // versao 0x000C0011
+        if (idx == 228) { return self.apic_timer; } // contagem atual
+        if (idx < 256) {
+            let pos_l = desloc % 4;
+            let div_l = 1;
+            if (pos_l == 1) { div_l = 256; }
+            if (pos_l == 2) { div_l = 65536; }
+            if (pos_l == 3) { div_l = 16777216; }
+            return idiv(self.apic[idx], div_l) % 256;
+        }
+        return 0;
+    }
+    method apic_escrever(desloc: Decimal, valor: Decimal) {
+        // escrita byte a byte monta o registrador de 32 bits
+        let idx = idiv(desloc, 4);
+        let pos = desloc % 4;
+        if (idx >= 256) { return; }
+        let atual = self.apic[idx];
+        let mascara = 255;
+        let mult = 1;
+        if (pos == 1) { mult = 256; }
+        if (pos == 2) { mult = 65536; }
+        if (pos == 3) { mult = 16777216; }
+        atual = atual - band(atual, mascara * mult) +
+                (valor % 256) * mult;
+        self.apic[idx] = atual;
+        if (idx == 224) { self.apic_timer = atual; } // contagem inicial
+        if (idx == 44) { self.apic[idx] = 0; }      // EOI
+    }
+    method apic_reg(idx: Decimal) -> Decimal { return self.apic[idx]; }
+
+    // ----- FPU x87 (subconjunto) e SSE (subconjunto) -----
+    method fpu_empurrar(v: Decimal) {
+        self.fpu_topo = (self.fpu_topo + 7) % 8;
+        self.fpu[self.fpu_topo] = v;
+    }
+    method fpu_topo_valor() -> Decimal { return self.fpu[self.fpu_topo]; }
+    method float32_de_bits(bits: Decimal) -> Decimal {
+        let sinal = 1;
+        if (bits >= 2147483648) { sinal = 0 - 1; bits = bits - 2147483648; }
+        let expo = idiv(bits, 8388608) % 256;
+        let frac = bits % 8388608;
+        if (expo == 0) { return 0; }
+        if (expo == 255) { return sinal * 999999999; }
+        let mant = 1 + frac / 8388608;
+        let e = expo - 127;
+        let r = mant;
+        while (e > 0) { r = r * 2; e = e - 1; }
+        while (e < 0) { r = r / 2; e = e + 1; }
+        return sinal * r;
+    }
+    method bits_de_float32(v: Decimal) -> Decimal {
+        if (v == 0) { return 0; }
+        let sinal = 0;
+        let x = v;
+        if (x < 0) { sinal = 2147483648; x = 0 - x; }
+        let expo = 127;
+        while (x >= 2) { x = x / 2; expo = expo + 1; }
+        while (x < 1) { x = x * 2; expo = expo - 1; }
+        let frac = (x - 1) * 8388608;
+        let frac_i = frac - frac % 1;
+        if (frac - frac_i >= 0.5) { frac_i = frac_i + 1; }
+        return sinal + expo * 8388608 + frac_i;
+    }
+    method float64_de_mem(endereco: Decimal) -> Decimal {
+        let lo = self.ler_dword(endereco);
+        let hi = self.ler_dword(endereco + 4);
+        let sinal = 1;
+        if (hi >= 2147483648) { sinal = 0 - 1; hi = hi - 2147483648; }
+        let expo = idiv(hi, 1048576) % 2048;
+        if (expo == 0) { return 0; }
+        let frac = (hi % 1048576) * 4294967296 + lo;
+        let mant = 1 + frac / 4503599627370496;
+        let e = expo - 1023;
+        let r = mant;
+        while (e > 0) { r = r * 2; e = e - 1; }
+        while (e < 0) { r = r / 2; e = e + 1; }
+        return sinal * r;
+    }
+    method float64_para_mem(endereco: Decimal, v: Decimal) {
+        if (v == 0) {
+            self.escrever_dword(endereco, 0);
+            self.escrever_dword(endereco + 4, 0);
+            return;
+        }
+        let sinal = 0;
+        let x = v;
+        if (x < 0) { sinal = 2147483648; x = 0 - x; }
+        let expo = 1023;
+        while (x >= 2) { x = x / 2; expo = expo + 1; }
+        while (x < 1) { x = x * 2; expo = expo - 1; }
+        let frac = (x - 1) * 4503599627370496;
+        let frac_i = frac - frac % 1;
+        let hi_frac = idiv(frac_i, 4294967296);
+        let lo = frac_i - hi_frac * 4294967296;
+        self.escrever_dword(endereco, lo);
+        self.escrever_dword(endereco + 4,
+                            sinal + expo * 1048576 + hi_frac);
+    }
+    // op D8..DF, reg = campo reg, rm, eh_mem, endereco
+    method fpu_executar(op: Decimal, reg: Decimal, rm: Decimal,
+                        eh_mem: Decimal, endereco: Decimal) {
+        if (eh_mem == 0) {
+            if (op == 217 && reg == 0) {
+                self.fpu_empurrar(self.fpu[(self.fpu_topo + rm) % 8]);
+                return;
+            }
+            if (op == 217 && reg == 4 && rm == 0) {
+                let i = 0;
+                while (i < 8) { self.fpu[i] = 0; i = i + 1; }
+                self.fpu_topo = 0;
+                return;
+            }
+            if (op == 217 && reg == 5) {
+                if (rm == 0) { self.fpu_empurrar(1); }
+                else if (rm == 6) { self.fpu_empurrar(0); }
+                else if (rm == 3) { self.fpu_empurrar(3.14159265358979); }
+                else if (rm == 1) { self.fpu_empurrar(3.32192809488736); }
+                else if (rm == 2) { self.fpu_empurrar(1.44269504088896); }
+                else if (rm == 4) { self.fpu_empurrar(0.30102999566398); }
+                else if (rm == 5) { self.fpu_empurrar(0.69314718055995); }
+                else { self.fpu_empurrar(0); }
+                return;
+            }
+            if (op == 217 && reg == 6) {
+                let v = self.fpu_topo_valor();
+                if (rm == 0) { self.fpu[self.fpu_topo] = 0 - v; }
+                if (rm == 1) {
+                    if (v < 0) { self.fpu[self.fpu_topo] = 0 - v; }
+                }
+                if (rm == 4) {
+                    // FSQRT por Newton
+                    let chute = v;
+                    if (chute <= 0) { chute = 1; }
+                    let i = 0;
+                    while (i < 40) {
+                        chute = (chute + v / chute) / 2;
+                        i = i + 1;
+                    }
+                    self.fpu[self.fpu_topo] = chute;
+                }
+                return;
+            }
+            if (op == 221 && reg == 2) {
+                self.fpu[(self.fpu_topo + rm) % 8] = self.fpu_topo_valor();
+                return;
+            }
+            if (op == 221 && reg == 3) {
+                self.fpu[(self.fpu_topo + rm) % 8] = self.fpu_topo_valor();
+                self.fpu_topo = (self.fpu_topo + 1) % 8;
+                return;
+            }
+            if (op == 216 || op == 220) {
+                let outro = self.fpu[(self.fpu_topo + rm) % 8];
+                let v = self.fpu_topo_valor();
+                if (reg == 0) { self.fpu[self.fpu_topo] = v + outro; }
+                if (reg == 1) { self.fpu[self.fpu_topo] = v * outro; }
+                if (reg == 4) { self.fpu[self.fpu_topo] = v - outro; }
+                if (reg == 5) { self.fpu[self.fpu_topo] = outro - v; }
+                if (reg == 6) {
+                    if (outro != 0) { self.fpu[self.fpu_topo] = v / outro; }
+                }
+                if (reg == 7) {
+                    if (v != 0) { self.fpu[self.fpu_topo] = outro / v; }
+                }
+                if (reg == 2 || reg == 3) {
+                    self.zf = 0; self.cf = 0; self.pf = 0;
+                    if (v == outro) { self.zf = 1; }
+                    if (v < outro) { self.cf = 1; }
+                }
+                return;
+            }
+            if (op == 222) {
+                let outro = self.fpu[(self.fpu_topo + rm) % 8];
+                let v = self.fpu_topo_valor();
+                if (reg == 0) { self.fpu[(self.fpu_topo + rm) % 8] = outro + v; }
+                if (reg == 1) { self.fpu[(self.fpu_topo + rm) % 8] = outro * v; }
+                if (reg == 4) { self.fpu[(self.fpu_topo + rm) % 8] = outro - v; }
+                if (reg == 6) {
+                    if (v != 0) { self.fpu[(self.fpu_topo + rm) % 8] = outro / v; }
+                }
+                if (reg == 3) {
+                    self.zf = 0; self.cf = 0;
+                    if (v == outro) { self.zf = 1; }
+                    if (v < outro) { self.cf = 1; }
+                }
+                self.fpu_topo = (self.fpu_topo + 1) % 8;
+                return;
+            }
+            if (op == 223 && reg == 4) {
+                // FNSTSW AX
+                self.escrever_rm32([0, 0, 0], 16, self.fpu_topo * 1024);
+                return;
+            }
+            self.armadilha("FPU registrador nao suportado | unsupported FPU");
+            return;
+        }
+        // memoria
+        if (op == 216) {
+            let outro = self.float32_de_bits(self.ler_dword(endereco));
+            let v = self.fpu_topo_valor();
+            if (reg == 0) { self.fpu[self.fpu_topo] = v + outro; }
+            if (reg == 1) { self.fpu[self.fpu_topo] = v * outro; }
+            if (reg == 4) { self.fpu[self.fpu_topo] = v - outro; }
+            if (reg == 6 && outro != 0) {
+                self.fpu[self.fpu_topo] = v / outro;
+            }
+            return;
+        }
+        if (op == 217) {
+            if (reg == 0) {
+                self.fpu_empurrar(
+                    self.float32_de_bits(self.ler_dword(endereco)));
+            }
+            if (reg == 2) {
+                self.escrever_dword(endereco,
+                    self.bits_de_float32(self.fpu_topo_valor()));
+            }
+            if (reg == 3) {
+                self.escrever_dword(endereco,
+                    self.bits_de_float32(self.fpu_topo_valor()));
+                self.fpu_topo = (self.fpu_topo + 1) % 8;
+            }
+            if (reg == 5) {
+                self.escrever_palavra(endereco, 895);
+            }
+            if (reg == 7) {
+                self.escrever_palavra(endereco, self.fpu_topo * 1024);
+            }
+            return;
+        }
+        if (op == 219) {
+            if (reg == 0) {
+                let v = self.ler_dword(endereco);
+                if (v >= 2147483648) { v = v - 4294967296; }
+                self.fpu_empurrar(v);
+            }
+            if (reg == 2) {
+                self.escrever_dword(endereco, self.fpu_topo_valor());
+            }
+            if (reg == 3) {
+                self.escrever_dword(endereco, self.fpu_topo_valor());
+                self.fpu_topo = (self.fpu_topo + 1) % 8;
+            }
+            if (reg == 5) {
+                self.float64_para_mem(endereco, self.fpu_topo_valor());
+            }
+            return;
+        }
+        if (op == 220) {
+            let outro = self.float64_de_mem(endereco);
+            let v = self.fpu_topo_valor();
+            if (reg == 0) { self.fpu[self.fpu_topo] = v + outro; }
+            if (reg == 1) { self.fpu[self.fpu_topo] = v * outro; }
+            if (reg == 4) { self.fpu[self.fpu_topo] = v - outro; }
+            if (reg == 6 && outro != 0) {
+                self.fpu[self.fpu_topo] = v / outro;
+            }
+            return;
+        }
+        if (op == 221) {
+            if (reg == 0) { self.fpu_empurrar(self.float64_de_mem(endereco)); }
+            if (reg == 2) {
+                self.float64_para_mem(endereco, self.fpu_topo_valor());
+            }
+            if (reg == 3) {
+                self.float64_para_mem(endereco, self.fpu_topo_valor());
+                self.fpu_topo = (self.fpu_topo + 1) % 8;
+            }
+            return;
+        }
+        if (op == 223) {
+            if (reg == 0) {
+                let v = self.ler_palavra(endereco);
+                if (v >= 32768) { v = v - 65536; }
+                self.fpu_empurrar(v);
+            }
+            if (reg == 2) {
+                self.escrever_palavra(endereco, self.fpu_topo_valor());
+            }
+            if (reg == 3) {
+                self.escrever_palavra(endereco, self.fpu_topo_valor());
+                self.fpu_topo = (self.fpu_topo + 1) % 8;
+            }
+            if (reg == 5) {
+                let lo = self.ler_dword(endereco);
+                let hi = self.ler_dword(endereco + 4);
+                self.fpu_empurrar(hi * 4294967296 + lo);
+            }
+            return;
+        }
+        self.armadilha("FPU memoria nao suportado | unsupported FPU memory");
+    }
+    method xmm_ler_float(reg: Decimal, lane: Decimal) -> Decimal {
+        let base = reg * 16 + lane * 4;
+        let bits = self.xmm[base] + self.xmm[base + 1] * 256 +
+                   self.xmm[base + 2] * 65536 +
+                   self.xmm[base + 3] * 16777216;
+        return self.float32_de_bits(bits);
+    }
+    method xmm_por_float(reg: Decimal, lane: Decimal, v: Decimal) {
+        let bits = self.bits_de_float32(v);
+        let base = reg * 16 + lane * 4;
+        self.xmm[base] = bits % 256;
+        self.xmm[base + 1] = idiv(bits, 256) % 256;
+        self.xmm[base + 2] = idiv(bits, 65536) % 256;
+        self.xmm[base + 3] = idiv(bits, 16777216) % 256;
+    }
+    // prefixo: 0 nenhum, 102 (66h), 243 (F3h), 242 (F2h)
+    method sse_executar(prefixo: Decimal, op2: Decimal, reg: Decimal,
+                        rm: Decimal, eh_mem: Decimal,
+                        endereco: Decimal) -> Bool {
+        let origem = [];
+        if (eh_mem == 1) {
+            let i = 0;
+            while (i < 16) {
+                origem.push(self.ler_byte(endereco + i));
+                i = i + 1;
+            }
+        } else {
+            let i = 0;
+            while (i < 16) {
+                origem.push(self.xmm[rm * 16 + i]);
+                i = i + 1;
+            }
+        }
+        if (op2 == 40 || op2 == 16 || op2 == 111) {
+            let n = 16;
+            if (prefixo == 243 || prefixo == 242) { n = 4; }
+            let i = 0;
+            while (i < n) {
+                self.xmm[reg * 16 + i] = origem[i];
+                i = i + 1;
+            }
+            return true;
+        }
+        if (op2 == 41 || op2 == 17 || op2 == 127) {
+            if (eh_mem == 0) { return false; }
+            let n = 16;
+            if (prefixo == 243 || prefixo == 242) { n = 4; }
+            let i = 0;
+            while (i < n) {
+                self.escrever_byte(endereco + i, self.xmm[reg * 16 + i]);
+                i = i + 1;
+            }
+            return true;
+        }
+        if (op2 == 87) {
+            let i = 0;
+            while (i < 16) {
+                self.xmm[reg * 16 + i] =
+                    bxor(self.xmm[reg * 16 + i], origem[i]);
+                i = i + 1;
+            }
+            return true;
+        }
+        if (op2 == 88 || op2 == 89 || op2 == 92 || op2 == 94 ||
+            op2 == 95) {
+            let lanes = 4;
+            if (prefixo == 243 || prefixo == 242) { lanes = 1; }
+            let lane = 0;
+            while (lane < lanes) {
+                let a = self.xmm_ler_float(reg, lane);
+                let bits_b = origem[lane * 4] + origem[lane * 4 + 1] * 256 +
+                             origem[lane * 4 + 2] * 65536 +
+                             origem[lane * 4 + 3] * 16777216;
+                let b = self.float32_de_bits(bits_b);
+                let r = a;
+                if (op2 == 88) { r = a + b; }
+                if (op2 == 92) { r = a - b; }
+                if (op2 == 89) { r = a * b; }
+                if (op2 == 94 && b != 0) { r = a / b; }
+                if (op2 == 95) {
+                    if (a > b) { r = a; } else { r = b; }
+                }
+                self.xmm_por_float(reg, lane, r);
+                lane = lane + 1;
+            }
+            return true;
+        }
+        if (op2 == 42) {
+            let v = 0;
+            if (eh_mem == 1) { v = self.ler_dword(endereco); }
+            else { v = self.regs32[rm]; }
+            if (v >= 2147483648) { v = v - 4294967296; }
+            self.xmm_por_float(reg, 0, v);
+            return true;
+        }
+        if (op2 == 44 || op2 == 45) {
+            let v = self.xmm_ler_float(reg, 0);
+            let inteiro = v - v % 1;
+            if (eh_mem == 0) { self.por_reg32(rm, inteiro); }
+            return true;
+        }
+        if (op2 == 110) {
+            let v = 0;
+            if (eh_mem == 1) { v = self.ler_dword(endereco); }
+            else { v = self.regs32[rm]; }
+            let i = 0;
+            while (i < 4) {
+                self.xmm[reg * 16 + i] = idiv(v, shl(1, i * 8)) % 256;
+                i = i + 1;
+            }
+            return true;
+        }
+        if (op2 == 126) {
+            let v = self.xmm[reg * 16] + self.xmm[reg * 16 + 1] * 256 +
+                    self.xmm[reg * 16 + 2] * 65536 +
+                    self.xmm[reg * 16 + 3] * 16777216;
+            if (eh_mem == 0) { self.por_reg32(rm, v); }
+            else { self.escrever_dword(endereco, v); }
+            return true;
+        }
+        if (op2 == 239) {
+            let i = 0;
+            while (i < 16) { self.xmm[reg * 16 + i] = 0; i = i + 1; }
+            return true;
+        }
+        return false;
+    }
+
+
+    // ----- HD persistente (setores 512, escrita gravada) -----
+    method hd_fornecer_setor(lba: Decimal, bytes: List<Decimal>) {
+        let chave = text(lba);
+        if (self.hd_mapa.has(chave)) {
+            let base = self.hd_mapa.get(chave);
+            let i = 0;
+            while (i < 512) {
+                if (i < bytes.len()) { self.hd_dados[base + i] = bytes[i]; }
+                i = i + 1;
+            }
+            return;
+        }
+        self.hd_mapa.put(chave, self.hd_dados.len());
+        let i = 0;
+        while (i < 512) {
+            if (i < bytes.len()) { self.hd_dados.push(bytes[i]); }
+            else { self.hd_dados.push(0); }
+            i = i + 1;
+        }
+    }
+    method hd_setor_presente(lba: Decimal) -> Bool {
+        return self.hd_mapa.has(text(lba));
+    }
+    method hd_ler_para(lba: Decimal, quantidade: Decimal,
+                       linear: Decimal) -> Bool {
+        let s = 0;
+        while (s < quantidade) {
+            if (!self.hd_setor_presente(lba + s)) {
+                self.hd_setor_faltando = lba + s;
+                self.estado = "precisa_setor_hd";
+                return false;
+            }
+            let base = self.hd_mapa.get(text(lba + s));
+            let i = 0;
+            while (i < 512) {
+                self.escrever_byte(linear + s * 512 + i,
+                                   self.hd_dados[base + i]);
+                i = i + 1;
+            }
+            s = s + 1;
+        }
+        return true;
+    }
+    method hd_escrever_de(lba: Decimal, quantidade: Decimal,
+                          linear: Decimal) -> Bool {
+        let s = 0;
+        while (s < quantidade) {
+            let bytes = [];
+            let i = 0;
+            while (i < 512) {
+                bytes.push(self.ler_byte(linear + s * 512 + i));
+                i = i + 1;
+            }
+            self.hd_fornecer_setor(lba + s, bytes);
+            let hexs = "";
+            i = 0;
+            while (i < 512) {
+                hexs = hexs + hex(bytes[i], 2);
+                i = i + 1;
+            }
+            self.hd_escritas.push(text(lba + s) + " " + hexs);
+            s = s + 1;
+        }
+        return true;
+    }
+    method hd_escritas_total() -> Decimal { return self.hd_escritas.len(); }
+    method fornecer_quadro_rede(bytes: List<Decimal>) {
+        self.rede_entrada.push(bytes);
+    }
+    method rede_saida_total() -> Decimal { return self.rede_saida.len(); }
+
+    // ----- USB virtual (controlador + dispositivo enumeravel) -----
+    // Portas D0h comando/status, D1h dados. Dispositivo virtual de
+    // armazenamento/HID enumerado por descritores reais USB; NAO e
+    // passthrough do hospedeiro (limite honesto).
+    method usb_descritor_byte(pos: Decimal) -> Decimal {
+        let d = [18, 1, 0, 2, 8, 6, 80, 64,
+                 243, 71, 1, 0, 0, 1, 1, 2, 3, 1,
+                 9, 2, 32, 0, 1, 1, 0, 128, 50,
+                 9, 4, 0, 0, 2, 8, 6, 80, 0,
+                 7, 5, 129, 2, 64, 0, 0,
+                 7, 5, 2, 2, 64, 0, 0];
+        if (pos < d.len()) { return d[pos]; }
+        return 0;
+    }
+    method usb_comando(cmd: Decimal) {
+        self.usb_transferencias = self.usb_transferencias + 1;
+        if (cmd == 1) { self.usb_pos = 0; }
+        if (cmd == 2) {
+            // bulk-in: setor 0 do HD persistente (ou zeros)
+            self.usb_pos = 1000;
+        }
+    }
+    method usb_ler_byte() -> Decimal {
+        if (self.usb_pos < 1000) {
+            let v = self.usb_descritor_byte(self.usb_pos);
+            self.usb_pos = self.usb_pos + 1;
+            return v;
+        }
+        let desloc = self.usb_pos - 1000;
+        self.usb_pos = self.usb_pos + 1;
+        if (desloc < 512 && self.hd_setor_presente(0)) {
+            return self.hd_dados[self.hd_mapa.get("0") + desloc];
+        }
+        return 0;
+    }
+
+    // ----- SoundBlaster 16: DSP + DMA -> PCM real do convidado -----
+    method sb_escrever(porta: Decimal, valor: Decimal) {
+        let v = valor % 256;
+        if (porta == 544) { self.sb_estado = 0; return; } // reset
+        if (porta == 556) {
+            if (self.sb_comando == 65) {
+                self.audio_taxa = v * 256;
+                self.sb_comando = 66;
+                return;
+            }
+            if (self.sb_comando == 66) {
+                self.audio_taxa = self.audio_taxa + v;
+                self.sb_comando = 0;
+                return;
+            }
+            if (self.sb_comando == 64) {
+                // constante de tempo: taxa = 1000000/(256-TC)
+                if (v < 256) {
+                    self.audio_taxa = idiv(1000000, 256 - v);
+                }
+                self.sb_comando = 0;
+                return;
+            }
+            if (v == 209) { self.sb_estado = 1; return; } // speaker on
+            if (v == 211) { self.sb_estado = 0; return; }
+            if (v == 64 || v == 65) { self.sb_comando = v; return; }
+            if (v == 196 || v == 20 || v == 185) {
+                // reproducao DMA 8 bits: copia PCM da memoria DMA
+                let endereco = self.dma_pagina * 65536 + self.dma_addr;
+                let n = self.dma_conta + 1;
+                if (n > 65536) { n = 65536; }
+                let i = 0;
+                while (i < n) {
+                    self.audio_pcm.push(self.ler_byte(endereco + i));
+                    i = i + 1;
+                }
+                self.audio_notas = self.audio_notas + 1;
+                self.sb_comando = 0;
+                return;
+            }
+            self.sb_comando = v;
+        }
+    }
+    method sb_ler(porta: Decimal) -> Decimal {
+        if (porta == 554) { return 170; } // DSP pronto (AAh)
+        if (porta == 556) { return 0; }
+        return 255;
+    }
+    method audio_pcm_total() -> Decimal { return self.audio_pcm.len(); }
+
+    // ----- VESA VBE -----
+    method vesa_dimensoes(modo: Decimal) -> List<Decimal> {
+        if (modo == 280) { let r = [640, 480, 32]; return r; }
+        if (modo == 277) { let r = [800, 600, 32]; return r; }
+        if (modo == 279) { let r = [1024, 768, 16]; return r; }
+        if (modo == 280 + 8) { let r = [1024, 768, 32]; return r; }
+        if (modo == 291) { let r = [1280, 1024, 32]; return r; }
+        if (modo == 261) { let r = [640, 480, 8]; return r; }
+        let r = [0, 0, 0];
+        return r;
+    }
+    method vesa_bios() -> Bool {
+        let ax = self.regs[0];
+        if (ax < 20224 || ax > 20240) { return false; }
+        let buffer = self.linear(0, self.regs[7]);
+        if (ax == 20224) {
+            // 4F00h informacoes do controlador
+            self.escrever_byte(buffer, 86);
+            self.escrever_byte(buffer + 1, 69);
+            self.escrever_byte(buffer + 2, 83);
+            self.escrever_byte(buffer + 3, 65);
+            self.escrever_palavra(buffer + 4, 768);
+            self.escrever_dword(buffer + 6, 0);
+            self.escrever_dword(buffer + 10, 1);
+            // lista de modos em 0000:9000h
+            let modos = [261, 280, 277, 279, 288, 291, 65535];
+            let i = 0;
+            while (i < modos.len()) {
+                self.escrever_palavra(36864 + i * 2, modos[i]);
+                i = i + 1;
+            }
+            self.escrever_palavra(buffer + 14, 36864);
+            self.escrever_palavra(buffer + 16, 0);
+            self.escrever_palavra(buffer + 18,
+                                  idiv(self.video_mb * 1024, 64));
+            self.por_reg16(0, 79);
+            return true;
+        }
+        if (ax == 20225) {
+            // 4F01h informacoes do modo em CX
+            let dim = self.vesa_dimensoes(self.regs[1] % 512);
+            if (dim[0] == 0) { self.por_reg16(0, 335); return true; }
+            self.escrever_palavra(buffer, 187);
+            self.escrever_byte(buffer + 2, 7);
+            self.escrever_byte(buffer + 3, 0);
+            self.escrever_palavra(buffer + 4, 64);
+            self.escrever_palavra(buffer + 6, 0);
+            self.escrever_palavra(buffer + 16,
+                                  idiv(dim[0] * dim[2], 8));
+            self.escrever_palavra(buffer + 18, dim[0]);
+            self.escrever_palavra(buffer + 20, dim[1]);
+            self.escrever_byte(buffer + 22, 8);
+            self.escrever_byte(buffer + 23, 8);
+            self.escrever_byte(buffer + 24, 1);
+            self.escrever_byte(buffer + 25, dim[2]);
+            self.escrever_byte(buffer + 26, 1);
+            self.escrever_byte(buffer + 27, 6);
+            self.escrever_byte(buffer + 28, 64);
+            self.escrever_byte(buffer + 29, 1);
+            self.escrever_byte(buffer + 31, 8);
+            self.escrever_byte(buffer + 32, 16);
+            self.escrever_byte(buffer + 33, 8);
+            self.escrever_byte(buffer + 34, 8);
+            self.escrever_byte(buffer + 35, 8);
+            self.escrever_byte(buffer + 36, 0);
+            self.escrever_dword(buffer + 40, 3758096384);
+            self.escrever_dword(buffer + 44, 0);
+            self.escrever_palavra(buffer + 48, 0);
+            self.por_reg16(0, 79);
+            return true;
+        }
+        if (ax == 20226) {
+            // 4F02h define modo em BX (bit 14 = framebuffer linear)
+            let dim = self.vesa_dimensoes(self.regs[3] % 512);
+            if (dim[0] == 0) { self.por_reg16(0, 335); return true; }
+            self.vesa_modo = self.regs[3] % 512;
+            self.vesa_largura = dim[0];
+            self.vesa_altura = dim[1];
+            self.vesa_bpp = dim[2];
+            self.video_modo = self.vesa_modo;
+            self.vesa_fb = zeros(idiv(dim[0] * dim[1] * dim[2], 8));
+            self.por_reg16(0, 79);
+            return true;
+        }
+        if (ax == 20227) {
+            self.por_reg16(3, self.vesa_modo);
+            self.por_reg16(0, 79);
+            return true;
+        }
+        self.por_reg16(0, 335);
+        return true;
+    }
+    method vesa_pixel(x: Decimal, y: Decimal) -> Decimal {
+        let bytes_pp = idiv(self.vesa_bpp, 8);
+        let pos = (y * self.vesa_largura + x) * bytes_pp;
+        let v = 0;
+        let i = bytes_pp - 1;
+        while (i >= 0) {
+            v = v * 256 + self.vesa_fb[pos + i];
+            i = i - 1;
+        }
+        return v;
+    }
+
+    // ----- EFI: firmware com Boot Services (trampolins) -----
+    // Enderecos F0000000h+ n*16 sao servicos do firmware; o
+    // convidado chama o ponteiro e a CPU intercepta aqui.
+    method efi_trampolim() -> Bool {
+        if (self.rip_hi != 0 || self.ip < 4026531840 ||
+            self.ip >= 4026531840 + 256) { return false; }
+        let servico = idiv(self.ip - 4026531840, 16);
+        let retorno_lo = self.desempilhar64_lo();
+        let retorno_hi = self.desempilhar64_hi();
+        // RAX = EFI_SUCCESS por padrao
+        self.regs64lo[0] = 0;
+        self.regs64hi[0] = 0;
+        if (servico == 0) {
+            // ConOut->OutputString(This, String UTF-16)
+            let ptr = self.regs64lo[2] + self.regs64hi[2] * 4294967296;
+            let i = 0;
+            while (i < 4096) {
+                let c = self.ler_palavra(ptr + i * 2);
+                if (c == 0) { i = 4096; }
+                else {
+                    self.vga_caractere(c % 256);
+                    if (c >= 32 && c < 127) {
+                        self.efi_texto = self.efi_texto + caractere(c);
+                    }
+                    i = i + 1;
+                }
+            }
+        } else if (servico == 1) {
+            // AllocatePages(Type, MemoryType, Pages, *Address)
+            let paginas = self.regs64lo[8];
+            let destino = self.regs64lo[9] +
+                          self.regs64hi[9] * 4294967296;
+            let base = 33554432 + self.apic[255] * 4096;
+            self.apic[255] = self.apic[255] + paginas;
+            self.escrever_dword(destino, base);
+            self.escrever_dword(destino + 4, 0);
+        } else if (servico == 2) {
+            // GetMemoryMap(*Size, Map, *Key, *DescSize, *DescVersion)
+            let ptr_tam = self.regs64lo[1] +
+                          self.regs64hi[1] * 4294967296;
+            let mapa = self.regs64lo[2] +
+                       self.regs64hi[2] * 4294967296;
+            let ptr_chave = self.regs64lo[8] +
+                            self.regs64hi[8] * 4294967296;
+            let ptr_desc = self.regs64lo[9] +
+                           self.regs64hi[9] * 4294967296;
+            self.escrever_dword(ptr_tam, 48);
+            self.escrever_dword(ptr_tam + 4, 0);
+            self.escrever_dword(mapa, 7);
+            self.escrever_dword(mapa + 4, 0);
+            self.escrever_dword(mapa + 8, 0);
+            self.escrever_dword(mapa + 12, 0);
+            self.escrever_dword(mapa + 16, 0);
+            self.escrever_dword(mapa + 20, 0);
+            self.escrever_dword(mapa + 24, self.limite_paginas);
+            self.escrever_dword(mapa + 28, 0);
+            self.escrever_dword(mapa + 32, 15);
+            self.escrever_dword(mapa + 36, 0);
+            self.escrever_dword(ptr_chave, 1);
+            self.escrever_dword(ptr_chave + 4, 0);
+            self.escrever_dword(ptr_desc, 48);
+            self.escrever_dword(ptr_desc + 4, 0);
+        } else if (servico == 3) {
+            self.efi_ativo = 2; // ExitBootServices
+        } else if (servico == 5 || servico == 15) {
+            self.estado = "finalizada"; // ResetSystem / retorno EFI
+        } else if (servico == 6 || servico == 8) {
+            // LocateProtocol / HandleProtocol: nao encontrado
+            self.regs64lo[0] = 14;
+            self.regs64hi[0] = 2147483648;
+        }
+        self.ip = retorno_lo;
+        self.rip_hi = retorno_hi;
+        return true;
+    }
+    method empilhar64(hi: Decimal, lo: Decimal) {
+        let rsp = self.regs64lo[4] + self.regs64hi[4] * 4294967296 - 8;
+        self.regs64lo[4] = rsp % 4294967296;
+        self.regs64hi[4] = idiv(rsp, 4294967296);
+        self.escrever_dword(rsp, lo);
+        self.escrever_dword(rsp + 4, hi);
+    }
+    method desempilhar64_lo() -> Decimal {
+        let rsp = self.regs64lo[4] + self.regs64hi[4] * 4294967296;
+        return self.ler_dword(rsp);
+    }
+    method desempilhar64_hi() -> Decimal {
+        let rsp = self.regs64lo[4] + self.regs64hi[4] * 4294967296;
+        let hi = self.ler_dword(rsp + 4);
+        let novo = rsp + 8;
+        self.regs64lo[4] = novo % 4294967296;
+        self.regs64hi[4] = idiv(novo, 4294967296);
+        return hi;
+    }
+    // carrega aplicacao EFI PE32+ e chama o entry point UEFI x64:
+    // RCX = ImageHandle, RDX = SystemTable (assinatura, ConOut,
+    // BootServices com ponteiros para os trampolins do firmware)
+    method carregar_efi(bytes: List<Decimal>) -> Bool {
+        if (bytes.len() < 512 || bytes[0] != 77 || bytes[1] != 90) {
+            self.armadilha("EFI: imagem sem assinatura MZ | no MZ");
+            return false;
+        }
+        let pe = bytes[60] + bytes[61] * 256 + bytes[62] * 65536 +
+                 bytes[63] * 16777216;
+        if (pe + 264 > bytes.len() || bytes[pe] != 80 ||
+            bytes[pe + 1] != 69) {
+            self.armadilha("EFI: imagem sem cabecalho PE | no PE header");
+            return false;
+        }
+        let secoes = bytes[pe + 6] + bytes[pe + 7] * 256;
+        let tam_opcional = bytes[pe + 20] + bytes[pe + 21] * 256;
+        let opcional = pe + 24;
+        let magia = bytes[opcional] + bytes[opcional + 1] * 256;
+        if (magia != 523) {
+            self.armadilha("EFI: PE nao e PE32+ (64 bits) | not PE32+");
+            return false;
+        }
+        let entry_rva = bytes[opcional + 16] +
+                        bytes[opcional + 17] * 256 +
+                        bytes[opcional + 18] * 65536 +
+                        bytes[opcional + 19] * 16777216;
+        let base_lo = bytes[opcional + 24] + bytes[opcional + 25] * 256 +
+                      bytes[opcional + 26] * 65536 +
+                      bytes[opcional + 27] * 16777216;
+        let base_hi = bytes[opcional + 28] + bytes[opcional + 29] * 256 +
+                      bytes[opcional + 30] * 65536 +
+                      bytes[opcional + 31] * 16777216;
+        let base = base_lo + base_hi * 4294967296;
+        if (base == 0) { base = 268435456; }
+        // cabecalho + secoes na memoria do convidado
+        let i = 0;
+        while (i < 4096 && i < bytes.len()) {
+            self.escrever_byte(base + i, bytes[i]);
+            i = i + 1;
+        }
+        let s = 0;
+        while (s < secoes) {
+            let sec = opcional + tam_opcional + s * 40;
+            let vsize = bytes[sec + 8] + bytes[sec + 9] * 256 +
+                        bytes[sec + 10] * 65536 +
+                        bytes[sec + 11] * 16777216;
+            let vaddr = bytes[sec + 12] + bytes[sec + 13] * 256 +
+                        bytes[sec + 14] * 65536 +
+                        bytes[sec + 15] * 16777216;
+            let raw_size = bytes[sec + 16] + bytes[sec + 17] * 256 +
+                           bytes[sec + 18] * 65536 +
+                           bytes[sec + 19] * 16777216;
+            let raw_ptr = bytes[sec + 20] + bytes[sec + 21] * 256 +
+                          bytes[sec + 22] * 65536 +
+                          bytes[sec + 23] * 16777216;
+            let copiar = raw_size;
+            if (vsize > 0 && vsize < copiar) { copiar = vsize; }
+            i = 0;
+            while (i < copiar && raw_ptr + i < bytes.len()) {
+                self.escrever_byte(base + vaddr + i, bytes[raw_ptr + i]);
+                i = i + 1;
+            }
+            s = s + 1;
+        }
+        // System Table em 0x3000000, ConOut 0x3001000,
+        // BootServices 0x3002000, RuntimeServices 0x3003000
+        let st = 50331648;
+        let conout = 50335744;
+        let bs = 50339840;
+        let rs = 50343936;
+        self.escrever_dword(st, 827543106);
+        self.escrever_dword(st + 4, 1314088777);
+        self.escrever_dword(st + 8, 131072);
+        self.escrever_dword(st + 24, 0);
+        self.escrever_dword(st + 32, 0);
+        self.escrever_dword(st + 40, 0);
+        self.escrever_dword(st + 48, 0);
+        self.escrever_dword(st + 56, 0);
+        self.escrever_dword(st + 64, conout);
+        self.escrever_dword(st + 68, 0);
+        self.escrever_dword(st + 72, 0);
+        self.escrever_dword(st + 80, 0);
+        self.escrever_dword(st + 88, rs);
+        self.escrever_dword(st + 92, 0);
+        self.escrever_dword(st + 96, bs);
+        self.escrever_dword(st + 100, 0);
+        self.escrever_dword(st + 104, 0);
+        // ConOut: Reset, OutputString(trampolim 0), TestString,
+        // QueryMode, SetMode(trampolim 4), SetAttribute, ClearScreen
+        let tramp = 4026531840;
+        self.escrever_dword(conout, tramp + 64);
+        self.escrever_dword(conout + 8, tramp);
+        self.escrever_dword(conout + 16, tramp + 64);
+        self.escrever_dword(conout + 24, tramp + 64);
+        self.escrever_dword(conout + 32, tramp + 64);
+        self.escrever_dword(conout + 40, tramp + 64);
+        self.escrever_dword(conout + 48, tramp + 64);
+        // BootServices: AllocatePages +40, FreePages +48,
+        // GetMemoryMap +56, AllocatePool +64, FreePool +72,
+        // HandleProtocol +152, LocateProtocol +320,
+        // ExitBootServices +232
+        self.escrever_dword(bs + 40, tramp + 16);
+        self.escrever_dword(bs + 48, tramp + 112);
+        self.escrever_dword(bs + 56, tramp + 32);
+        self.escrever_dword(bs + 64, tramp + 16);
+        self.escrever_dword(bs + 72, tramp + 112);
+        self.escrever_dword(bs + 152, tramp + 128);
+        self.escrever_dword(bs + 232, tramp + 48);
+        self.escrever_dword(bs + 320, tramp + 96);
+        self.escrever_dword(rs + 104, tramp + 80);
+        // firmware EFI: paginacao identidade dos primeiros 4 GiB
+        self.cr0 = 0;
+        self.modo_longo = 0;
+        self.escrever_dword(1114112, 1118208 + 3);
+        let gi = 0;
+        while (gi < 4) {
+            self.escrever_dword(1118208 + gi * 8,
+                                1122304 + gi * 4096 + 3);
+            let pj = 0;
+            while (pj < 512) {
+                self.escrever_dword(1122304 + gi * 4096 + pj * 8,
+                                    gi * 1073741824 +
+                                    pj * 2097152 + 131);
+                self.escrever_dword(1122304 + gi * 4096 + pj * 8 + 4,
+                                    0);
+                pj = pj + 1;
+            }
+            gi = gi + 1;
+        }
+        self.cr3 = 1114112;
+        self.cr4 = 32;
+        // estado da CPU: modo longo, pilha, argumentos UEFI
+        self.modo_longo = 1;
+        self.pm_ativo = 1;
+        self.efer_lo = 1280;
+        self.cr0 = 2147483649;
+        self.regs64lo = zeros(16);
+        self.regs64hi = zeros(16);
+        self.regs64lo[4] = 1048576;
+        self.regs64lo[1] = 305419896;
+        self.regs64lo[2] = st;
+        self.empilhar64(0, 4026531840 + 240);
+        self.ip = base_lo + entry_rva;
+        self.rip_hi = base_hi;
+        if (base_lo + entry_rva >= 4294967296) {
+            self.ip = base_lo + entry_rva - 4294967296;
+            self.rip_hi = base_hi + 1;
+        }
+        self.efi_ativo = 1;
+        self.estado = "executando";
+        self.vga_limpar();
+        return true;
+    }
+
+
+    // ----- CPU 64 bits (modo longo) -----
+    method buscar_byte64() -> Decimal {
+        let endereco = self.ip + self.rip_hi * 4294967296;
+        let v = self.ler_byte(endereco);
+        self.ip = self.ip + 1;
+        if (self.ip >= 4294967296) {
+            self.ip = 0;
+            self.rip_hi = self.rip_hi + 1;
+        }
+        return v;
+    }
+    method buscar_palavra64() -> Decimal {
+        return self.buscar_byte64() + self.buscar_byte64() * 256;
+    }
+    method buscar_dword64() -> Decimal {
+        return self.buscar_palavra64() + self.buscar_palavra64() * 65536;
+    }
+    method reg64_ler(i: Decimal, bits: Decimal) -> List<Decimal> {
+        if (bits == 8) {
+            let r = [self.regs64lo[i] % 256, 0];
+            return r;
+        }
+        if (bits == 16) {
+            let r = [self.regs64lo[i] % 65536, 0];
+            return r;
+        }
+        if (bits == 32) {
+            let r = [self.regs64lo[i], 0];
+            return r;
+        }
+        let r = [self.regs64lo[i], self.regs64hi[i]];
+        return r;
+    }
+    method reg64_escrever(i: Decimal, bits: Decimal,
+                          lo: Decimal, hi: Decimal) {
+        lo = ((lo % 4294967296) + 4294967296) % 4294967296;
+        hi = ((hi % 4294967296) + 4294967296) % 4294967296;
+        if (bits == 8) {
+            self.regs64lo[i] = idiv(self.regs64lo[i], 256) * 256 +
+                               lo % 256;
+        } else if (bits == 16) {
+            self.regs64lo[i] = idiv(self.regs64lo[i], 65536) * 65536 +
+                               lo % 65536;
+        } else if (bits == 32) {
+            self.regs64lo[i] = lo;
+            self.regs64hi[i] = 0;
+        } else {
+            self.regs64lo[i] = lo;
+            self.regs64hi[i] = hi;
+        }
+        if (i < 8) {
+            self.regs32[i] = self.regs64lo[i];
+            self.regs[i] = self.regs64lo[i] % 65536;
+        }
+    }
+    // ModRM 64: [reg, eh_mem, endereco_ou_reg]
+    method decodificar_modrm64(rex: Decimal) -> List<Decimal> {
+        let modrm = self.buscar_byte64();
+        let modo = idiv(modrm, 64);
+        let reg = idiv(modrm % 64, 8);
+        if (band(rex, 4) != 0) { reg = reg + 8; }
+        let rm = modrm % 8;
+        if (band(rex, 1) != 0) { rm = rm + 8; }
+        if (modo == 3) {
+            let r = [reg, 0, rm];
+            return r;
+        }
+        let desloc = 0;
+        let base_reg = rm % 8;
+        if (base_reg == 4) {
+            let sib = self.buscar_byte64();
+            let escala = idiv(sib, 64);
+            let indice = idiv(sib % 64, 8);
+            if (band(rex, 2) != 0) { indice = indice + 8; }
+            let base = sib % 8;
+            if (band(rex, 1) != 0) { base = base + 8; }
+            if (indice % 8 != 4 || indice >= 8) {
+                desloc = desloc +
+                    (self.regs64lo[indice] +
+                     self.regs64hi[indice] * 4294967296) *
+                    shl(1, escala);
+            }
+            if (base % 8 == 5 && modo == 0) {
+                let d = self.buscar_dword64();
+                if (d >= 2147483648) { d = d - 4294967296; }
+                desloc = desloc + d;
+            } else {
+                desloc = desloc + self.regs64lo[base] +
+                         self.regs64hi[base] * 4294967296;
+            }
+        } else if (base_reg == 5 && modo == 0) {
+            // RIP-relativo
+            let d = self.buscar_dword64();
+            if (d >= 2147483648) { d = d - 4294967296; }
+            desloc = self.ip + self.rip_hi * 4294967296 + d;
+        } else {
+            desloc = self.regs64lo[rm] +
+                     self.regs64hi[rm] * 4294967296;
+        }
+        if (modo == 1) {
+            let d = self.buscar_byte64();
+            if (d >= 128) { d = d - 256; }
+            desloc = desloc + d;
+        }
+        if (modo == 2) {
+            let d = self.buscar_dword64();
+            if (d >= 2147483648) { d = d - 4294967296; }
+            desloc = desloc + d;
+        }
+        let r = [reg, 1, desloc];
+        return r;
+    }
+    method ler_rm64(dec: List<Decimal>, bits: Decimal) -> List<Decimal> {
+        if (dec[1] == 0) { return self.reg64_ler(dec[2], bits); }
+        if (bits == 8) {
+            let r = [self.ler_byte(dec[2]), 0];
+            return r;
+        }
+        if (bits == 16) {
+            let r = [self.ler_palavra(dec[2]), 0];
+            return r;
+        }
+        if (bits == 32) {
+            let r = [self.ler_dword(dec[2]), 0];
+            return r;
+        }
+        let r = [self.ler_dword(dec[2]), self.ler_dword(dec[2] + 4)];
+        return r;
+    }
+    method escrever_rm64(dec: List<Decimal>, bits: Decimal,
+                         lo: Decimal, hi: Decimal) {
+        if (dec[1] == 0) {
+            self.reg64_escrever(dec[2], bits, lo, hi);
+            return;
+        }
+        if (bits == 8) { self.escrever_byte(dec[2], lo); }
+        else if (bits == 16) { self.escrever_palavra(dec[2], lo); }
+        else if (bits == 32) { self.escrever_dword(dec[2], lo); }
+        else {
+            self.escrever_dword(dec[2], lo);
+            self.escrever_dword(dec[2] + 4, hi);
+        }
+    }
+    // ALU 64: 0 add 1 or 2 adc 3 sbb 4 and 5 sub 6 xor 7 cmp
+    method alu64(op: Decimal, alo: Decimal, ahi: Decimal,
+                 blo: Decimal, bhi: Decimal,
+                 bits: Decimal) -> List<Decimal> {
+        let rlo = 0;
+        let rhi = 0;
+        if (op == 0 || op == 2) {
+            let extra = 0;
+            if (op == 2) { extra = self.cf; }
+            let soma = alo + blo + extra;
+            rlo = soma % 4294967296;
+            rhi = ahi + bhi + idiv(soma, 4294967296);
+            if (bits == 64) {
+                if (rhi >= 4294967296) { self.cf = 1; }
+                else { self.cf = 0; }
+            } else {
+                if (soma >= shl(1, bits)) { self.cf = 1; }
+                else { self.cf = 0; }
+            }
+            rhi = rhi % 4294967296;
+        } else if (op == 5 || op == 7 || op == 3) {
+            let extra = 0;
+            if (op == 3) { extra = self.cf; }
+            let dif = alo - blo - extra;
+            if (dif < 0) {
+                rlo = dif + 4294967296;
+                rhi = ahi - bhi - 1;
+                self.cf = 1;
+            } else {
+                rlo = dif;
+                rhi = ahi - bhi;
+                self.cf = 0;
+            }
+            if (bits < 64) {
+                if (alo % shl(1, bits) < blo % shl(1, bits) + extra) {
+                    self.cf = 1;
+                } else { self.cf = 0; }
+            }
+            rhi = ((rhi % 4294967296) + 4294967296) % 4294967296;
+        } else if (op == 1) {
+            rlo = bor(alo, blo);
+            rhi = bor(ahi, bhi);
+            self.cf = 0; self.of = 0;
+        } else if (op == 4) {
+            rlo = band(alo, blo);
+            rhi = band(ahi, bhi);
+            self.cf = 0; self.of = 0;
+        } else if (op == 6) {
+            rlo = bxor(alo, blo);
+            rhi = bxor(ahi, bhi);
+            self.cf = 0; self.of = 0;
+        }
+        if (bits == 8) { rlo = rlo % 256; rhi = 0; }
+        if (bits == 16) { rlo = rlo % 65536; rhi = 0; }
+        if (bits == 32) { rhi = 0; }
+        self.zf = 0;
+        if (rlo == 0 && rhi == 0) { self.zf = 1; }
+        self.sf = 0;
+        if (bits == 64 && rhi >= 2147483648) { self.sf = 1; }
+        if (bits == 32 && rlo >= 2147483648) { self.sf = 1; }
+        if (bits == 16 && rlo >= 32768) { self.sf = 1; }
+        if (bits == 8 && rlo >= 128) { self.sf = 1; }
+        self.pf = 1;
+        if ((rlo % 256) % 2 == 1) { self.pf = 0; }
+        let r = [rlo, rhi];
+        return r;
+    }
+    method passo64() -> Bool {
+        if (self.efi_trampolim()) {
+            self.instrucoes = self.instrucoes + 1;
+            return true;
+        }
+        self.instrucoes = self.instrucoes + 1;
+        let ip_inicio = self.ip;
+        let op = self.buscar_byte64();
+        let rex = 0;
+        let prefixo = 0;
+        let operando16 = 0;
+        let rep = 0;
+        let prefixos = 0;
+        while (prefixos < 8 &&
+               (op == 102 || op == 103 || op == 242 || op == 243 ||
+                op == 240 || op == 38 || op == 46 || op == 54 ||
+                op == 62 || op == 100 || op == 101 ||
+                (op >= 64 && op < 80))) {
+            if (op >= 64 && op < 80) { rex = op; }
+            else {
+                prefixo = op;
+                if (op == 102) { operando16 = 1; }
+                if (op == 243) { rep = 1; }
+                if (op == 242) { rep = 2; }
+            }
+            op = self.buscar_byte64();
+            prefixos = prefixos + 1;
+        }
+        let bits = 32;
+        if (operando16 == 1) { bits = 16; }
+        if (band(rex, 8) != 0) { bits = 64; }
+        // FPU D8..DF
+        if (op >= 216 && op < 224) {
+            let dec = self.decodificar_modrm64(rex);
+            let rm = dec[2] % 8;
+            self.fpu_executar(op, dec[0] % 8, rm, dec[1], dec[2]);
+            return true;
+        }
+        if (op == 15) {
+            let op2 = self.buscar_byte64();
+            if (op2 >= 128 && op2 < 144) {
+                let d = self.buscar_dword64();
+                if (d >= 2147483648) { d = d - 4294967296; }
+                if (self.condicao(op2 - 128)) {
+                    let novo = self.ip + d;
+                    self.ip = ((novo % 4294967296) + 4294967296) %
+                              4294967296;
+                }
+                return true;
+            }
+            if (op2 >= 144 && op2 < 160) {
+                let dec = self.decodificar_modrm64(rex);
+                let v = 0;
+                if (self.condicao(op2 - 144)) { v = 1; }
+                self.escrever_rm64(dec, 8, v, 0);
+                return true;
+            }
+            if (op2 == 162) {
+                // CPUID com modo longo (folha 80000001h: EDX bit 29)
+                let folha = self.regs64lo[0];
+                if (folha == 0) {
+                    self.reg64_escrever(0, 32, 2147483649, 0);
+                    self.reg64_escrever(3, 32, 1181707335, 0);
+                    self.reg64_escrever(2, 32, 2018334329, 0);
+                    self.reg64_escrever(1, 32, 774780472, 0);
+                } else if (folha >= 2147483648) {
+                    self.reg64_escrever(0, 32, 0, 0);
+                    self.reg64_escrever(3, 32, 536870912, 0);
+                    self.reg64_escrever(2, 32, 1, 0);
+                    self.reg64_escrever(1, 32, 0, 0);
+                } else {
+                    self.reg64_escrever(0, 32, 1589, 0);
+                    self.reg64_escrever(3, 32, 25165824, 0);
+                    self.reg64_escrever(2, 32, 536870912, 0);
+                    self.reg64_escrever(1, 32,
+                                        self.cpu_nucleos * 65536, 0);
+                }
+                return true;
+            }
+            if (op2 == 32 || op2 == 34) {
+                let dec = self.decodificar_modrm64(rex);
+                let cr = dec[0] % 8;
+                if (op2 == 32) {
+                    let v = 0;
+                    if (cr == 0) { v = self.cr0; }
+                    if (cr == 3) { v = self.cr3; }
+                    if (cr == 4) { v = self.cr4; }
+                    self.reg64_escrever(dec[2], 64, v, 0);
+                } else {
+                    let v = self.regs64lo[dec[2]];
+                    if (cr == 0) { self.cr0 = v; }
+                    if (cr == 3) { self.cr3 = band(v, 4294963200); }
+                    if (cr == 4) { self.cr4 = v; }
+                }
+                return true;
+            }
+            if (op2 == 48) {
+                // WRMSR: EFER em C0000080h
+                if (self.regs64lo[1] == 3221225600) {
+                    self.efer_lo = self.regs64lo[0];
+                    self.efer_hi = self.regs64lo[2];
+                }
+                return true;
+            }
+            if (op2 == 50) {
+                if (self.regs64lo[1] == 3221225600) {
+                    self.reg64_escrever(0, 32, self.efer_lo, 0);
+                    self.reg64_escrever(2, 32, self.efer_hi, 0);
+                } else {
+                    self.reg64_escrever(0, 32, 0, 0);
+                    self.reg64_escrever(2, 32, 0, 0);
+                }
+                return true;
+            }
+            if (op2 == 49) {
+                self.relogio = self.relogio + 1;
+                self.reg64_escrever(0, 32, self.relogio, 0);
+                self.reg64_escrever(2, 32, 0, 0);
+                return true;
+            }
+            if (op2 == 1) {
+                let dec = self.decodificar_modrm64(rex);
+                if (dec[0] % 8 == 2) {
+                    self.gdtr_limite = self.ler_palavra(dec[2]);
+                    self.gdtr_base = self.ler_dword(dec[2] + 2);
+                    return true;
+                }
+                if (dec[0] % 8 == 3) {
+                    self.idtr_limite = self.ler_palavra(dec[2]);
+                    self.idtr_base = self.ler_dword(dec[2] + 2);
+                    return true;
+                }
+                if (dec[0] % 8 == 7) { return true; }
+            }
+            if (op2 == 182 || op2 == 183 || op2 == 190 ||
+                op2 == 191 || op2 == 99) {
+                let b = 8;
+                if (op2 == 183 || op2 == 191) { b = 16; }
+                if (op2 == 99) { b = 32; }
+                let dec = self.decodificar_modrm64(rex);
+                let v = self.ler_rm64(dec, b);
+                let lo = v[0];
+                let hi = 0;
+                if (op2 == 190 && lo >= 128) {
+                    lo = lo + 4294967040;
+                    hi = 4294967295;
+                }
+                if (op2 == 191 && lo >= 32768) {
+                    lo = lo + 4294901760;
+                    hi = 4294967295;
+                }
+                if (op2 == 99 && lo >= 2147483648) {
+                    hi = 4294967295;
+                }
+                self.reg64_escrever(dec[0], bits, lo, hi);
+                return true;
+            }
+            if (op2 == 175) {
+                let dec = self.decodificar_modrm64(rex);
+                let a = self.reg64_ler(dec[0], bits);
+                let b = self.ler_rm64(dec, bits);
+                let produto = a[0] * b[0];
+                self.reg64_escrever(dec[0], bits,
+                    produto % 4294967296,
+                    idiv(produto, 4294967296) % 4294967296);
+                return true;
+            }
+            // SSE
+            let dec_sse = self.decodificar_modrm64(rex);
+            let pre = prefixo;
+            if (operando16 == 1) { pre = 102; }
+            if (self.sse_executar(pre, op2, dec_sse[0] % 8,
+                                  dec_sse[2] % 8, dec_sse[1],
+                                  dec_sse[2])) {
+                return true;
+            }
+            self.armadilha("opcode 0F 64 nao suportado: " + hex(op2, 2) +
+                           " em RIP " + hex(ip_inicio, 8));
+            return false;
+        }
+        // ALU formas 00..3D
+        if (op < 64 && op % 8 < 6) {
+            let operacao = idiv(op, 8);
+            let forma = op % 8;
+            let b = bits;
+            if (forma % 2 == 0) { b = 8; }
+            if (forma < 4) {
+                let dec = self.decodificar_modrm64(rex);
+                if (forma < 2) {
+                    let a = self.ler_rm64(dec, b);
+                    let outro = self.reg64_ler(dec[0], b);
+                    let r = self.alu64(operacao, a[0], a[1],
+                                       outro[0], outro[1], b);
+                    if (operacao != 7) {
+                        self.escrever_rm64(dec, b, r[0], r[1]);
+                    }
+                } else {
+                    let a = self.reg64_ler(dec[0], b);
+                    let outro = self.ler_rm64(dec, b);
+                    let r = self.alu64(operacao, a[0], a[1],
+                                       outro[0], outro[1], b);
+                    if (operacao != 7) {
+                        self.reg64_escrever(dec[0], b, r[0], r[1]);
+                    }
+                }
+            } else {
+                let imm = 0;
+                if (forma == 4) { imm = self.buscar_byte64(); }
+                else if (bits == 16) { imm = self.buscar_palavra64(); }
+                else { imm = self.buscar_dword64(); }
+                let a = self.reg64_ler(0, b);
+                let r = self.alu64(operacao, a[0], a[1], imm, 0, b);
+                if (operacao != 7) {
+                    self.reg64_escrever(0, b, r[0], r[1]);
+                }
+            }
+            return true;
+        }
+        if (op >= 80 && op < 88) {
+            let reg = op - 80;
+            if (band(rex, 1) != 0) { reg = reg + 8; }
+            self.empilhar64(self.regs64hi[reg], self.regs64lo[reg]);
+            return true;
+        }
+        if (op >= 88 && op < 96) {
+            let reg = op - 88;
+            if (band(rex, 1) != 0) { reg = reg + 8; }
+            let lo = self.desempilhar64_lo();
+            let hi = self.desempilhar64_hi();
+            self.reg64_escrever(reg, 64, lo, hi);
+            return true;
+        }
+        if (op == 104) {
+            let v = self.buscar_dword64();
+            if (v >= 2147483648) {
+                self.empilhar64(4294967295, v);
+            } else { self.empilhar64(0, v); }
+            return true;
+        }
+        if (op == 106) {
+            let v = self.buscar_byte64();
+            if (v >= 128) { self.empilhar64(4294967295, v + 4294967040); }
+            else { self.empilhar64(0, v); }
+            return true;
+        }
+        if (op >= 112 && op < 128) {
+            let d = self.buscar_byte64();
+            if (d >= 128) { d = d - 256; }
+            if (self.condicao(op - 112)) {
+                self.ip = self.ip + d;
+            }
+            return true;
+        }
+        if (op == 128 || op == 129 || op == 131) {
+            let b = bits;
+            if (op == 128) { b = 8; }
+            let dec = self.decodificar_modrm64(rex);
+            let imm = 0;
+            let imm_hi = 0;
+            if (op == 128) { imm = self.buscar_byte64(); }
+            else if (op == 131) {
+                imm = self.buscar_byte64();
+                if (imm >= 128) {
+                    imm = imm + 4294967040;
+                    imm_hi = 4294967295;
+                }
+            } else if (bits == 16) { imm = self.buscar_palavra64(); }
+            else { imm = self.buscar_dword64(); }
+            let a = self.ler_rm64(dec, b);
+            let r = self.alu64(dec[0] % 8, a[0], a[1], imm, imm_hi, b);
+            if (dec[0] % 8 != 7) {
+                self.escrever_rm64(dec, b, r[0], r[1]);
+            }
+            return true;
+        }
+        if (op == 132 || op == 133) {
+            let b = bits;
+            if (op == 132) { b = 8; }
+            let dec = self.decodificar_modrm64(rex);
+            let a = self.ler_rm64(dec, b);
+            let outro = self.reg64_ler(dec[0], b);
+            self.alu64(4, a[0], a[1], outro[0], outro[1], b);
+            return true;
+        }
+        if (op == 134 || op == 135) {
+            let b = bits;
+            if (op == 134) { b = 8; }
+            let dec = self.decodificar_modrm64(rex);
+            let a = self.ler_rm64(dec, b);
+            let outro = self.reg64_ler(dec[0], b);
+            self.escrever_rm64(dec, b, outro[0], outro[1]);
+            self.reg64_escrever(dec[0], b, a[0], a[1]);
+            return true;
+        }
+        if (op >= 136 && op < 140) {
+            let b = bits;
+            if (op == 136 || op == 138) { b = 8; }
+            let dec = self.decodificar_modrm64(rex);
+            if (op < 138) {
+                let v = self.reg64_ler(dec[0], b);
+                self.escrever_rm64(dec, b, v[0], v[1]);
+            } else {
+                let v = self.ler_rm64(dec, b);
+                self.reg64_escrever(dec[0], b, v[0], v[1]);
+            }
+            return true;
+        }
+        if (op == 141) {
+            let dec = self.decodificar_modrm64(rex);
+            self.reg64_escrever(dec[0], bits,
+                                dec[2] % 4294967296,
+                                idiv(dec[2], 4294967296));
+            return true;
+        }
+        if (op == 143) {
+            let dec = self.decodificar_modrm64(rex);
+            let lo = self.desempilhar64_lo();
+            let hi = self.desempilhar64_hi();
+            self.escrever_rm64(dec, 64, lo, hi);
+            return true;
+        }
+        if (op >= 144 && op < 152) {
+            let reg = op - 144;
+            if (band(rex, 1) != 0) { reg = reg + 8; }
+            if (reg != 0) {
+                let a = self.reg64_ler(0, bits);
+                let b = self.reg64_ler(reg, bits);
+                self.reg64_escrever(0, bits, b[0], b[1]);
+                self.reg64_escrever(reg, bits, a[0], a[1]);
+            }
+            return true;
+        }
+        if (op == 152) {
+            // CDQE
+            let lo = self.regs64lo[0];
+            let hi = 0;
+            if (lo >= 2147483648) { hi = 4294967295; }
+            self.reg64_escrever(0, 64, lo, hi);
+            return true;
+        }
+        if (op == 153) {
+            if (self.regs64hi[0] >= 2147483648) {
+                self.reg64_escrever(2, 64, 4294967295, 4294967295);
+            } else {
+                self.reg64_escrever(2, 64, 0, 0);
+            }
+            return true;
+        }
+        if (op == 156) {
+            self.empilhar64(0, self.palavra_flags());
+            return true;
+        }
+        if (op == 157) {
+            let lo = self.desempilhar64_lo();
+            let hi = self.desempilhar64_hi();
+            self.por_flags(lo);
+            return true;
+        }
+        if (op >= 160 && op < 164) {
+            let endereco = self.buscar_dword64() +
+                           self.buscar_dword64() * 4294967296;
+            let b = bits;
+            if (op % 2 == 0) { b = 8; }
+            let dec = [0, 1, endereco];
+            if (op < 162) {
+                let v = self.ler_rm64(dec, b);
+                self.reg64_escrever(0, b, v[0], v[1]);
+            } else {
+                let v = self.reg64_ler(0, b);
+                self.escrever_rm64(dec, b, v[0], v[1]);
+            }
+            return true;
+        }
+        if (op >= 164 && op < 168) {
+            // MOVS/STOS com REP (DF=0)
+            let b = 1;
+            if (op == 165 || op == 167) { b = idiv(bits, 8); }
+            let vezes = 1;
+            if (rep == 1) { vezes = self.regs64lo[1]; }
+            let i = 0;
+            while (i < vezes) {
+                let origem = self.regs64lo[6] +
+                             self.regs64hi[6] * 4294967296;
+                let destino = self.regs64lo[7] +
+                              self.regs64hi[7] * 4294967296;
+                let j = 0;
+                while (j < b) {
+                    if (op < 166) {
+                        self.escrever_byte(destino + j,
+                                           self.ler_byte(origem + j));
+                    } else {
+                        self.escrever_byte(destino + j,
+                            idiv(self.regs64lo[0], shl(1, j * 8)) % 256);
+                    }
+                    j = j + 1;
+                }
+                self.regs64lo[6] = self.regs64lo[6] + b;
+                self.regs64lo[7] = self.regs64lo[7] + b;
+                i = i + 1;
+            }
+            if (rep == 1) { self.regs64lo[1] = 0; }
+            return true;
+        }
+        if (op == 168 || op == 169) {
+            let b = bits;
+            let imm = 0;
+            if (op == 168) { b = 8; imm = self.buscar_byte64(); }
+            else if (bits == 16) { imm = self.buscar_palavra64(); }
+            else { imm = self.buscar_dword64(); }
+            let a = self.reg64_ler(0, b);
+            self.alu64(4, a[0], a[1], imm, 0, b);
+            return true;
+        }
+        if (op >= 172 && op < 176) {
+            let destino = self.regs64lo[7] +
+                          self.regs64hi[7] * 4294967296;
+            if (op < 174) {
+                let origem = self.regs64lo[6] +
+                             self.regs64hi[6] * 4294967296;
+                self.reg64_escrever(0, 8, self.ler_byte(origem), 0);
+                self.regs64lo[6] = self.regs64lo[6] + 1;
+            } else {
+                let v = self.ler_byte(destino);
+                self.alu64(7, self.regs64lo[0] % 256, 0, v, 0, 8);
+                self.regs64lo[7] = self.regs64lo[7] + 1;
+            }
+            return true;
+        }
+        if (op >= 176 && op < 184) {
+            let reg = op - 176;
+            if (band(rex, 1) != 0) { reg = reg + 8; }
+            self.reg64_escrever(reg, 8, self.buscar_byte64(), 0);
+            return true;
+        }
+        if (op >= 184 && op < 192) {
+            let reg = op - 184;
+            if (band(rex, 1) != 0) { reg = reg + 8; }
+            if (bits == 64) {
+                let lo = self.buscar_dword64();
+                let hi = self.buscar_dword64();
+                self.reg64_escrever(reg, 64, lo, hi);
+            } else if (bits == 16) {
+                self.reg64_escrever(reg, 16, self.buscar_palavra64(), 0);
+            } else {
+                self.reg64_escrever(reg, 32, self.buscar_dword64(), 0);
+            }
+            return true;
+        }
+        if (op == 192 || op == 193 || op == 208 || op == 209 ||
+            op == 210 || op == 211) {
+            let b = bits;
+            if (op % 2 == 0) { b = 8; }
+            let dec = self.decodificar_modrm64(rex);
+            let n = 1;
+            if (op == 192 || op == 193) { n = self.buscar_byte64() % 64; }
+            if (op >= 210) { n = self.regs64lo[1] % 64; }
+            let a = self.ler_rm64(dec, b);
+            let valor = a[0] + a[1] * 4294967296;
+            let r = valor;
+            let operacao = dec[0] % 8;
+            if (operacao == 4 || operacao == 6) {
+                r = valor * shl(1, n);
+                self.cf = idiv(r, shl(1, b - 1)) % 2;
+            } else if (operacao == 5) {
+                r = shr(valor, n);
+                if (n > 0) { self.cf = shr(valor, n - 1) % 2; }
+            } else if (operacao == 7) {
+                let sinal = 0;
+                if (valor >= shl(1, b - 1)) { sinal = 1; }
+                r = shr(valor, n);
+                if (sinal == 1 && n > 0) {
+                    r = r + (shl(1, b) - shl(1, b - n));
+                }
+            } else if (operacao == 0) {
+                let nn = n % b;
+                r = valor * shl(1, nn) % shl(1, b) + shr(valor, b - nn);
+            } else if (operacao == 1) {
+                let nn = n % b;
+                r = shr(valor, nn) +
+                    valor * shl(1, b - nn) % shl(1, b);
+            }
+            if (b < 64) { r = r % shl(1, b); }
+            self.zf = 0;
+            if (r == 0) { self.zf = 1; }
+            self.escrever_rm64(dec, b, r % 4294967296,
+                               idiv(r, 4294967296) % 4294967296);
+            return true;
+        }
+        if (op == 194 || op == 195) {
+            let extra = 0;
+            if (op == 194) { extra = self.buscar_palavra64(); }
+            let lo = self.desempilhar64_lo();
+            let hi = self.desempilhar64_hi();
+            self.ip = lo;
+            self.rip_hi = hi;
+            self.regs64lo[4] = self.regs64lo[4] + extra;
+            return true;
+        }
+        if (op == 198 || op == 199) {
+            let b = bits;
+            if (op == 198) { b = 8; }
+            let dec = self.decodificar_modrm64(rex);
+            let imm = 0;
+            if (op == 198) { imm = self.buscar_byte64(); }
+            else if (bits == 16) { imm = self.buscar_palavra64(); }
+            else { imm = self.buscar_dword64(); }
+            self.escrever_rm64(dec, b, imm, 0);
+            return true;
+        }
+        if (op == 201) {
+            self.regs64lo[4] = self.regs64lo[5];
+            self.regs64hi[4] = self.regs64hi[5];
+            let lo = self.desempilhar64_lo();
+            let hi = self.desempilhar64_hi();
+            self.reg64_escrever(5, 64, lo, hi);
+            return true;
+        }
+        if (op == 204) {
+            if (!self.entregar_interrupcao(3)) {
+                self.armadilha("int3 sem IDT | int3 without IDT");
+                return false;
+            }
+            return true;
+        }
+        if (op == 205) {
+            let vetor = self.buscar_byte64();
+            if (!self.entregar_interrupcao(vetor)) {
+                self.armadilha("int " + hex(vetor, 2) +
+                               " sem IDT do convidado | no guest IDT");
+                return false;
+            }
+            return true;
+        }
+        if (op == 207) {
+            let lo = self.desempilhar64_lo();
+            let hi = self.desempilhar64_hi();
+            let cs_lo = self.desempilhar64_lo();
+            let cs_hi = self.desempilhar64_hi();
+            let flags_lo = self.desempilhar64_lo();
+            let flags_hi = self.desempilhar64_hi();
+            self.ip = lo;
+            self.rip_hi = hi;
+            self.carregar_descritor(1, cs_lo % 65536);
+            self.por_flags(flags_lo);
+            let rsp_lo = self.desempilhar64_lo();
+            let rsp_hi = self.desempilhar64_hi();
+            self.regs64lo[4] = rsp_lo;
+            self.regs64hi[4] = rsp_hi;
+            let ss_lo = self.desempilhar64_lo();
+            let ss_hi = self.desempilhar64_hi();
+            self.carregar_descritor(2, ss_lo % 65536);
+            return true;
+        }
+        if (op >= 224 && op < 228) {
+            let d = self.buscar_byte64();
+            if (d >= 128) { d = d - 256; }
+            let saltar = false;
+            if (op == 227) { saltar = self.regs64lo[1] == 0; }
+            else {
+                self.regs64lo[1] = self.regs64lo[1] - 1;
+                if (op == 226) { saltar = self.regs64lo[1] != 0; }
+                if (op == 224) {
+                    saltar = self.regs64lo[1] != 0 && self.zf == 0;
+                }
+                if (op == 225) {
+                    saltar = self.regs64lo[1] != 0 && self.zf == 1;
+                }
+            }
+            if (saltar) { self.ip = self.ip + d; }
+            return true;
+        }
+        if (op >= 228 && op < 240) {
+            let porta = 0;
+            if (op < 232) { porta = self.buscar_byte64(); }
+            else { porta = self.regs64lo[2] % 65536; }
+            let entrada = op == 228 || op == 229 || op == 236 ||
+                          op == 237;
+            if (entrada) {
+                self.reg64_escrever(0, 8, self.porta_ler(porta), 0);
+            } else {
+                self.porta_escrever(porta, self.regs64lo[0] % 256);
+            }
+            return true;
+        }
+        if (op == 232) {
+            let d = self.buscar_dword64();
+            if (d >= 2147483648) { d = d - 4294967296; }
+            self.empilhar64(self.rip_hi, self.ip);
+            self.ip = self.ip + d;
+            return true;
+        }
+        if (op == 233) {
+            let d = self.buscar_dword64();
+            if (d >= 2147483648) { d = d - 4294967296; }
+            self.ip = self.ip + d;
+            return true;
+        }
+        if (op == 235) {
+            let d = self.buscar_byte64();
+            if (d >= 128) { d = d - 256; }
+            self.ip = self.ip + d;
+            return true;
+        }
+        if (op == 244) {
+            self.estado = "finalizada";
+            emit MaquinaParada("HLT");
+            return false;
+        }
+        if (op == 245) { self.cf = 1 - self.cf; return true; }
+        if (op == 246 || op == 247) {
+            let b = bits;
+            if (op == 246) { b = 8; }
+            let dec = self.decodificar_modrm64(rex);
+            let operacao = dec[0] % 8;
+            let a = self.ler_rm64(dec, b);
+            if (operacao == 0) {
+                let imm = 0;
+                if (b == 8) { imm = self.buscar_byte64(); }
+                else if (b == 16) { imm = self.buscar_palavra64(); }
+                else { imm = self.buscar_dword64(); }
+                self.alu64(4, a[0], a[1], imm, 0, b);
+            } else if (operacao == 2) {
+                self.escrever_rm64(dec, b, bxor(a[0], 4294967295),
+                                   bxor(a[1], 4294967295));
+            } else if (operacao == 3) {
+                let r = self.alu64(5, 0, 0, a[0], a[1], b);
+                self.escrever_rm64(dec, b, r[0], r[1]);
+            } else if (operacao == 4 || operacao == 5) {
+                let outro = self.reg64_ler(0, b);
+                let produto = outro[0] * a[0];
+                self.reg64_escrever(0, 64, produto % 4294967296,
+                                    idiv(produto, 4294967296));
+                self.reg64_escrever(2, 64, 0, 0);
+            } else if (operacao == 6 || operacao == 7) {
+                let divisor = a[0];
+                if (divisor == 0) {
+                    self.armadilha("divisao por zero 64 | div by zero");
+                    return false;
+                }
+                let dividendo = self.regs64lo[0];
+                self.reg64_escrever(0, b, idiv(dividendo, divisor), 0);
+                self.reg64_escrever(2, b, dividendo % divisor, 0);
+            }
+            return true;
+        }
+        if (op == 248) { self.cf = 0; return true; }
+        if (op == 249) { self.cf = 1; return true; }
+        if (op == 250) { self.intf = 0; return true; }
+        if (op == 251) { self.intf = 1; return true; }
+        if (op == 252) { self.df = 0; return true; }
+        if (op == 253) { self.df = 1; return true; }
+        if (op == 254 || op == 255) {
+            let b = bits;
+            if (op == 254) { b = 8; }
+            let dec = self.decodificar_modrm64(rex);
+            let operacao = dec[0] % 8;
+            let a = self.ler_rm64(dec, b);
+            if (operacao == 0) {
+                let cf_antes = self.cf;
+                let r = self.alu64(0, a[0], a[1], 1, 0, b);
+                self.escrever_rm64(dec, b, r[0], r[1]);
+                self.cf = cf_antes;
+            } else if (operacao == 1) {
+                let cf_antes = self.cf;
+                let r = self.alu64(5, a[0], a[1], 1, 0, b);
+                self.escrever_rm64(dec, b, r[0], r[1]);
+                self.cf = cf_antes;
+            } else if (op == 255 && operacao == 2) {
+                self.empilhar64(self.rip_hi, self.ip);
+                self.ip = a[0];
+                self.rip_hi = a[1];
+            } else if (op == 255 && operacao == 4) {
+                self.ip = a[0];
+                self.rip_hi = a[1];
+            } else if (op == 255 && operacao == 6) {
+                self.empilhar64(a[1], a[0]);
+            } else {
+                self.armadilha("grupo FE/FF 64 invalido | invalid FE/FF");
+                return false;
+            }
+            return true;
+        }
+        if (op == 105 || op == 107) {
+            let dec = self.decodificar_modrm64(rex);
+            let imm = 0;
+            if (op == 105) { imm = self.buscar_dword64(); }
+            else {
+                imm = self.buscar_byte64();
+                if (imm >= 128) { imm = imm + 4294967040; }
+            }
+            let a = self.ler_rm64(dec, bits);
+            let produto = a[0] * imm;
+            self.reg64_escrever(dec[0], bits, produto % 4294967296,
+                                idiv(produto, 4294967296));
+            return true;
+        }
+        self.armadilha("opcode 64 nao suportado: " + hex(op, 2) +
+                       " em RIP " + hex(ip_inicio, 8));
+        return false;
+    }
+
+
     // CPU 32 bits (modo protegido, CS com D=1): subconjunto comum
     // de boot loaders e kernels iniciais.
     method passo32() -> Bool {
@@ -1257,6 +3396,12 @@ component MaquinaX86 {
         }
         let bits = 32;
         if (operando16 == 1) { bits = 16; }
+        if (op >= 216 && op < 224) {
+            let dec_fpu = self.decodificar_modrm32(seg_prefixo);
+            self.fpu_executar(op, dec_fpu[0], dec_fpu[2] % 8,
+                              dec_fpu[1], dec_fpu[2]);
+            return true;
+        }
 
         // ALU 00-3D
         if (op < 64 && op % 8 < 6) {
@@ -1605,10 +3750,16 @@ component MaquinaX86 {
             return true;
         }
         if (op == 204 || op == 205 || op == 206) {
-            if (op == 205) { self.buscar_byte32(); }
-            self.armadilha("int em modo protegido sem IDT do convidado | " +
-                           "protected-mode int without guest IDT");
-            return false;
+            let vetor_int = 3;
+            if (op == 205) { vetor_int = self.buscar_byte32(); }
+            if (op == 206) { vetor_int = 4; }
+            if (!self.entregar_interrupcao(vetor_int)) {
+                self.armadilha("int em modo protegido sem IDT do " +
+                               "convidado | protected-mode int " +
+                               "without guest IDT");
+                return false;
+            }
+            return true;
         }
         if (op == 207) {
             self.ip = self.desempilhar32();
@@ -1795,6 +3946,7 @@ component MaquinaX86 {
                     if (dec[0] == 3) {
                         self.cr3 = band(self.regs32[dec[2]], 4294963200);
                     }
+                    if (dec[0] == 4) { self.cr4 = self.regs32[dec[2]]; }
                 }
                 return true;
             }
@@ -1818,6 +3970,39 @@ component MaquinaX86 {
                 self.por_reg32(0, self.relogio);
                 self.por_reg32(2, 0);
                 return true;
+            }
+            if (op2 == 48) {
+                if (self.regs32[1] == 3221225600) {
+                    self.efer_lo = self.regs32[0];
+                    self.efer_hi = self.regs32[2];
+                }
+                return true;
+            }
+            if (op2 == 50) {
+                if (self.regs32[1] == 3221225600) {
+                    self.por_reg32(0, self.efer_lo);
+                    self.por_reg32(2, self.efer_hi);
+                } else {
+                    self.por_reg32(0, 0);
+                    self.por_reg32(2, 0);
+                }
+                return true;
+            }
+            if (op2 == 40 || op2 == 41 || op2 == 16 || op2 == 17 ||
+                op2 == 87 || op2 == 88 || op2 == 89 || op2 == 92 ||
+                op2 == 94 || op2 == 95 || op2 == 42 || op2 == 44 ||
+                op2 == 45 || op2 == 110 || op2 == 126 || op2 == 239 ||
+                op2 == 111 || op2 == 127) {
+                let dec_sse32 = self.decodificar_modrm32(seg_prefixo);
+                let pre32 = 0;
+                if (operando16 == 1) { pre32 = 102; }
+                if (rep == 1) { pre32 = 243; }
+                if (rep == 2) { pre32 = 242; }
+                if (self.sse_executar(pre32, op2, dec_sse32[0],
+                                      dec_sse32[2] % 8, dec_sse32[1],
+                                      dec_sse32[2])) {
+                    return true;
+                }
             }
             self.armadilha("opcode 0F 32 nao suportado: " + hex(op2, 2) +
                            " em EIP " + hex(ip_inicio, 8));
@@ -1908,6 +4093,7 @@ component MaquinaX86 {
     // ----- CPU: um passo -----
     method passo() -> Bool {
         if (self.estado != "executando") { return false; }
+        if (self.modo_longo == 1) { return self.passo64(); }
         if (self.pm_ativo == 1 && self.seg_d[1] == 1) {
             return self.passo32();
         }
@@ -2838,9 +5024,126 @@ component MaquinaX86 {
                 r[14 + ihl + 3] = soma_icmp % 256;
                 self.rede_rx_quadro = r;
                 self.rede_quadros_rx = self.rede_quadros_rx + 1;
+                return;
             }
+            // DHCP: UDP 68->67 broadcast, servidor no gateway
+            if (q[23] == 17 && q.len() >= 14 + ihl + 8 + 240) {
+                let udp = 14 + ihl;
+                let porta_orig = q[udp] * 256 + q[udp + 1];
+                let porta_dest = q[udp + 2] * 256 + q[udp + 3];
+                let bootp = udp + 8;
+                if (porta_orig == 68 && porta_dest == 67 &&
+                    q[bootp] == 1) {
+                    let tipo_msg = 2;
+                    let oi = bootp + 240;
+                    while (oi + 1 < q.len() && q[oi] != 255) {
+                        if (q[oi] == 53 && oi + 2 < q.len()) {
+                            if (q[oi + 2] == 3) { tipo_msg = 5; }
+                        }
+                        if (q[oi] == 0) { oi = oi + 1; }
+                        else { oi = oi + 2 + q[oi + 1]; }
+                    }
+                    self.rede_responder_dhcp(q, bootp, tipo_msg);
+                    return;
+                }
+            }
+            // quadro para fora: bridge/NAT do hospedeiro encaminha
+            let hex_q = "";
+            let iq = 0;
+            while (iq < q.len()) {
+                hex_q = hex_q + hex(q[iq], 2);
+                iq = iq + 1;
+            }
+            self.rede_saida.push(hex_q);
             return;
         }
+        if (tipo != 2054 && tipo != 2048) {
+            let hex_q2 = "";
+            let iq2 = 0;
+            while (iq2 < q.len()) {
+                hex_q2 = hex_q2 + hex(q[iq2], 2);
+                iq2 = iq2 + 1;
+            }
+            self.rede_saida.push(hex_q2);
+        }
+    }
+    method checksum_ip(dados: List<Decimal>, inicio: Decimal,
+                       fim: Decimal) -> Decimal {
+        let soma = 0;
+        let i = inicio;
+        while (i + 1 < fim) {
+            soma = soma + dados[i] * 256 + dados[i + 1];
+            i = i + 2;
+        }
+        if (i < fim) { soma = soma + dados[i] * 256; }
+        while (soma > 65535) {
+            soma = soma % 65536 + idiv(soma, 65536);
+        }
+        return 65535 - soma;
+    }
+    method rede_responder_dhcp(q: List<Decimal>, bootp: Decimal,
+                               tipo_msg: Decimal) {
+        let gw_mac = [82, 84, 0, 18, 52, 86];
+        let r = [];
+        let i = 0;
+        while (i < 6) { r.push(q[6 + i]); i = i + 1; }
+        i = 0;
+        while (i < 6) { r.push(gw_mac[i]); i = i + 1; }
+        r.push(8); r.push(0);
+        let ip_pos = r.len();
+        // IPv4 20 + UDP 8 + BOOTP 300
+        let total_ip = 20 + 8 + 300;
+        r.push(69); r.push(0);
+        r.push(idiv(total_ip, 256)); r.push(total_ip % 256);
+        r.push(0); r.push(1); r.push(0); r.push(0);
+        r.push(64); r.push(17); r.push(0); r.push(0);
+        r.push(10); r.push(0); r.push(2); r.push(2);
+        r.push(q[26]); r.push(q[27]); r.push(q[28]); r.push(q[29]);
+        if (r[ip_pos + 16] == 0) {
+            r[ip_pos + 16] = 10; r[ip_pos + 17] = 0;
+            r[ip_pos + 18] = 2; r[ip_pos + 19] = 15;
+        }
+        let csum = self.checksum_ip(r, ip_pos, ip_pos + 20);
+        r[ip_pos + 10] = idiv(csum, 256);
+        r[ip_pos + 11] = csum % 256;
+        r.push(0); r.push(67); r.push(0); r.push(68);
+        r.push(1); r.push(52); r.push(0); r.push(0);
+        let bp = r.len();
+        i = 0;
+        while (i < 300) { r.push(0); i = i + 1; }
+        r[bp] = 2;
+        r[bp + 1] = 1;
+        r[bp + 2] = 6;
+        i = 4;
+        while (i < 12) {
+            r[bp + i] = q[bootp + i];
+            i = i + 1;
+        }
+        r[bp + 16] = 10; r[bp + 17] = 0;
+        r[bp + 18] = 2; r[bp + 19] = 15;
+        r[bp + 20] = 10; r[bp + 21] = 0;
+        r[bp + 22] = 2; r[bp + 23] = 2;
+        i = 0;
+        while (i < 6) {
+            r[bp + 28 + i] = q[bootp + 28 + i];
+            i = i + 1;
+        }
+        r[bp + 236] = 99; r[bp + 237] = 130;
+        r[bp + 238] = 83; r[bp + 239] = 99;
+        let opcoes = [53, 1, tipo_msg,
+                      54, 4, 10, 0, 2, 2,
+                      51, 4, 0, 1, 81, 128,
+                      1, 4, 255, 255, 255, 0,
+                      3, 4, 10, 0, 2, 2,
+                      6, 4, 10, 0, 2, 2,
+                      255];
+        i = 0;
+        while (i < opcoes.len()) {
+            r[bp + 240 + i] = opcoes[i];
+            i = i + 1;
+        }
+        self.rede_rx_quadro = r;
+        self.rede_quadros_rx = self.rede_quadros_rx + 1;
     }
     method rede_quadros_texto() -> String {
         return "quadros_tx=" + text(self.rede_quadros_tx) +
@@ -2880,7 +5183,22 @@ component MaquinaX86 {
         }
         if (porta == 196) { return self.video_mb % 256; }
         if (porta == 197) { return self.armazenamento; }
-        if (porta == 198) { return self.rede_rx_quadro.len(); }
+        if (porta == 198 && self.rede_rx_quadro.len() > 0) {
+            return self.rede_rx_quadro.len();
+        }
+        if (porta == 198 && self.rede_rx_quadro.len() == 0 &&
+            self.rede_entrada.len() > 0) {
+            self.rede_rx_quadro = self.rede_entrada[0];
+            let resto_e = [];
+            let ie = 1;
+            while (ie < self.rede_entrada.len()) {
+                resto_e.push(self.rede_entrada[ie]);
+                ie = ie + 1;
+            }
+            self.rede_entrada = resto_e;
+            self.rede_quadros_rx = self.rede_quadros_rx + 1;
+            return self.rede_rx_quadro.len();
+        }
         if (porta == 199) {
             if (self.rede_rx_quadro.len() > 0) {
                 let v = self.rede_rx_quadro[0];
@@ -2893,6 +5211,15 @@ component MaquinaX86 {
                 self.rede_rx_quadro = resto;
                 return v;
             }
+            return 0;
+        }
+        if (porta == 33) { return self.pic_mask_m; }
+        if (porta == 161) { return self.pic_mask_s; }
+        if (porta == 32 || porta == 160) { return 0; }
+        if (porta >= 544 && porta < 560) { return self.sb_ler(porta); }
+        if (porta == 209) { return self.usb_ler_byte(); }
+        if (porta == 208) {
+            if (self.usb_ativo == 1) { return 1; }
             return 0;
         }
         return 0;
@@ -2920,6 +5247,69 @@ component MaquinaX86 {
         if (porta == 198 && valor % 256 == 0) {
             self.rede_tx_quadro = [];
         }
+        // PIC 8259: inicializacao e mascara
+        if (porta == 32 && valor % 256 == 17) { self.apic[251] = 1; }
+        else if (porta == 33 && self.apic[251] == 1) {
+            self.pic_base_m = valor % 256;
+            self.apic[251] = 2;
+        } else if (porta == 33 && self.apic[251] == 2) {
+            self.apic[251] = 3;
+        } else if (porta == 33 && self.apic[251] == 3) {
+            self.apic[251] = 0;
+        } else if (porta == 33) {
+            self.pic_mask_m = valor % 256;
+        }
+        if (porta == 160 && valor % 256 == 17) { self.apic[252] = 1; }
+        else if (porta == 161 && self.apic[252] == 1) {
+            self.pic_base_s = valor % 256;
+            self.apic[252] = 2;
+        } else if (porta == 161 && self.apic[252] == 2) {
+            self.apic[252] = 3;
+        } else if (porta == 161 && self.apic[252] == 3) {
+            self.apic[252] = 0;
+        } else if (porta == 161) {
+            self.pic_mask_s = valor % 256;
+        }
+        // PIT 8254 canal 0: divisor baixo/alto
+        if (porta == 64) {
+            if (self.apic[253] == 0) {
+                self.pit_divisor = valor % 256;
+                self.apic[253] = 1;
+            } else {
+                self.pit_divisor = self.pit_divisor +
+                                   (valor % 256) * 256;
+                if (self.pit_divisor == 0) { self.pit_divisor = 65536; }
+                self.apic[253] = 0;
+                self.pit_conta = 0;
+            }
+        }
+        // DMA 8237 canal 1 (audio): endereco/contagem/pagina
+        if (porta == 2) {
+            if (self.apic[254] == 0) {
+                self.dma_addr = valor % 256;
+                self.apic[254] = 1;
+            } else {
+                self.dma_addr = self.dma_addr + (valor % 256) * 256;
+                self.apic[254] = 0;
+            }
+        }
+        if (porta == 3) {
+            if (self.apic[254] == 0) {
+                self.dma_conta = valor % 256;
+                self.apic[254] = 1;
+            } else {
+                self.dma_conta = self.dma_conta + (valor % 256) * 256;
+                self.apic[254] = 0;
+            }
+        }
+        if (porta == 131) { self.dma_pagina = valor % 256; }
+        if (porta >= 544 && porta < 560) {
+            self.sb_escrever(porta, valor);
+        }
+        if (porta == 208) { self.usb_comando(valor % 256); }
+        if (porta == 96) {
+            // teclado: escrita de comando ignorada, IRQ1 ao teclar
+        }
     }
 
     method porta_saida_entrada(op: Decimal, porta: Decimal) {
@@ -2939,6 +5329,7 @@ component MaquinaX86 {
     method executar(maximo: Decimal) -> Decimal {
         let feitos = 0;
         while (feitos < maximo && self.estado == "executando") {
+            self.dispositivos_tick();
             self.passo();
             feitos = feitos + 1;
         }
@@ -2974,8 +5365,19 @@ component MaquinaX86 {
         self.seg_base = zeros(6);
         self.seg_limite = zeros(6);
         self.seg_d = zeros(6);
-        self.cr0 = 0; self.cr3 = 0;
+        self.cr0 = 0; self.cr3 = 0; self.cr4 = 0;
         self.pm_ativo = 0; self.falhas_pagina = 0;
+        self.modo_longo = 0; self.efer_lo = 0; self.efer_hi = 0;
+        self.rip_hi = 0; self.seg_l = zeros(6);
+        self.regs64lo = zeros(16); self.regs64hi = zeros(16);
+        self.fpu = zeros(8); self.fpu_topo = 0;
+        self.xmm = zeros(256);
+        self.vesa_modo = 0; self.vesa_fb = [];
+        self.irq_fila = []; self.pit_conta = 0;
+        self.audio_pcm = []; self.hd_escritas = [];
+        self.hd_setor_faltando = 0 - 1;
+        self.rede_saida = [];
+        self.efi_ativo = 0; self.efi_texto = "";
         self.video_modo = 3;
         self.rede_tx_quadro = [];
         self.rede_rx_quadro = [];
@@ -2995,6 +5397,46 @@ component MaquinaX86 {
     }
 
     method grafico_texto() -> String {
+        if (self.vesa_modo > 0) {
+            let bytes_pp = idiv(self.vesa_bpp, 8);
+            let total_px = self.vesa_largura * self.vesa_altura;
+            let nao_zero_v = 0;
+            let soma_v = 0;
+            let i_v = 0;
+            while (i_v < total_px) {
+                let px = self.vesa_pixel(i_v % self.vesa_largura,
+                                         idiv(i_v, self.vesa_largura));
+                if (px != 0) { nao_zero_v = nao_zero_v + 1; }
+                soma_v = (soma_v + px % 1000003 *
+                          (i_v % 251 + 1)) % 1000000007;
+                i_v = i_v + 1;
+            }
+            let rle_v = "";
+            let corridas_v = 0;
+            i_v = 0;
+            while (i_v < total_px) {
+                let px = self.vesa_pixel(i_v % self.vesa_largura,
+                                         idiv(i_v, self.vesa_largura));
+                let n_v = 1;
+                while (i_v + n_v < total_px &&
+                       self.vesa_pixel((i_v + n_v) % self.vesa_largura,
+                           idiv(i_v + n_v, self.vesa_largura)) == px) {
+                    n_v = n_v + 1;
+                }
+                if (corridas_v > 0) { rle_v = rle_v + ","; }
+                rle_v = rle_v + text(px) + ":" + text(n_v);
+                corridas_v = corridas_v + 1;
+                i_v = i_v + n_v;
+                if (corridas_v > 20000) { i_v = total_px; }
+            }
+            return "grafico: " + text(self.vesa_largura) + "x" +
+                   text(self.vesa_altura) + " vesa modo=" +
+                   text(self.vesa_modo) + " bpp=" + text(self.vesa_bpp) +
+                   " pixels_nao_zero=" + text(nao_zero_v) +
+                   " checksum=" + text(soma_v) +
+                   " corridas=" + text(corridas_v) + "\n" +
+                   "grafico_rle: " + rle_v;
+        }
         let nao_zero = 0;
         let soma = 0;
         let i = 0;
@@ -3053,7 +5495,40 @@ component MaquinaX86 {
         if (self.estado == "precisa_setor") {
             print("precisa_setor:", self.setor_faltando);
         }
-        if (self.video_modo == 19) {
+        if (self.estado == "precisa_setor_hd") {
+            print("precisa_setor_hd:", self.hd_setor_faltando);
+        }
+        if (self.modo_longo == 1) {
+            print("RAX:", self.reg64_texto(0), "RBX:",
+                  self.reg64_texto(3), "RCX:", self.reg64_texto(1),
+                  "RDX:", self.reg64_texto(2), "RSP:",
+                  self.reg64_texto(4), "RIP:",
+                  hex(self.rip_hi, 8) + hex(self.ip, 8));
+        }
+        if (self.efi_ativo > 0) {
+            print("efi:", self.efi_texto);
+        }
+        let ri = 0;
+        while (ri < self.rede_saida.len()) {
+            print("rede_saida_hex:", self.rede_saida[ri]);
+            ri = ri + 1;
+        }
+        if (self.audio_pcm.len() > 0) {
+            print("audio_pcm_taxa:", self.audio_taxa);
+            let hex_pcm = "";
+            let pi = 0;
+            while (pi < self.audio_pcm.len() && pi < 65536) {
+                hex_pcm = hex_pcm + hex(self.audio_pcm[pi], 2);
+                pi = pi + 1;
+            }
+            print("audio_pcm_hex:", hex_pcm);
+        }
+        let hi2 = 0;
+        while (hi2 < self.hd_escritas.len()) {
+            print("disco_escrita:", self.hd_escritas[hi2]);
+            hi2 = hi2 + 1;
+        }
+        if (self.video_modo == 19 || self.vesa_modo > 0) {
             print(self.grafico_texto());
         }
         if (self.armadilha_msg.len() > 0) {
@@ -3379,7 +5854,7 @@ fn gerar_iso_teste() -> List<Decimal> {
 // Le a ISO como a BIOS: acha El Torito, valida catalogo e devolve
 // [lba_boot, setores_boot, midia] ou [-1, 0, 0] se nao for bootavel.
 fn analisar_iso(iso: List<Decimal>) -> List<Decimal> {
-    let resultado = [0 - 1, 0, 0];
+    let resultado = [0 - 1, 0, 0, 0 - 1, 0, 0];
     let setor = 16;
     let catalogo = 0 - 1;
     while (setor * 2048 + 2048 <= iso.len() && catalogo < 0) {
@@ -3408,12 +5883,33 @@ fn analisar_iso(iso: List<Decimal>) -> List<Decimal> {
         i = i + 1;
     }
     if (soma % 65536 != 0) { return resultado; }
-    let entrada = cat + 32;
-    if (iso[entrada] != 136) { return resultado; }
-    resultado[0] = iso[entrada + 8] + iso[entrada + 9] * 256 +
-                   iso[entrada + 10] * 65536;
-    resultado[1] = iso[entrada + 6] + iso[entrada + 7] * 256;
-    resultado[2] = iso[entrada + 1];
+    // varre entradas: plataforma 0 = BIOS, 239 = EFI
+    let plataforma = iso[cat + 1];
+    let pos = cat + 32;
+    let voltas = 0;
+    while (pos + 32 <= cat + 2048 && voltas < 32) {
+        let tipo_entrada = iso[pos];
+        if (tipo_entrada == 144 || tipo_entrada == 145) {
+            plataforma = iso[pos + 1];
+        } else if (tipo_entrada == 136) {
+            let lba = iso[pos + 8] + iso[pos + 9] * 256 +
+                      iso[pos + 10] * 65536;
+            let setores = iso[pos + 6] + iso[pos + 7] * 256;
+            if (plataforma == 239) {
+                resultado[3] = lba;
+                resultado[4] = setores;
+                resultado[5] = 239;
+            } else if (resultado[0] < 0) {
+                resultado[0] = lba;
+                resultado[1] = setores;
+                resultado[2] = iso[pos + 1];
+            }
+        } else if (tipo_entrada == 0) {
+            pos = cat + 2048;
+        }
+        pos = pos + 32;
+        voltas = voltas + 1;
+    }
     return resultado;
 }
 
@@ -3610,7 +6106,7 @@ fn setor_boot_pm() -> List<Decimal> {
 }
 
 fn analisar_iso_vm(vm: MaquinaX86) -> List<Decimal> {
-    let resultado = [0 - 1, 0, 0];
+    let resultado = [0 - 1, 0, 0, 0 - 1, 0, 0];
     let setor = 16;
     let catalogo = 0 - 1;
     while (setor < 64 && catalogo < 0) {
@@ -3656,14 +6152,377 @@ fn analisar_iso_vm(vm: MaquinaX86) -> List<Decimal> {
         i = i + 1;
     }
     if (soma % 65536 != 0) { return resultado; }
-    if (vm.disco_byte(catalogo, 32) != 136) { return resultado; }
-    resultado[0] = vm.disco_byte(catalogo, 40) +
-                   vm.disco_byte(catalogo, 41) * 256 +
-                   vm.disco_byte(catalogo, 42) * 65536;
-    resultado[1] = vm.disco_byte(catalogo, 38) +
-                   vm.disco_byte(catalogo, 39) * 256;
-    resultado[2] = vm.disco_byte(catalogo, 33);
+    let plataforma_vm = vm.disco_byte(catalogo, 1);
+    let pos_vm = 32;
+    let voltas_vm = 0;
+    while (pos_vm + 32 <= 2048 && voltas_vm < 32) {
+        let tipo_vm = vm.disco_byte(catalogo, pos_vm);
+        if (tipo_vm == 144 || tipo_vm == 145) {
+            plataforma_vm = vm.disco_byte(catalogo, pos_vm + 1);
+        } else if (tipo_vm == 136) {
+            let lba_vm = vm.disco_byte(catalogo, pos_vm + 8) +
+                         vm.disco_byte(catalogo, pos_vm + 9) * 256 +
+                         vm.disco_byte(catalogo, pos_vm + 10) * 65536;
+            let setores_vm = vm.disco_byte(catalogo, pos_vm + 6) +
+                             vm.disco_byte(catalogo, pos_vm + 7) * 256;
+            if (plataforma_vm == 239) {
+                resultado[3] = lba_vm;
+                resultado[4] = setores_vm;
+                resultado[5] = 239;
+            } else if (resultado[0] < 0) {
+                resultado[0] = lba_vm;
+                resultado[1] = setores_vm;
+                resultado[2] = vm.disco_byte(catalogo, pos_vm + 1);
+            }
+        } else if (tipo_vm == 0) {
+            pos_vm = 2048;
+        }
+        pos_vm = pos_vm + 32;
+        voltas_vm = voltas_vm + 1;
+    }
     return resultado;
+}
+
+// ---------- EFI: ESP FAT + BOOTX64.EFI + PE32+ de teste ----------
+// Le byte da ESP (imagem FAT dentro da ISO esparsa); -1 se o
+// setor da ISO ainda nao foi entregue pelo hospedeiro.
+fn esp_byte(vm: MaquinaX86, esp_lba: Decimal,
+            desloc: Decimal) -> Decimal {
+    let setor = esp_lba + idiv(desloc, 2048);
+    if (!vm.setor_presente(setor)) {
+        vm.marcar_precisa_setor(setor);
+        return 0 - 1;
+    }
+    return vm.disco_byte(setor, desloc % 2048);
+}
+fn esp_palavra(vm: MaquinaX86, esp_lba: Decimal,
+               desloc: Decimal) -> Decimal {
+    let a = esp_byte(vm, esp_lba, desloc);
+    let b = esp_byte(vm, esp_lba, desloc + 1);
+    if (a < 0 || b < 0) { return 0 - 1; }
+    return a + b * 256;
+}
+fn esp_dword(vm: MaquinaX86, esp_lba: Decimal,
+             desloc: Decimal) -> Decimal {
+    let a = esp_palavra(vm, esp_lba, desloc);
+    let b = esp_palavra(vm, esp_lba, desloc + 2);
+    if (a < 0 || b < 0) { return 0 - 1; }
+    return a + b * 65536;
+}
+// proximo cluster na FAT (12/16/32 conforme tipo)
+fn fat_proximo(vm: MaquinaX86, esp_lba: Decimal, fat_inicio: Decimal,
+               cluster: Decimal, tipo: Decimal) -> Decimal {
+    if (tipo == 32) {
+        let v = esp_dword(vm, esp_lba, fat_inicio + cluster * 4);
+        if (v < 0) { return 0 - 1; }
+        return v % 268435456;
+    }
+    if (tipo == 16) {
+        return esp_palavra(vm, esp_lba, fat_inicio + cluster * 2);
+    }
+    let pos = fat_inicio + cluster + idiv(cluster, 2);
+    let v = esp_palavra(vm, esp_lba, pos);
+    if (v < 0) { return 0 - 1; }
+    if (cluster % 2 == 0) { return v % 4096; }
+    return idiv(v, 16);
+}
+fn fat_fim(cluster: Decimal, tipo: Decimal) -> Bool {
+    if (tipo == 32) { return cluster >= 268435448; }
+    if (tipo == 16) { return cluster >= 65528; }
+    return cluster >= 4088;
+}
+// le cadeia de clusters inteira; [-2, lba] se falta setor
+fn fat_ler_cadeia(vm: MaquinaX86, esp_lba: Decimal,
+                  fat_inicio: Decimal, dados_inicio: Decimal,
+                  bytes_cluster: Decimal, cluster_inicial: Decimal,
+                  tipo: Decimal, limite: Decimal) -> List<Decimal> {
+    let saida = [1];
+    let cluster = cluster_inicial;
+    let voltas = 0;
+    while (cluster >= 2 && !fat_fim(cluster, tipo) && voltas < 65536) {
+        let base = dados_inicio + (cluster - 2) * bytes_cluster;
+        let i = 0;
+        while (i < bytes_cluster) {
+            let b = esp_byte(vm, esp_lba, base + i);
+            if (b < 0) {
+                let falta = [0 - 2, esp_lba + idiv(base + i, 2048)];
+                return falta;
+            }
+            saida.push(b);
+            i = i + 1;
+            if (limite > 0 && saida.len() - 1 >= limite) {
+                return saida;
+            }
+        }
+        cluster = fat_proximo(vm, esp_lba, fat_inicio, cluster, tipo);
+        if (cluster < 0) {
+            let falta = [0 - 2, vm.setor_faltando_atual()];
+            return falta;
+        }
+        voltas = voltas + 1;
+    }
+    return saida;
+}
+// procura nome 8.3 num diretorio (bytes apos o codigo [1])
+fn fat_procurar(dir_bytes: List<Decimal>, nome: String) -> List<Decimal> {
+    let pos = 1;
+    while (pos + 32 <= dir_bytes.len()) {
+        let primeiro = dir_bytes[pos];
+        if (primeiro == 0) {
+            let nao = [0 - 1, 0, 0];
+            return nao;
+        }
+        if (primeiro != 229 && dir_bytes[pos + 11] != 15) {
+            let igual = 1;
+            let i = 0;
+            while (i < 11) {
+                if (dir_bytes[pos + i] != codigo_ascii(nome.char_at(i))) {
+                    igual = 0;
+                }
+                i = i + 1;
+            }
+            if (igual == 1) {
+                let cluster = dir_bytes[pos + 26] +
+                              dir_bytes[pos + 27] * 256 +
+                              (dir_bytes[pos + 20] +
+                               dir_bytes[pos + 21] * 256) * 65536;
+                let tamanho = dir_bytes[pos + 28] +
+                              dir_bytes[pos + 29] * 256 +
+                              dir_bytes[pos + 30] * 65536 +
+                              dir_bytes[pos + 31] * 16777216;
+                let achou = [1, cluster, tamanho];
+                return achou;
+            }
+        }
+        pos = pos + 32;
+    }
+    let nao = [0 - 1, 0, 0];
+    return nao;
+}
+// extrai \EFI\BOOT\BOOTX64.EFI da ESP; [1, bytes...] ou
+// [-2, lba_faltando] ou [-1]
+fn extrair_bootx64_efi(vm: MaquinaX86,
+                       esp_lba: Decimal) -> List<Decimal> {
+    let bps = esp_palavra(vm, esp_lba, 11);
+    if (bps < 0) {
+        let falta = [0 - 2, vm.setor_faltando_atual()];
+        return falta;
+    }
+    if (bps == 0) { bps = 512; }
+    let spc = esp_byte(vm, esp_lba, 13);
+    let reservados = esp_palavra(vm, esp_lba, 14);
+    let nfats = esp_byte(vm, esp_lba, 16);
+    let root_entries = esp_palavra(vm, esp_lba, 17);
+    let total16 = esp_palavra(vm, esp_lba, 19);
+    let fat16 = esp_palavra(vm, esp_lba, 22);
+    let total32 = esp_dword(vm, esp_lba, 32);
+    let fat32 = esp_dword(vm, esp_lba, 36);
+    let root_cluster = esp_dword(vm, esp_lba, 44);
+    if (spc < 0 || reservados < 0 || nfats < 0) {
+        let falta = [0 - 2, vm.setor_faltando_atual()];
+        return falta;
+    }
+    let fat_tamanho = fat16;
+    if (fat_tamanho == 0) { fat_tamanho = fat32; }
+    let total = total16;
+    if (total == 0) { total = total32; }
+    let root_setores = idiv(root_entries * 32 + bps - 1, bps);
+    let dados_setor = reservados + nfats * fat_tamanho + root_setores;
+    let clusters = idiv(total - dados_setor, spc);
+    let tipo = 12;
+    if (clusters >= 4085) { tipo = 16; }
+    if (clusters >= 65525) { tipo = 32; }
+    let fat_inicio = reservados * bps;
+    let dados_inicio = dados_setor * bps;
+    let bytes_cluster = spc * bps;
+    // diretorio raiz
+    let raiz = [];
+    if (tipo == 32) {
+        raiz = fat_ler_cadeia(vm, esp_lba, fat_inicio, dados_inicio,
+                              bytes_cluster, root_cluster, tipo, 0);
+        if (raiz[0] < 0) { return raiz; }
+    } else {
+        raiz = [1];
+        let inicio_raiz = (reservados + nfats * fat_tamanho) * bps;
+        let i = 0;
+        while (i < root_setores * bps) {
+            let b = esp_byte(vm, esp_lba, inicio_raiz + i);
+            if (b < 0) {
+                let falta = [0 - 2,
+                             esp_lba + idiv(inicio_raiz + i, 2048)];
+                return falta;
+            }
+            raiz.push(b);
+            i = i + 1;
+        }
+    }
+    let efi_dir = fat_procurar(raiz, "EFI        ");
+    if (efi_dir[0] < 0) {
+        let nao = [0 - 1];
+        return nao;
+    }
+    let dir1 = fat_ler_cadeia(vm, esp_lba, fat_inicio, dados_inicio,
+                              bytes_cluster, efi_dir[1], tipo, 0);
+    if (dir1[0] < 0) { return dir1; }
+    let boot_dir = fat_procurar(dir1, "BOOT       ");
+    if (boot_dir[0] < 0) {
+        let nao = [0 - 1];
+        return nao;
+    }
+    let dir2 = fat_ler_cadeia(vm, esp_lba, fat_inicio, dados_inicio,
+                              bytes_cluster, boot_dir[1], tipo, 0);
+    if (dir2[0] < 0) { return dir2; }
+    let arquivo = fat_procurar(dir2, "BOOTX64 EFI");
+    if (arquivo[0] < 0) {
+        let nao = [0 - 1];
+        return nao;
+    }
+    return fat_ler_cadeia(vm, esp_lba, fat_inicio, dados_inicio,
+                          bytes_cluster, arquivo[1], tipo, arquivo[2]);
+}
+// aplicacao EFI PE32+ de teste: imprime via ConOut e retorna
+fn gerar_efi_teste() -> List<Decimal> {
+    let pe = zeros(1024);
+    pe[0] = 77; pe[1] = 90;
+    por32le(pe, 60, 128);
+    pe[128] = 80; pe[129] = 69;
+    por16le(pe, 132, 34404);
+    por16le(pe, 134, 1);
+    por16le(pe, 148, 240);
+    por16le(pe, 150, 34);
+    let opt = 152;
+    por16le(pe, opt, 523);
+    por32le(pe, opt + 16, 4096);
+    por32le(pe, opt + 24, 268435456);
+    por32le(pe, opt + 32, 4096);
+    por32le(pe, opt + 36, 512);
+    por32le(pe, opt + 56, 8192);
+    por32le(pe, opt + 60, 512);
+    por16le(pe, opt + 68, 10);
+    let sec = opt + 240;
+    escrever_texto(pe, sec, ".text");
+    por32le(pe, sec + 8, 512);
+    por32le(pe, sec + 12, 4096);
+    por32le(pe, sec + 16, 512);
+    por32le(pe, sec + 20, 512);
+    // codigo em 512 (RVA 4096)
+    let codigo = [72, 131, 236, 40,
+                  72, 139, 74, 64,
+                  72, 139, 65, 8,
+                  72, 141, 21, 0, 0, 0, 0,
+                  255, 208,
+                  49, 192,
+                  72, 131, 196, 40,
+                  195];
+    let i = 0;
+    while (i < codigo.len()) {
+        pe[512 + i] = codigo[i];
+        i = i + 1;
+    }
+    let msg = 512 + codigo.len();
+    // lea rdx, [rip+disp]: rip apos instrucao = RVA 4096+19
+    por32le(pe, 512 + 15, (4096 + codigo.len()) - (4096 + 19));
+    let texto = "EFI BOOTX64 OK";
+    i = 0;
+    while (i < texto.len()) {
+        pe[msg + i * 2] = codigo_ascii(texto.char_at(i));
+        pe[msg + i * 2 + 1] = 0;
+        i = i + 1;
+    }
+    pe[msg + texto.len() * 2] = 13;
+    pe[msg + texto.len() * 2 + 2] = 10;
+    return pe;
+}
+// ESP FAT12 com \EFI\BOOT\BOOTX64.EFI (imagem de 1,44 MiB)
+fn gerar_esp_efi(pe_bytes: List<Decimal>) -> List<Decimal> {
+    let esp = zeros(2880 * 512);
+    esp[0] = 235; esp[1] = 60; esp[2] = 144;
+    escrever_texto(esp, 3, "GLOFY   ");
+    por16le(esp, 11, 512);
+    esp[13] = 1;
+    por16le(esp, 14, 1);
+    esp[16] = 2;
+    por16le(esp, 17, 224);
+    por16le(esp, 19, 2880);
+    esp[21] = 240;
+    por16le(esp, 22, 9);
+    por16le(esp, 24, 18);
+    por16le(esp, 26, 2);
+    esp[510] = 85; esp[511] = 170;
+    // FATs (setores 1 e 10): clusters 2,3 dir; 4.. arquivo
+    let clusters_arquivo = idiv(pe_bytes.len() + 511, 512);
+    let fat = 0;
+    while (fat < 2) {
+        let base = (1 + fat * 9) * 512;
+        esp[base] = 240; esp[base + 1] = 255; esp[base + 2] = 255;
+        let c = 2;
+        while (c < 4 + clusters_arquivo) {
+            let proximo = c + 1;
+            if (c == 2 || c == 3 || c == 3 + clusters_arquivo) {
+                proximo = 4095;
+            }
+            let pos = base + c + idiv(c, 2);
+            if (c % 2 == 0) {
+                esp[pos] = proximo % 256;
+                esp[pos + 1] = band(esp[pos + 1], 240) +
+                               idiv(proximo, 256);
+            } else {
+                esp[pos] = band(esp[pos], 15) +
+                           (proximo % 16) * 16;
+                esp[pos + 1] = idiv(proximo, 16);
+            }
+            c = c + 1;
+        }
+        fat = fat + 1;
+    }
+    // raiz (setor 19): EFI; cluster2 (setor33): BOOT;
+    // cluster3 (setor34): BOOTX64.EFI; arquivo cluster4 (setor35)
+    escrever_texto(esp, 19 * 512, "EFI        ");
+    esp[19 * 512 + 11] = 16;
+    por16le(esp, 19 * 512 + 26, 2);
+    escrever_texto(esp, 33 * 512, "BOOT       ");
+    esp[33 * 512 + 11] = 16;
+    por16le(esp, 33 * 512 + 26, 3);
+    escrever_texto(esp, 34 * 512, "BOOTX64 EFI");
+    esp[34 * 512 + 11] = 32;
+    por16le(esp, 34 * 512 + 26, 4);
+    por32le(esp, 34 * 512 + 28, pe_bytes.len());
+    let i = 0;
+    while (i < pe_bytes.len()) {
+        esp[35 * 512 + i] = pe_bytes[i];
+        i = i + 1;
+    }
+    return esp;
+}
+// ISO hibrida: boot BIOS (setor 20) + entrada EFI (ESP no LBA 22)
+fn gerar_iso_efi() -> List<Decimal> {
+    let base = gerar_iso_teste();
+    let esp = gerar_esp_efi(gerar_efi_teste());
+    let setores_esp = idiv(esp.len() + 2047, 2048);
+    let iso = zeros((22 + setores_esp) * 2048);
+    let i = 0;
+    while (i < base.len()) {
+        iso[i] = base[i];
+        i = i + 1;
+    }
+    i = 0;
+    while (i < esp.len()) {
+        iso[22 * 2048 + i] = esp[i];
+        i = i + 1;
+    }
+    // catalogo: cabecalho de secao EFI + entrada bootavel
+    let cat = 19 * 2048;
+    let cab = cat + 64;
+    iso[cab] = 145;
+    iso[cab + 1] = 239;
+    por16le(iso, cab + 2, 1);
+    escrever_texto(iso, cab + 4, "GloFy EFI");
+    let entrada = cat + 96;
+    iso[entrada] = 136;
+    iso[entrada + 1] = 0;
+    por16le(iso, entrada + 6, idiv(esp.len(), 512));
+    por32le(iso, entrada + 8, 22);
+    return iso;
 }
 
 fn aplicar_config(vm: MaquinaX86, cabecalho: String) -> Decimal {
@@ -3746,6 +6605,28 @@ main {
                 vm_e.fornecer_setor(number(partes[1]), bytes_s);
                 fornecidos = fornecidos + 1;
             }
+            if (partes.len() >= 3 && partes[0] == "H") {
+                let bytes_h = [];
+                let hex_h = partes[2];
+                let hh = 0;
+                while (hh + 1 < hex_h.len()) {
+                    bytes_h.push(valor_hex(hex_h.char_at(hh)) * 16 +
+                                 valor_hex(hex_h.char_at(hh + 1)));
+                    hh = hh + 2;
+                }
+                vm_e.hd_fornecer_setor(number(partes[1]), bytes_h);
+            }
+            if (partes.len() >= 2 && partes[0] == "R") {
+                let bytes_r = [];
+                let hex_r = partes[1];
+                let hr = 0;
+                while (hr + 1 < hex_r.len()) {
+                    bytes_r.push(valor_hex(hex_r.char_at(hr)) * 16 +
+                                 valor_hex(hex_r.char_at(hr + 1)));
+                    hr = hr + 2;
+                }
+                vm_e.fornecer_quadro_rede(bytes_r);
+            }
             li_e = li_e + 1;
         }
         print("ISO esparsa:", total_e, "bytes | setores fornecidos:",
@@ -3756,7 +6637,8 @@ main {
             print("precisa_setor:", info_e[1]);
             return;
         }
-        if (info_e[0] < 0) {
+        let firmware_e = token_valor(cabecalho_e, "firmware");
+        if (info_e[0] < 0 && info_e[3] < 0) {
             print("estado: recusada");
             print("armadilha: ISO sem boot El Torito valido | ISO has no valid El Torito boot");
             print("--- tela VGA 80x25 ---");
@@ -3766,7 +6648,44 @@ main {
         }
         print("boot El Torito: LBA", info_e[0],
               "| setores de boot:", info_e[1],
-              "| midia:", info_e[2]);
+              "| midia:", info_e[2],
+              "| EFI LBA:", info_e[3]);
+        // firmware=1 forca EFI, 0 forca BIOS, ausente = EFI se houver
+        if (info_e[3] >= 0 && firmware_e != 0) {
+            let extraido = extrair_bootx64_efi(vm_e, info_e[3]);
+            if (extraido[0] == 0 - 2) {
+                print("estado: precisa_setor");
+                print("precisa_setor:", extraido[1]);
+                return;
+            }
+            if (extraido[0] < 0) {
+                print("estado: recusada");
+                print("armadilha: ESP sem EFI/BOOT/BOOTX64.EFI | no BOOTX64.EFI in ESP");
+                print("--- tela VGA 80x25 ---");
+                print("ESP sem BOOTX64.EFI.");
+                print("----------------------");
+                return;
+            }
+            let pe_bytes = [];
+            let pi_e = 1;
+            while (pi_e < extraido.len()) {
+                pe_bytes.push(extraido[pi_e]);
+                pi_e = pi_e + 1;
+            }
+            print("boot EFI: BOOTX64.EFI", pe_bytes.len(), "bytes");
+            if (!vm_e.carregar_efi(pe_bytes)) {
+                vm_e.painel();
+                return;
+            }
+            vm_e.executar(orcamento_e);
+            vm_e.painel();
+            return;
+        }
+        if (info_e[0] < 0) {
+            print("estado: recusada");
+            print("armadilha: ISO so tem boot EFI | ISO only has EFI boot");
+            return;
+        }
         if (!vm_e.setor_presente(info_e[0])) {
             print("estado: precisa_setor");
             print("precisa_setor:", info_e[0]);
@@ -3785,6 +6704,19 @@ main {
         }
         vm_e.executar(orcamento_e);
         vm_e.painel();
+        return;
+    }
+    if (entrada.starts_with("// GLOFYVM-BOOT-EFI")) {
+        let pe_enviado = bytes_de_hex(entrada);
+        let vm_efi = MaquinaX86::instantiate();
+        let orc_efi = aplicar_config(vm_efi, entrada.split("\n")[0]);
+        print("boot EFI direto:", pe_enviado.len(), "bytes");
+        if (!vm_efi.carregar_efi(pe_enviado)) {
+            vm_efi.painel();
+            return;
+        }
+        vm_efi.executar(orc_efi);
+        vm_efi.painel();
         return;
     }
     if (entrada.starts_with("// GLOFYVM-BOOT-ISO")) {
@@ -3860,6 +6792,9 @@ main {
         // Exporta a ISO de teste em hexadecimal (o hospedeiro so
         // converte hex -> bytes; a ISO nasce inteira em GloFy).
         let iso_hex = gerar_iso_teste();
+        if (token_valor(entrada.split("\n")[0], "efi") == 1) {
+            iso_hex = gerar_iso_efi();
+        }
         let linha = "";
         let j = 0;
         while (j < iso_hex.len()) {
@@ -4126,5 +7061,275 @@ main {
             "ISO grande nao completou o boot");
     print("PASS ISO grande esparsa sob demanda (1,2 GiB logicos, 6 setores entregues)");
     print("");
-    print("GloFy VM x86: todas as provas passaram");
+    // 9. Modo longo 64 + paginacao 4 niveis + FPU/SSE + IDT/APIC
+    let vm9 = MaquinaX86::instantiate();
+    vm9.configurar_ram(262144);
+    // GDT em 1000h: nulo, codigo64 (L=1), dados
+    let gdt9 = [0,0,0,0,0,0,0,0,
+                255,255,0,0,0,154,160,0,
+                255,255,0,0,0,146,192,0];
+    i = 0;
+    while (i < gdt9.len()) {
+        vm9.escrever_byte(4096 + i, gdt9[i]);
+        i = i + 1;
+    }
+    // tabelas: PML4 10000h, PDPT 11000h, PD 12000h (paginas 2 MiB)
+    vm9.escrever_dword(65536, 69635);
+    vm9.escrever_dword(69632, 73731);
+    vm9.escrever_dword(73728, 131);
+    vm9.escrever_dword(73728 + 32 * 8, 67108995);
+    vm9.escrever_dword(69632 + 24, 77827);
+    vm9.escrever_dword(77824 + 503 * 8, 4276093059);
+    // IDT em 2000h: vetor 21h (APIC) e 80h (software)
+    let codigo9 = [];
+    let emp = [72,184,136,119,102,85,68,51,34,17,
+               72,137,4,37,0,0,0,4,
+               72,139,12,37,0,0,0,4,
+               72,57,193];
+    i = 0;
+    while (i < emp.len()) { codigo9.push(emp[i]); i = i + 1; }
+    let pos_jne9 = codigo9.len();
+    codigo9.push(117); codigo9.push(0);
+    emp = [217,232, 217,232, 222,193,
+           221,28,37,0,0,1,4,
+           15,40,4,37,0,0,2,4,
+           15,88,192,
+           15,41,4,37,0,0,3,4,
+           205,128,
+           251,
+           72,184,0,0,224,254,0,0,0,0,
+           199,128,128,3,0,0,50,0,0,0,
+           199,128,32,3,0,0,33,0,0,0,
+           199,128,240,0,0,0,255,1,0,0];
+    i = 0;
+    while (i < emp.len()) { codigo9.push(emp[i]); i = i + 1; }
+    let laco9 = codigo9.len();
+    emp = [128,60,37,2,0,4,4,0];
+    i = 0;
+    while (i < emp.len()) { codigo9.push(emp[i]); i = i + 1; }
+    codigo9.push(116);
+    codigo9.push(((laco9 - (codigo9.len() + 1)) % 256 + 256) % 256);
+    emp = [176,76, 230,233, 244];
+    i = 0;
+    while (i < emp.len()) { codigo9.push(emp[i]); i = i + 1; }
+    let falha9 = codigo9.len();
+    codigo9[pos_jne9 + 1] = falha9 - (pos_jne9 + 2);
+    emp = [176,70, 230,233, 244];
+    i = 0;
+    while (i < emp.len()) { codigo9.push(emp[i]); i = i + 1; }
+    let handler80 = codigo9.len();
+    emp = [254,4,37,0,0,4,4, 207];
+    i = 0;
+    while (i < emp.len()) { codigo9.push(emp[i]); i = i + 1; }
+    let handler21 = codigo9.len();
+    emp = [254,4,37,2,0,4,4,
+           80,72,184,0,0,224,254,0,0,0,0,
+           199,128,176,0,0,0,0,0,0,0,
+           88,207];
+    i = 0;
+    while (i < emp.len()) { codigo9.push(emp[i]); i = i + 1; }
+    i = 0;
+    while (i < codigo9.len()) {
+        vm9.escrever_byte(32768 + i, codigo9[i]);
+        i = i + 1;
+    }
+    // gates IDT
+    let gate21 = 8192 + 33 * 16;
+    vm9.escrever_palavra(gate21, 32768 + handler21);
+    vm9.escrever_palavra(gate21 + 2, 8);
+    vm9.escrever_byte(gate21 + 5, 142);
+    let gate80 = 8192 + 128 * 16;
+    vm9.escrever_palavra(gate80, 32768 + handler80);
+    vm9.escrever_palavra(gate80 + 2, 8);
+    vm9.escrever_byte(gate80 + 5, 142);
+    // floats SSE em 4020000h: 1.5, 2.5, 3.0, 4.0
+    vm9.escrever_dword(67239936, 1069547520);
+    vm9.escrever_dword(67239940, 1075838976);
+    vm9.escrever_dword(67239944, 1077936128);
+    vm9.escrever_dword(67239948, 1082130432);
+    vm9.porta_escrever(33, 255);
+    vm9.iniciar_modo_longo(32768, 1048576, 4096, 23, 8192, 4095,
+                           65536);
+    require(vm9.modo_longo_atual() == 1, "modo longo nao ligou");
+    vm9.executar(100000);
+    vm9.painel();
+    require(vm9.estado_atual() == "finalizada",
+            "64 bits nao finalizou: " + vm9.estado_atual() + " " +
+            vm9.armadilha_atual());
+    require(vm9.tela_texto().contains("L"), "codigo 64 nao imprimiu L");
+    require(vm9.ler_dword(67108864) == 1432778632,
+            "RAM alta 64 bits errada");
+    require(vm9.ler_dword(67108868) == 287454020,
+            "parte alta 64 bits errada");
+    require(vm9.float64_de_mem(67174400) == 2,
+            "FPU 1+1 nao deu 2");
+    require(vm9.xmm_ler_float(0, 0) == 3, "SSE 1.5+1.5 nao deu 3");
+    require(vm9.xmm_ler_float(0, 3) == 8, "SSE 4+4 nao deu 8");
+    require(vm9.ler_byte(67371008) == 1, "int 80h nao entregou");
+    require(vm9.ler_byte(67371010) >= 1, "timer APIC nao entregou");
+    require(vm9.interrupcoes_hw_total() >= 2, "IDT nao contou");
+    print("PASS modo longo 64 bits + paginacao 4 niveis + FPU + SSE + IDT/APIC");
+    print("");
+
+    // 10. VESA VBE + SoundBlaster PCM + USB + HD persistente
+    let vm10 = MaquinaX86::instantiate();
+    vm10.configurar_ram(262144);
+    vm10.por_reg16(0, 20224);
+    vm10.por_reg16(7, 2048);
+    vm10.bios(16);
+    require(vm10.reg16(0) == 79, "VESA 4F00 recusado");
+    require(vm10.ler_byte(2048) == 86, "assinatura VESA errada");
+    vm10.por_reg16(0, 20225);
+    vm10.por_reg16(1, 280);
+    vm10.por_reg16(7, 2304);
+    vm10.bios(16);
+    require(vm10.ler_palavra(2304 + 18) == 640, "VESA largura errada");
+    require(vm10.ler_palavra(2304 + 20) == 480, "VESA altura errada");
+    require(vm10.ler_dword(2304 + 40) == 3758096384,
+            "VESA LFB errado");
+    vm10.por_reg16(0, 20226);
+    vm10.por_reg16(3, 280 + 16384);
+    vm10.bios(16);
+    require(vm10.reg16(0) == 79, "VESA 4F02 recusado");
+    vm10.escrever_dword(3758096384, 16711680);
+    vm10.escrever_dword(3758096384 + 4, 65280);
+    require(vm10.vesa_pixel(0, 0) == 16711680, "pixel VESA errado");
+    require(vm10.vesa_pixel(1, 0) == 65280, "pixel VESA 2 errado");
+    // PCM: amostras em 8000h, DMA canal 1, DSP reproduz
+    i = 0;
+    while (i < 256) {
+        vm10.escrever_byte(32768 + i, 128 + (i % 64));
+        i = i + 1;
+    }
+    vm10.porta_escrever(2, 0);
+    vm10.porta_escrever(2, 128);
+    vm10.porta_escrever(3, 255);
+    vm10.porta_escrever(3, 0);
+    vm10.porta_escrever(131, 0);
+    vm10.porta_escrever(556, 65);
+    vm10.porta_escrever(556, 86);
+    vm10.porta_escrever(556, 68);
+    vm10.porta_escrever(556, 209);
+    vm10.porta_escrever(556, 196);
+    require(vm10.audio_pcm_total() == 256, "PCM nao copiou 256 amostras");
+    // USB: enumera descritores e le setor bulk
+    vm10.configurar_usb(1, 1);
+    vm10.porta_escrever(208, 1);
+    require(vm10.porta_ler(209) == 18, "descritor USB errado");
+    require(vm10.porta_ler(209) == 1, "tipo descritor USB errado");
+    // HD persistente: escreve setor 7 via int13h AH=43h DL=80h
+    i = 0;
+    while (i < 512) {
+        vm10.escrever_byte(36864 + i, 65 + i % 26);
+        i = i + 1;
+    }
+    vm10.escrever_palavra(4096, 16);
+    vm10.escrever_palavra(4098, 1);
+    vm10.escrever_palavra(4100, 36864);
+    vm10.escrever_palavra(4102, 0);
+    vm10.escrever_dword(4104, 7);
+    vm10.por_reg16(6, 4096);
+    vm10.por_reg8(4, 67);
+    vm10.por_reg8(2, 128);
+    vm10.bios(19);
+    require(vm10.hd_escritas_total() == 1, "HD nao gravou escrita");
+    require(vm10.hd_setor_presente(7), "setor HD nao presente");
+    let vm10b = MaquinaX86::instantiate();
+    let setor_hd = [];
+    i = 0;
+    while (i < 512) {
+        setor_hd.push(65 + i % 26);
+        i = i + 1;
+    }
+    vm10b.hd_fornecer_setor(7, setor_hd);
+    vm10b.escrever_palavra(4096, 16);
+    vm10b.escrever_palavra(4098, 1);
+    vm10b.escrever_palavra(4100, 36864);
+    vm10b.escrever_palavra(4102, 0);
+    vm10b.escrever_dword(4104, 7);
+    vm10b.por_reg16(6, 4096);
+    vm10b.por_reg8(4, 66);
+    vm10b.por_reg8(2, 128);
+    vm10b.bios(19);
+    require(vm10b.ler_byte(36864) == 65, "HD persistente nao releu");
+    require(vm10b.ler_byte(36864 + 511) == 65 + 511 % 26,
+            "HD persistente truncou");
+    print("PASS VESA VBE 640x480x32 LFB + SoundBlaster PCM + USB enumeracao + HD persistente");
+    print("");
+
+    // 11. DHCP no gateway + quadro externo p/ bridge/NAT
+    let vm11 = MaquinaX86::instantiate();
+    vm11.configurar_rede(1, 1);
+    let dhcp = [255,255,255,255,255,255, 2,0,0,0,0,1, 8,0,
+                69,0,1,44,0,1,0,0,64,17,0,0,
+                0,0,0,0, 255,255,255,255,
+                0,68,0,67,1,16,0,0];
+    i = 0;
+    while (i < 240) { dhcp.push(0); i = i + 1; }
+    dhcp[42] = 1;
+    dhcp[42 + 236] = 99; dhcp[42 + 237] = 130;
+    dhcp[42 + 238] = 83; dhcp[42 + 239] = 99;
+    dhcp.push(53); dhcp.push(1); dhcp.push(1); dhcp.push(255);
+    i = 0;
+    while (i < dhcp.len()) {
+        vm11.porta_escrever(199, dhcp[i]);
+        i = i + 1;
+    }
+    vm11.porta_escrever(198, 1);
+    let resp_dhcp = [];
+    while (vm11.porta_ler(198) > 0) {
+        resp_dhcp.push(vm11.porta_ler(199));
+    }
+    require(resp_dhcp.len() >= 300, "DHCP sem resposta");
+    require(resp_dhcp[42 + 16] == 10 && resp_dhcp[42 + 19] == 15,
+            "DHCP nao ofereceu 10.0.2.15");
+    // UDP externo 10.0.2.15 -> 1.1.1.1:53 sai p/ bridge/NAT
+    let udp_ext = [82,84,0,18,52,86, 2,0,0,0,0,1, 8,0,
+                   69,0,0,33,0,2,0,0,64,17,0,0,
+                   10,0,2,15, 1,1,1,1,
+                   48,57,0,53,0,13,0,0,
+                   71,108,111,70,121];
+    i = 0;
+    while (i < udp_ext.len()) {
+        vm11.porta_escrever(199, udp_ext[i]);
+        i = i + 1;
+    }
+    vm11.porta_escrever(198, 1);
+    require(vm11.rede_saida_total() == 1,
+            "quadro externo nao saiu p/ bridge");
+    vm11.fornecer_quadro_rede(udp_ext);
+    require(vm11.porta_ler(198) == udp_ext.len(),
+            "quadro de entrada da bridge nao chegou");
+    print("PASS DHCP gateway + quadro externo bridge/NAT + entrada");
+    print("");
+
+    // 12. EFI: ISO hibrida, ESP FAT, BOOTX64.EFI PE32+ executa
+    let iso_efi = gerar_iso_efi();
+    let info_efi = analisar_iso(iso_efi);
+    require(info_efi[3] == 22, "entrada EFI do catalogo nao achada");
+    let vm12 = MaquinaX86::instantiate();
+    vm12.configurar_ram(262144);
+    vm12.anexar_disco(iso_efi, 2048);
+    let extraido12 = extrair_bootx64_efi(vm12, info_efi[3]);
+    require(extraido12[0] == 1, "BOOTX64.EFI nao extraido da ESP");
+    let pe12 = [];
+    i = 1;
+    while (i < extraido12.len()) {
+        pe12.push(extraido12[i]);
+        i = i + 1;
+    }
+    require(pe12.len() == 1024, "tamanho do BOOTX64.EFI errado");
+    require(vm12.carregar_efi(pe12), "firmware EFI recusou o PE");
+    vm12.executar(100000);
+    vm12.painel();
+    require(vm12.estado_atual() == "finalizada",
+            "EFI nao finalizou: " + vm12.estado_atual() + " " +
+            vm12.armadilha_atual());
+    require(vm12.efi_texto_atual().contains("EFI BOOTX64 OK"),
+            "ConOut EFI nao imprimiu");
+    require(vm12.tela_texto().contains("EFI BOOTX64 OK"),
+            "tela EFI nao mostrou");
+    print("PASS EFI El Torito + ESP FAT + BOOTX64.EFI PE32+ ConOut");
+    print("");
+    print("GloFy VM x86: todas as provas passaram (14 PASS)");
 }

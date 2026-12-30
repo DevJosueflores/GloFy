@@ -160,7 +160,7 @@ Não há caminho do convidado para o hospedeiro.
 ./glofy-x86
 ```
 
-Provas (2026-12-30, simulador e binário nativo, 10 PASS): ISO9660/El Torito gerada e validada
+Provas iniciais (2026-12-30, simulador e binário nativo): ISO9660/El Torito gerada e validada
 em GloFy (45.056 bytes, boot LBA 20); boot ISO completo — setor
 de boot imprime via BIOS, lê o segundo estágio via `int 13h
 AH=42h`, escreve direto na VGA, lê a tecla `G`, `BOOT ISO OK`;
@@ -185,15 +185,36 @@ setores que o convidado pede (estado `precisa_setor`, entrega e
 roda de novo, determinístico). Prova externa: ISO lógica de
 1,14 GiB bootou entregando 17 setores, em ~1,1 s.
 
-Limites honestos da camada x86: subconjunto 32 bits comum de
-boot loaders e kernels iniciais (sem modo longo 64 bits, sem
-FPU/SSE, sem interrupções de hardware/APIC, sem EFI), vídeo
-texto + modo 13h (sem VESA), rede do convidado termina no
-gateway virtual (sem bridge de pacotes para a internet ainda),
-sem hipervisor de hardware. ISO de terceiros só boota se o boot
-loader/kernel inicial dela usar este subconjunto — ainda não é
-"qualquer ISO" de sistema completo; é o degrau que faltava
-para kernels que entram em modo protegido com paginação.
+Avanço 2026-12-30 (segunda parte, bateria **14 PASS** no
+simulador e no binário nativo): **modo longo 64 bits** (REX,
+registradores RAX..R15, ModRM/SIB 64, RIP-relativo, paginação
+de 4 níveis com páginas de 2 MiB), **FPU x87 e SSE**
+(subconjuntos), **IDT + PIC/PIT + LAPIC** (timer com entrega
+de interrupção e EOI), **VESA VBE** (`4F00h/4F01h/4F02h`,
+640x480x32 com framebuffer linear em `E0000000h`, canvas
+genérico na interface), **firmware EFI** (catálogo El Torito
+com entrada EFI, ESP FAT12/16/32, extração de
+`\EFI\BOOT\BOOTX64.EFI`, carregador PE32+, System Table com
+ConOut/BootServices; ISO híbrida de teste
+`guests/glofy-efi-teste.iso` boota pela interface imprimindo
+`EFI BOOTX64 OK` com 16 setores entregues), **DHCP** no
+gateway (oferece `10.0.2.15`), **NAT user-mode real** no
+servidor da interface (UDP/TCP/ICMP por sockets reais,
+checksums corretos; bridge/Wi-Fi usam a mesma saída, sem
+bridge L2 crua/TAP), **disco persistente** esparso de 1 GiB
+(setores sob demanda, escrita sobrevive entre execuções),
+**áudio PCM SoundBlaster** (DMA, WAV tocável na interface) e
+**USB virtual** enumerável (descritores + bulk do HD).
+
+Limites honestos da camada x86: subconjuntos de CPU/FPU/SSE
+(sem AVX), EFI Boot Services parcial (sem protocolos de
+disco/rede/gráficos GOP completos), VESA sem aceleração 3D,
+USB é dispositivo virtual (sem passthrough do hospedeiro),
+áudio é SoundBlaster PCM (sem codec HD Audio completo),
+disco persistente é loja de setores (sem controlador
+NVMe/SATA completo), sem hipervisor de hardware. ISO de
+terceiros só boota se usar estes subconjuntos — Windows/Linux
+completos ainda não rodam; ainda não é "qualquer ISO".
 Emulação em software, contida e isolada.
 
 ## Placas e conectores (Configurações)

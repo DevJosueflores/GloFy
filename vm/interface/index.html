@@ -61,6 +61,20 @@
   }
   .maquina .nome { font-weight: 700; font-size: 14px; }
   .maquina .desc { font-size: 12px; color: #8b93ad; margin-top: 2px; }
+  .iso-card {
+    background: linear-gradient(160deg, rgba(59,47,240,.22), rgba(106,61,240,.08));
+    border: 1px solid #6a3df0; border-radius: 14px; padding: 14px;
+    display: flex; flex-direction: column; gap: 9px;
+  }
+  .iso-card h3 { font-size: 14px; font-weight: 800; }
+  .iso-card p { font-size: 12px; color: #9aa3c0; line-height: 1.55; }
+  .iso-card button.acao { justify-content: center; width: 100%; padding: 12px; font-size: 14px; }
+  .iso-nome { font-family: Consolas, monospace; font-size: 11.5px; color: #ffd76a; word-break: break-all; min-height: 14px; }
+  .iso-card label { font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: #8b93ad; font-weight: 700; }
+  .iso-card input[type=text], .iso-card select {
+    width: 100%; padding: 10px; border-radius: 9px; font: inherit; font-size: 13px;
+    background: #0d0f16; color: #e8eaf2; border: 1px solid #3a3f58;
+  }
   .ponto { width: 9px; height: 9px; border-radius: 50%; background: #3a3f58; flex: none; margin-left: auto; }
   .ponto.ligada { background: #ffd76a; box-shadow: 0 0 8px #ffd76a; }
   .ponto.finalizada { background: #b79bff; box-shadow: 0 0 8px #6a3df0; }
@@ -136,6 +150,44 @@
     background: #10121c; border-top: 1px solid #262a3e;
   }
   footer b { color: #e8eaf2; font-family: Consolas, monospace; }
+
+  /* configuracoes (placas e conectores) */
+  .modal-fundo { position: fixed; inset: 0; background: rgba(3,4,10,.72);
+    display: none; align-items: center; justify-content: center; z-index: 50; }
+  .modal-fundo.aberto { display: flex; }
+  .modal { width: min(880px, 96vw); height: min(640px, 94vh); background: #12141f;
+    border: 1px solid #3a3f58; border-radius: 16px; display: flex; flex-direction: column;
+    box-shadow: 0 30px 80px rgba(0,0,0,.6); overflow: hidden; }
+  .modal header { height: 54px; }
+  .modal-corpo { flex: 1; display: flex; min-height: 0; }
+  .abas { width: 196px; flex: none; background: #0d0f16; border-right: 1px solid #262a3e;
+    padding: 12px 8px; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; }
+  .aba { text-align: left; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer;
+    color: #c9cede; background: transparent; border: 1px solid transparent;
+    border-radius: 9px; padding: 10px 12px; }
+  .aba:hover { background: #171a28; }
+  .aba.ativa { background: linear-gradient(135deg, rgba(59,47,240,.35), rgba(106,61,240,.18));
+    border-color: #6a3df0; color: #fff; }
+  .painel-cfg { flex: 1; padding: 20px 22px; overflow-y: auto; }
+  .painel-cfg h3 { font-size: 16px; margin-bottom: 6px; }
+  .painel-cfg p.desc { font-size: 12.5px; color: #8b93ad; line-height: 1.55; margin-bottom: 16px; }
+  .campo { margin-bottom: 14px; }
+  .campo label { display: block; font-size: 11px; letter-spacing: 1px; text-transform: uppercase;
+    color: #8b93ad; font-weight: 700; margin-bottom: 6px; }
+  .campo select, .campo input[type=text], .campo input[type=number] { width: 100%; padding: 10px;
+    border-radius: 9px; font: inherit; font-size: 13.5px; background: #0d0f16;
+    color: #e8eaf2; border: 1px solid #3a3f58; }
+  .campo input[type=range] { width: 100%; accent-color: #6a3df0; }
+  .check { display: flex; align-items: center; gap: 10px; font-size: 13.5px; padding: 7px 0; cursor: pointer; }
+  .check input { width: 17px; height: 17px; accent-color: #6a3df0; }
+  .resultado { font-family: Consolas, monospace; font-size: 12px; line-height: 1.65;
+    color: #9fe8b4; background: #0a1410; border: 1px solid #1f3a2a; border-radius: 10px;
+    padding: 11px 13px; margin-top: 12px; white-space: pre-wrap; word-break: break-word; display: none; }
+  .resultado.erro { color: #ffb4a2; background: #180f0c; border-color: #4a2a1f; }
+  .modal-rodape { flex: none; display: flex; gap: 10px; justify-content: flex-end;
+    padding: 14px 18px; border-top: 1px solid #262a3e; background: #10121c; }
+  .resumo-dispositivos { font-size: 12px; color: #9aa3c0; line-height: 1.65; }
+  .resumo-dispositivos b { color: #ffd76a; }
 </style>
 </head>
 <body>
@@ -145,12 +197,52 @@
     <h1>GloFy <span>VM</span></h1>
     <div class="sub">Máquina virtual escrita somente na linguagem GloFy</div>
   </div>
-  <div class="badge">CPU virtual · RAM · Disco · Snapshot</div>
+  <div class="badge">Rede · Áudio · USB · Vídeo · Disco · Snapshot</div>
 </header>
 
 <main>
   <aside class="lista">
-    <h2>Máquinas virtuais</h2>
+    <div class="iso-card">
+      <h3>Criar máquina · montar computador</h3>
+      <p>Monte do seu jeito, isolado dentro da GloFy VM: nome, RAM
+         (em GB) e disco/ISO de até 8 GiB. Nada explode para fora:
+         a RAM montada é esparsa (só as páginas tocadas existem) e
+         a ISO grande só entrega os setores que o convidado pede.
+         Boot em modo real e protegido 32 bits com paginação,
+         vídeo texto e gráfico (320x200 até VESA), rede com NAT
+         real do hospedeiro, HD persistente e áudio PCM — leve,
+         sem pesar a máquina de fora.</p>
+      <label for="maq-nome">Nome da máquina</label>
+      <input type="text" id="maq-nome" value="MeuComputador" maxlength="40">
+      <label for="maq-tipo">Tipo</label>
+      <select id="maq-tipo">
+        <option value="iso">Computador x86 · boot por ISO</option>
+        <option value="apk" disabled>Emulador de jogos / APK Android — futuro, isolado e leve</option>
+      </select>
+      <label for="maq-ram">RAM do convidado</label>
+      <select id="maq-ram">
+        <option value="1">1 GB</option>
+        <option value="2">2 GB</option>
+        <option value="4">4 GB</option>
+        <option value="8">8 GB</option>
+        <option value="16" selected>16 GB</option>
+        <option value="32">32 GB</option>
+        <option value="64">64 GB</option>
+      </select>
+      <label for="maq-disco">Disco / ISO</label>
+      <select id="maq-disco">
+        <option value="teste">ISO de teste da GloFy</option>
+        <option value="arquivo">Escolher ISO do meu computador…</option>
+      </select>
+      <button class="acao primaria" id="btn-iso">Criar máquina e ligar</button>
+      <input type="file" id="arquivo-iso" accept=".iso,.img" hidden>
+      <div class="iso-nome" id="iso-nome"></div>
+      <button class="acao ouro" id="btn-config" style="white-space:normal;line-height:1.35">Configurações · placas e conectores</button>
+      <div class="resumo-dispositivos" id="resumo-dispositivos"></div>
+      <p>Próximo degrau: emulador de jogos/APK Android na mesma
+         caixa isolada e leve.</p>
+    </div>
+    <h2 style="margin-top:14px">Máquinas virtuais</h2>
     <div id="lista" style="display:flex;flex-direction:column;gap:8px"></div>
   </aside>
 
@@ -174,6 +266,8 @@
         <span id="monitor-rotulo" style="margin-left:8px">Tela da máquina — GloFyBox-1</span>
       </div>
       <div class="tela desligada" id="tela">Máquina desligada. Aperte Ligar.</div>
+      <canvas id="tela-grafica" width="320" height="200"
+        style="display:none;width:100%;max-height:100%;object-fit:contain;image-rendering:pixelated;background:#000;border-radius:10px"></canvas>
     </div>
   </section>
 
@@ -200,6 +294,12 @@
     </div>
 
     <div class="cartao">
+      <h3>Placas e conectores</h3>
+      <div class="resumo-dispositivos" id="dispositivos-info">—</div>
+      <button class="acao ouro" id="btn-audio-pcm" style="display:none;margin-top:10px;width:100%;justify-content:center">Ouvir áudio do convidado</button>
+    </div>
+
+    <div class="cartao">
       <h3>Snapshot</h3>
       <div class="snap-info" id="snap-info">Nenhum snapshot. Ligue a máquina e aperte <b>Snapshot</b> para guardar CPU, RAM, disco e tela no ponto exato.</div>
     </div>
@@ -217,6 +317,25 @@
   <span>VM em GloFy · binário nativo · sem hipervisor de hardware ainda</span>
 </footer>
 
+
+<div class="modal-fundo" id="modal-config">
+  <div class="modal">
+    <header>
+      <div class="logo">G</div>
+      <div><h1 style="font-size:17px">Configurações da máquina</h1>
+      <div class="sub">Placas e conectores — tudo isolado dentro da GloFy VM</div></div>
+      <button class="acao" id="cfg-fechar-x" style="margin-left:auto">Fechar</button>
+    </header>
+    <div class="modal-corpo">
+      <nav class="abas" id="abas"></nav>
+      <div class="painel-cfg" id="painel-cfg"></div>
+    </div>
+    <div class="modal-rodape">
+      <button class="acao" id="cfg-cancelar">Cancelar</button>
+      <button class="acao primaria" id="cfg-salvar">Salvar configurações</button>
+    </div>
+  </div>
+</div>
 <script>
 const ICONES = {
   ligar: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>Ligar',
@@ -238,7 +357,7 @@ $("btn-restaurar").innerHTML = ICONES.restaurar;
 $("btn-reiniciar").innerHTML = ICONES.reiniciar;
 $("btn-desligar").innerHTML = ICONES.desligar;
 $("regs").innerHTML = Array.from({length: 8}, (_, i) =>
-  `<div class="reg"><div class="rotulo">R${i}</div><div class="valor" id="reg-${i}">0</div></div>`).join("");
+  `<div class="reg"><div class="rotulo" id="rotulo-${i}">R${i}</div><div class="valor" id="reg-${i}">0</div></div>`).join("");
 
 async function api(acao, maquina = atual) {
   const r = await fetch("/api/acao", {
@@ -262,6 +381,7 @@ function iniciarTimer() {
 }
 
 function mostrar(e) {
+  const cg = $("tela-grafica"); if (cg) cg.style.display = "none";
   if (!e || e.erro) return;
   estadoAtual = e;
   const m = e.maquina;
@@ -285,7 +405,10 @@ function mostrar(e) {
     }
     tela.scrollTop = tela.scrollHeight;
   }
-  (e.registradores || []).forEach((v, i) => $("reg-" + i).textContent = v);
+  (e.registradores || []).forEach((v, i) => {
+    $("rotulo-" + i).textContent = "R" + i;
+    $("reg-" + i).textContent = v;
+  });
   $("pc").textContent = e.pc ?? 0;
   $("sp").textContent = e.sp ?? 256;
   $("flags").textContent = (e.flag_z ?? 0) + " / " + (e.flag_n ?? 0);
@@ -335,6 +458,503 @@ $("btn-restaurar").onclick = () => agir("restaurar");
 $("btn-pausar").onclick = () =>
   agir(estadoAtual && estadoAtual.estado === "pausada" ? "retomar" : "pausar");
 
+const PALETA_VGA = (() => {
+  const base = [[0,0,0],[0,0,170],[0,170,0],[0,170,170],[170,0,0],
+    [170,0,170],[170,85,0],[170,170,170],[85,85,85],[85,85,255],
+    [85,255,85],[85,255,255],[255,85,85],[255,85,255],[255,255,85],
+    [255,255,255]];
+  const pal = [];
+  for (let i = 0; i < 256; i++) {
+    if (i < 16) pal.push(base[i]);
+    else if (i < 232) {
+      const n = i - 16, r = Math.floor(n / 36), g = Math.floor(n / 6) % 6, b = n % 6;
+      pal.push([r * 51, g * 51, b * 51]);
+    } else { const v = 8 + (i - 232) * 10; pal.push([v, v, v]); }
+  }
+  return pal;
+})();
+function desenharGrafico(e) {
+  const canvas = $("tela-grafica");
+  const larg = e.grafico_largura || 320, alt = e.grafico_altura || 200;
+  if (!e.grafico_rle || larg < 1 || alt < 1 || larg > 4096 || alt > 4096
+      || larg * alt > 16777216) { canvas.style.display = "none"; return; }
+  canvas.width = larg; canvas.height = alt;
+  const ctx = canvas.getContext("2d");
+  const img = ctx.createImageData(larg, alt);
+  let pos = 0;
+  for (const corrida of e.grafico_rle.split(",")) {
+    const partes = corrida.split(":");
+    if (partes.length !== 2) continue;
+    // v pode ser índice de paleta (modo13h), cor 24-bit decimal
+    // ou hexadecimal 0xRRGGBB (VESA)
+    const v = /^0x/i.test(partes[0]) || /[a-f]/i.test(partes[0])
+      ? parseInt(partes[0], 16) : parseInt(partes[0], 10);
+    const n = parseInt(partes[1], 10);
+    if (isNaN(v) || isNaN(n)) continue;
+    const cor = v > 255
+      ? [(v >> 16) & 255, (v >> 8) & 255, v & 255]
+      : PALETA_VGA[v % 256];
+    for (let k = 0; k < n && pos < larg * alt; k++, pos++) {
+      img.data[pos * 4] = cor[0];
+      img.data[pos * 4 + 1] = cor[1];
+      img.data[pos * 4 + 2] = cor[2];
+      img.data[pos * 4 + 3] = 255;
+    }
+    if (pos >= larg * alt) break;
+  }
+  ctx.putImageData(img, 0, 0);
+  canvas.style.display = "block";
+}
+
+let audioPcmAtual = null;
+function escaparHtml(texto) {
+  return String(texto).replace(/[&<>"']/g, c =>
+    ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+}
+function mostrarIso(e) {
+  pararTimer();
+  document.querySelectorAll(".maquina").forEach(el => el.classList.remove("ativa"));
+  $("titulo-nome").textContent = e.maquina_nome || "GloFyBox-ISO";
+  $("monitor-rotulo").textContent = (e.grafico_rle
+    ? "Tela gráfica " + (e.grafico_largura || 320) + "x" + (e.grafico_altura || 200)
+      + (e.grafico_modo ? " " + e.grafico_modo : "") + " — "
+    : "Tela VGA 80x25 — ") + (e.nome_iso || "ISO");
+  const rotulo = {finalizada: "boot concluído", armadilha: "parou numa trap",
+                  recusada: "ISO recusada"}[e.estado] || e.estado || "erro";
+  $("titulo-estado").innerHTML = "ISO <b>" + (e.nome_iso || "") + "</b> · " + rotulo;
+  const tela = $("tela");
+  tela.className = "tela";
+  tela.textContent = e.erro ? ("Erro: " + e.erro)
+    : (e.tela || "") + (e.armadilha ? "\n\n[trap] " + e.armadilha : "");
+  desenharGrafico(e);
+  if (e.registradores_64 && e.registradores_64.length) {
+    const nomes64 = ["RAX", "RBX", "RCX", "RDX", "RSP", "RIP", "CR0", "Modo"];
+    const valores64 = e.registradores_64.concat([
+      (e.registradores_pm || [])[6] || "—", "64-bit"]);
+    nomes64.forEach((n, i) => {
+      $("rotulo-" + i).textContent = n;
+      const el = $("reg-" + i);
+      el.textContent = valores64[i] || "0";
+      el.style.fontSize = String(el.textContent).length > 8 ? "10.5px" : "16px";
+    });
+  } else {
+    const nomes = ["AX", "BX", "CX", "DX", "SP", "BP", "SI", "DI"];
+    nomes.forEach((n, i) => {
+      $("rotulo-" + i).textContent = n;
+      const el = $("reg-" + i);
+      el.textContent = (e.registradores_x86 || [])[i] || "0000";
+      el.style.fontSize = "16px";
+    });
+  }
+  $("pc").textContent = e.segmentos ? e.segmentos[0] : "—";
+  $("sp").textContent = (e.registradores_x86 || [])[4] || "—";
+  $("flags").textContent = e.modo_protegido ? "PM32+paginação" : "x86 real";
+  $("ciclos").textContent = e.instrucoes ?? 0;
+  $("instrucoes").textContent = e.lba_boot !== undefined
+    ? "El Torito LBA " + e.lba_boot : "—";
+  $("ram").textContent = (e.ram_gb ?? 16) + " GB montados · " + (e.paginas ?? 0) + " páginas usadas no boot";
+  $("ram-barra").style.width = Math.max(2, (e.paginas ?? 0) / (e.ram_paginas ?? 256) * 100) + "%";
+  $("disco").textContent = e.bytes_iso
+    ? (e.bytes_iso >= 1073741824
+        ? (e.bytes_iso / 1073741824).toFixed(2).replace(".", ",") + " GiB de ISO"
+        : (e.bytes_iso / 1048576).toFixed(2).replace(".", ",") + " MB de ISO")
+      + (e.setores_fornecidos ? " · " + e.setores_fornecidos + " setores entregues" : "")
+    : "ISO";
+  $("disco-barra").style.width = "40%";
+  let infoDisp = resumoDispositivos();
+  if (e.dispositivos) infoDisp += "<br><b>Na camada x86:</b> " + escaparHtml(e.dispositivos);
+  if (e.efi) infoDisp += "<br><b>EFI:</b> " + escaparHtml(e.efi);
+  if (e.rede_quadros_externos !== undefined)
+    infoDisp += "<br><b>Rede NAT user-mode:</b> " + e.rede_quadros_externos
+      + " quadros externos · " + (e.rede_respostas ?? 0) + " respostas"
+      + " (UDP " + (e.rede_udp ?? 0) + " · TCP " + (e.rede_tcp ?? 0)
+      + " · ICMP " + (e.rede_icmp ?? 0) + " · ARP " + (e.rede_arp ?? 0) + ")"
+      + (e.rede_detalhes && e.rede_detalhes.length
+          ? "<br>" + e.rede_detalhes.slice(-4).map(escaparHtml).join("<br>") : "");
+  if (e.disco_persistente)
+    infoDisp += "<br><b>HD persistente:</b> " + escaparHtml(e.disco_persistente_arquivo || e.disco_persistente)
+      + " · " + (e.disco_escritas_aplicadas ?? 0) + " escritas aplicadas"
+      + " · " + (e.disco_setores_hd_fornecidos ?? 0) + " setores entregues sob demanda";
+  if (e.audio_pcm_bytes)
+    infoDisp += "<br><b>Áudio PCM do convidado:</b> " + e.audio_pcm_bytes
+      + " bytes a " + (e.audio_pcm_taxa ?? 22050) + " Hz";
+  $("dispositivos-info").innerHTML = infoDisp;
+  audioPcmAtual = e.audio_wav_base64 || null;
+  $("btn-audio-pcm").style.display = audioPcmAtual ? "inline-flex" : "none";
+  if (CFG.audio && e.estado === "finalizada" && !audioPcmAtual) beepAudio();
+  $("snap-info").innerHTML = "Boot pela <b>camada x86 isolada</b> da GloFy VM: " +
+    "o convidado só enxerga CPU/BIOS/VGA/disco virtuais, sem caminho para o hospedeiro.";
+  $("eventos").textContent = (e.eventos && e.eventos.length)
+    ? e.eventos.join("\n") : "—";
+  $("rodape-estado").textContent = rotulo;
+  $("rodape-ciclos").textContent = e.instrucoes ?? 0;
+  $("iso-nome").textContent = e.nome_iso || "";
+}
+
+function configMaquina() {
+  return {nome: ($("maq-nome").value || "MeuComputador").trim(),
+          ram: $("maq-ram").value, disco: $("maq-disco").value};
+}
+function salvarMaquina(cfg) {
+  let lista = [];
+  try { lista = JSON.parse(localStorage.getItem("glofy-vm-maquinas") || "[]"); } catch (e) {}
+  lista = lista.filter(m => m.nome !== cfg.nome);
+  lista.push(cfg);
+  localStorage.setItem("glofy-vm-maquinas", JSON.stringify(lista));
+  renderMaquinasCriadas();
+}
+function renderMaquinasCriadas() {
+  let lista = [];
+  try { lista = JSON.parse(localStorage.getItem("glofy-vm-maquinas") || "[]"); } catch (e) {}
+  document.querySelectorAll(".maquina-criada").forEach(el => el.remove());
+  lista.forEach(cfg => {
+    const b = document.createElement("button");
+    b.className = "maquina maquina-criada";
+    b.innerHTML = '<span class="icone">' + ICONES.monitor + '</span><span>' +
+      '<span class="nome"></span><br><span class="desc"></span></span>' +
+      '<span class="ponto"></span>';
+    b.querySelector(".nome").textContent = cfg.nome;
+    b.querySelector(".desc").textContent =
+      "x86 isolado · RAM " + cfg.ram + " GB";
+    b.onclick = () => {
+      $("maq-nome").value = cfg.nome;
+      $("maq-ram").value = cfg.ram;
+      $("maq-disco").value = cfg.disco || "teste";
+      $("iso-nome").textContent = cfg.nome + " pronta — aperte Criar máquina e ligar";
+    };
+    $("lista").appendChild(b);
+  });
+}
+
+async function bootarIso(corpo, nome) {
+  const cfg = configMaquina();
+  salvarMaquina(cfg);
+  $("btn-iso").disabled = true;
+  $("iso-nome").textContent = "bootando " + nome + "…";
+  const tela = $("tela");
+  tela.className = "tela";
+  tela.textContent = "Bootando " + nome + " na camada x86 isolada…";
+  try {
+    const cab = {"X-Ram-Paginas": "256", "X-Ram-GB": cfg.ram, "X-Maquina": cfg.nome,
+      "X-Config": JSON.stringify(CFG)};
+    const r = nome === "glofy-teste.iso" && !corpo
+      ? await fetch("/api/iso-teste", {method: "POST", headers: cab})
+      : await fetch("/api/iso", {method: "POST",
+          headers: Object.assign({"X-Filename": nome}, cab), body: corpo});
+    mostrarIso(await r.json());
+  } catch (err) {
+    mostrarIso({erro: "servidor da VM não respondeu", nome_iso: nome});
+  }
+  $("btn-iso").disabled = false;
+}
+
+$("btn-audio-pcm").onclick = () => {
+  if (!audioPcmAtual) return;
+  const audio = new Audio("data:audio/wav;base64," + audioPcmAtual);
+  audio.volume = Math.max(0, Math.min(1, (CFG.audio_volume ?? 80) / 100));
+  audio.play();
+};
+$("btn-iso").onclick = () => {
+  if ($("maq-disco").value === "arquivo") $("arquivo-iso").click();
+  else bootarIso(null, "glofy-teste.iso");
+};
+$("arquivo-iso").onchange = ev => {
+  const arq = ev.target.files[0];
+  if (arq) bootarIso(arq, arq.name);
+  ev.target.value = "";
+};
+
+
+/* ---------- Configurações: placas e conectores ---------- */
+const CFG_PADRAO = {
+  sistema_tipo: "Outro / Desconhecido", nucleos: 4, chipset: "PIIX3",
+  ordem_boot: "iso", efi: false, relogio_utc: true,
+  video_mb: 128, monitores: 1, aceleracao_3d: false, resolucao: "1024x768",
+  armazenamento_ctrl: "SATA", disco_gb: 20, disco_nome: "disco-principal",
+  disco_persistente: "disco-principal",
+  audio: true, audio_driver: "Intel HD Audio", audio_volume: 80,
+  audio_entrada: true, audio_saida: true,
+  rede_modo: "nat", rede_adaptador: "Intel PRO/1000 MT Desktop",
+  rede_cabo: true, rede_mac: "", rede_promiscuo: "negar",
+  usb: true, usb_ctrl: "xHCI (USB 3.0)",
+  pasta_nome: "compartilhada", pasta_caminho: "~/Documentos",
+  area_transferencia: "bidirecional", arrastar_soltar: "bidirecional"
+};
+let CFG = Object.assign({}, CFG_PADRAO);
+try { Object.assign(CFG, JSON.parse(localStorage.getItem("glofy-vm-config") || "{}")); } catch (e) {}
+if (!CFG.rede_mac) CFG.rede_mac = gerarMac();
+function gerarMac() {
+  const b = [0x08, 0x00, 0x27];
+  for (let i = 0; i < 3; i++) b.push(Math.floor(Math.random() * 256));
+  return b.map(x => x.toString(16).padStart(2, "0").toUpperCase()).join(":");
+}
+const ABAS = [
+  ["geral", "Geral"], ["sistema", "Sistema"], ["monitor", "Monitor"],
+  ["armazenamento", "Armazenamento"], ["audio", "Áudio"], ["rede", "Rede"],
+  ["usb", "USB"], ["pastas", "Pastas compartilhadas"]
+];
+let abaAtual = "rede";
+function sel(id, valor, opcoes) {
+  return `<select id="${id}">` + opcoes.map(o => {
+    const v = Array.isArray(o) ? o[0] : o, t = Array.isArray(o) ? o[1] : o;
+    return `<option value="${v}"${String(v) === String(valor) ? " selected" : ""}>${t}</option>`;
+  }).join("") + "</select>";
+}
+function check(id, rotulo, valor) {
+  return `<label class="check"><input type="checkbox" id="${id}"${valor ? " checked" : ""}> ${rotulo}</label>`;
+}
+function campo(rotulo, controle) {
+  return `<div class="campo"><label>${rotulo}</label>${controle}</div>`;
+}
+function mostrarResultado(id, texto, erro) {
+  const el = $(id);
+  el.style.display = "block";
+  el.className = "resultado" + (erro ? " erro" : "");
+  el.textContent = texto;
+}
+async function postJson(rota, corpo) {
+  const r = await fetch(rota, {method: "POST",
+    headers: {"Content-Type": "application/json"}, body: JSON.stringify(corpo)});
+  return r.json();
+}
+function beepAudio() {
+  if (!CFG.audio || !CFG.audio_saida) return;
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator(), ganho = ctx.createGain();
+    osc.frequency.value = 880; osc.type = "sine";
+    ganho.gain.value = Math.max(0, Math.min(1, CFG.audio_volume / 100)) * 0.25;
+    osc.connect(ganho); ganho.connect(ctx.destination);
+    osc.start(); osc.stop(ctx.currentTime + 0.35);
+  } catch (e) {}
+}
+function renderAba() {
+  $("abas").innerHTML = ABAS.map(([id, nome]) =>
+    `<button class="aba${id === abaAtual ? " ativa" : ""}" data-aba="${id}">${nome}</button>`).join("");
+  document.querySelectorAll(".aba").forEach(el =>
+    el.onclick = () => { coletarCfg(); abaAtual = el.dataset.aba; renderAba(); });
+  const P = $("painel-cfg");
+  if (abaAtual === "geral") {
+    P.innerHTML = `<h3>Geral</h3><p class="desc">Identidade da máquina e integração com o hospedeiro, sem sair da caixa isolada.</p>`
+      + campo("Tipo de sistema", sel("cfg-sistema-tipo", CFG.sistema_tipo,
+          ["Outro / Desconhecido", "Linux", "Windows", "Android (futuro)", "GloFy OS (futuro)"]))
+      + campo("Área de transferência compartilhada", sel("cfg-area", CFG.area_transferencia,
+          [["desativada","Desativada"],["hospedeiro-convidado","Hospedeiro → Convidado"],
+           ["convidado-hospedeiro","Convidado → Hospedeiro"],["bidirecional","Bidirecional"]]))
+      + campo("Arrastar e soltar", sel("cfg-arrastar", CFG.arrastar_soltar,
+          [["desativado","Desativado"],["bidirecional","Bidirecional"]]))
+      + `<button class="acao" id="cfg-copiar-tela">Copiar tela da máquina</button>
+         <div class="resultado" id="res-geral"></div>`;
+    $("cfg-copiar-tela").onclick = async () => {
+      try { await navigator.clipboard.writeText($("tela").textContent);
+        mostrarResultado("res-geral", "Tela copiada para a área de transferência.");
+      } catch (e) { mostrarResultado("res-geral", "O navegador bloqueou a cópia.", true); }
+    };
+  }
+  if (abaAtual === "sistema") {
+    P.innerHTML = `<h3>Sistema</h3><p class="desc">Processador, placa-mãe e ordem de boot do computador montado.</p>`
+      + campo("Processadores (núcleos): <span id='cfg-nucleos-valor'>" + CFG.nucleos + "</span>",
+          `<input type="range" id="cfg-nucleos" min="1" max="32" value="${CFG.nucleos}">`)
+      + campo("Chipset", sel("cfg-chipset", CFG.chipset, ["PIIX3", "ICH9"]))
+      + campo("Ordem de boot", sel("cfg-ordem", CFG.ordem_boot,
+          [["iso","Disco óptico (ISO) primeiro"],["disco","Disco rígido primeiro"],
+           ["rede","Rede primeiro"]]))
+      + check("cfg-efi", "EFI (o painel mostra o estado EFI reportado pela camada x86)", CFG.efi)
+      + check("cfg-utc", "Relógio do hardware em UTC", CFG.relogio_utc);
+    $("cfg-nucleos").oninput = e => $("cfg-nucleos-valor").textContent = e.target.value;
+  }
+  if (abaAtual === "monitor") {
+    P.innerHTML = `<h3>Monitor</h3><p class="desc">Placa de vídeo virtual. A resolução muda a tela da máquina aqui na interface; a memória de vídeo vai para a camada x86.</p>`
+      + campo("Memória de vídeo: <span id='cfg-video-valor'>" + CFG.video_mb + " MB</span>",
+          `<input type="range" id="cfg-video" min="1" max="256" step="1" value="${CFG.video_mb}">`)
+      + campo("Monitores", sel("cfg-monitores", CFG.monitores, [1, 2, 3, 4]))
+      + campo("Resolução da tela", sel("cfg-resolucao", CFG.resolucao,
+          ["640x480", "800x600", "1024x768", "1280x720", "1600x900", "1920x1080"]))
+      + check("cfg-3d", "Aceleração 3D (próximo degrau, modo gráfico)", CFG.aceleracao_3d);
+    $("cfg-video").oninput = e => $("cfg-video-valor").textContent = e.target.value + " MB";
+  }
+  if (abaAtual === "armazenamento") {
+    P.innerHTML = `<h3>Armazenamento</h3><p class="desc">Controladora e disco virtual. Criar o disco gera um arquivo esparso real no hospedeiro: o tamanho é o montado, sem pesar o disco físico.</p>`
+      + campo("Controladora", sel("cfg-ctrl", CFG.armazenamento_ctrl,
+          ["IDE", "SATA", "NVMe", "SCSI"]))
+      + campo("Nome do disco", `<input type="text" id="cfg-disco-nome" value="${CFG.disco_nome}">`)
+      + campo("Tamanho do disco (GB)", `<input type="number" id="cfg-disco-gb" min="1" max="200" value="${CFG.disco_gb}">`)
+      + campo("Nome do disco persistente (HD do convidado)",
+          `<input type="text" id="cfg-disco-persistente" value="${CFG.disco_persistente || ""}" placeholder="vazio = sem HD persistente">`)
+      + `<p class="desc">O HD persistente é um arquivo esparso
+           <b>discos/&lt;nome&gt;.img</b> (1 GiB ao criar): o convidado
+           lê setores sob demanda e tudo que ele escreve fica gravado
+           para o próximo boot. Vazio desativa a persistência.</p>`
+      + `<button class="acao primaria" id="cfg-criar-disco">Criar disco virtual</button>
+         <div class="resultado" id="res-disco"></div>`;
+    $("cfg-criar-disco").onclick = async () => {
+      coletarCfg();
+      const r = await postJson("/api/disco-criar",
+        {nome: CFG.disco_nome, gb: CFG.disco_gb});
+      mostrarResultado("res-disco",
+        `Disco ${r.arquivo} criado: ${r.gb} GB montados, ` +
+        `${(r.bytes_reais_no_disco / 1048576).toFixed(2)} MB reais ocupados (esparso).` +
+        (r.persistente_arquivo
+          ? ` HD persistente ${r.persistente_arquivo} pronto ` +
+            `(${(r.persistente_bytes / 1073741824).toFixed(0)} GiB esparso, ` +
+            `setores já escritos são preservados).` : ""));
+    };
+  }
+  if (abaAtual === "audio") {
+    P.innerHTML = `<h3>Áudio</h3><p class="desc">Placa de áudio virtual do convidado. Testar toca um tom real no seu computador, no volume escolhido.</p>`
+      + check("cfg-audio", "Ativar placa de áudio", CFG.audio)
+      + campo("Controladora de áudio", sel("cfg-audio-driver", CFG.audio_driver,
+          ["Intel HD Audio", "ICH AC97", "SoundBlaster 16"]))
+      + campo("Volume: <span id='cfg-vol-valor'>" + CFG.audio_volume + "%</span>",
+          `<input type="range" id="cfg-volume" min="0" max="100" value="${CFG.audio_volume}">`)
+      + check("cfg-audio-saida", "Saída de áudio (alto-falante)", CFG.audio_saida)
+      + check("cfg-audio-entrada", "Entrada de áudio (microfone)", CFG.audio_entrada)
+      + `<button class="acao primaria" id="cfg-testar-audio">Testar áudio</button>
+         <button class="acao" id="cfg-detectar-audio">Detectar áudio do hospedeiro</button>
+         <div class="resultado" id="res-audio"></div>`;
+    $("cfg-volume").oninput = e => $("cfg-vol-valor").textContent = e.target.value + "%";
+    $("cfg-testar-audio").onclick = () => {
+      coletarCfg();
+      if (!CFG.audio) { mostrarResultado("res-audio", "Placa de áudio desativada.", true); return; }
+      beepAudio();
+      mostrarResultado("res-audio",
+        `Tom de teste tocado (${CFG.audio_driver}, volume ${CFG.audio_volume}%).`);
+    };
+    $("cfg-detectar-audio").onclick = async () => {
+      const r = await postJson("/api/dispositivos", {});
+      mostrarResultado("res-audio", r.audio && r.audio.length
+        ? "Áudio do hospedeiro:\n" + r.audio.join("\n")
+        : "Nenhum dispositivo de áudio listado pelo hospedeiro.", !r.audio.length);
+    };
+  }
+  if (abaAtual === "rede") {
+    P.innerHTML = `<h3>Rede</h3><p class="desc">Placa de rede virtual com saída real por
+      <b>NAT user-mode</b>: UDP, TCP e ICMP do convidado saem por sockets do
+      hospedeiro (gateway 10.0.2.2, DNS 10.0.2.3). Bridge e Wi-Fi usam a
+      mesma saída NAT — ainda não é bridge L2 crua (sem TAP/privilégio),
+      então o convidado não aparece como outra máquina na LAN.
+      Desligar o cabo derruba o link, igual ao "Cable Connected".</p>`
+      + campo("Conectado a", sel("cfg-rede-modo", CFG.rede_modo,
+          [["desconectado","Não conectado"],["nat","NAT"],
+           ["bridge","Placa em modo bridge (cabo)"],["wifi","Wi-Fi do hospedeiro"]]))
+      + campo("Tipo de adaptador", sel("cfg-rede-adaptador", CFG.rede_adaptador,
+          ["Intel PRO/1000 MT Desktop", "Intel PRO/1000 T Server",
+           "PCnet-FAST III", "VirtIO (paravirtualizado)"]))
+      + campo("Endereço MAC", `<input type="text" id="cfg-rede-mac" value="${CFG.rede_mac}">`)
+      + campo("Modo promíscuo", sel("cfg-rede-promiscuo", CFG.rede_promiscuo,
+          [["negar","Negar"],["permitir-vms","Permitir VMs"],["permitir-tudo","Permitir tudo"]]))
+      + check("cfg-rede-cabo", "Cabo conectado", CFG.rede_cabo)
+      + `<button class="acao" id="cfg-novo-mac">Gerar novo MAC</button>
+         <button class="acao primaria" id="cfg-testar-rede">Testar conexão</button>
+         <div class="resultado" id="res-rede"></div>`;
+    $("cfg-novo-mac").onclick = () => { $("cfg-rede-mac").value = gerarMac(); };
+    $("cfg-testar-rede").onclick = async () => {
+      coletarCfg();
+      const r = await postJson("/api/rede-teste",
+        {modo: CFG.rede_modo, cabo: CFG.rede_cabo});
+      let txt = r.mensagem;
+      if (r.interfaces && r.interfaces.length)
+        txt += "\nInterfaces do hospedeiro: " + r.interfaces.map(i =>
+          `${i.nome} (${i.tipo}, ${i.estado}${i.ip ? ", " + i.ip : ""})`).join(" · ");
+      mostrarResultado("res-rede", txt, !r.link);
+    };
+  }
+  if (abaAtual === "usb") {
+    P.innerHTML = `<h3>USB</h3><p class="desc">Controladora USB com
+      <b>dispositivos virtuais</b> dentro da caixa isolada. Ainda
+      <b>não há passthrough</b> de dispositivos USB reais do hospedeiro
+      para o convidado — detectar abaixo só lista o que existe fora.</p>`
+      + check("cfg-usb", "Ativar controladora USB", CFG.usb)
+      + campo("Controladora", sel("cfg-usb-ctrl", CFG.usb_ctrl,
+          ["OHCI (USB 1.1)", "EHCI (USB 2.0)", "xHCI (USB 3.0)"]))
+      + `<button class="acao primaria" id="cfg-detectar-usb">Detectar dispositivos USB do hospedeiro</button>
+         <div class="resultado" id="res-usb"></div>`;
+    $("cfg-detectar-usb").onclick = async () => {
+      coletarCfg();
+      if (!CFG.usb) { mostrarResultado("res-usb", "Controladora USB desativada.", true); return; }
+      const r = await postJson("/api/dispositivos", {});
+      mostrarResultado("res-usb", r.usb && r.usb.length
+        ? "Dispositivos USB do hospedeiro:\n" + r.usb.join("\n")
+        : "Nenhum dispositivo USB listado pelo hospedeiro agora.", !r.usb.length);
+    };
+  }
+  if (abaAtual === "pastas") {
+    P.innerHTML = `<h3>Pastas compartilhadas</h3><p class="desc">Pasta do hospedeiro visível para o convidado, sem abrir o resto do computador.</p>`
+      + campo("Nome da pasta", `<input type="text" id="cfg-pasta-nome" value="${CFG.pasta_nome}">`)
+      + campo("Caminho no hospedeiro", `<input type="text" id="cfg-pasta-caminho" value="${CFG.pasta_caminho}">`)
+      + `<button class="acao primaria" id="cfg-testar-pasta">Verificar pasta</button>
+         <div class="resultado" id="res-pasta"></div>`;
+    $("cfg-testar-pasta").onclick = async () => {
+      coletarCfg();
+      const r = await postJson("/api/pasta", {caminho: CFG.pasta_caminho});
+      mostrarResultado("res-pasta", r.ok
+        ? `Pasta ${r.caminho} pronta: ${r.total} itens.` +
+          (r.itens.length ? "\n" + r.itens.slice(0, 12).join(" · ") : "")
+        : r.mensagem, !r.ok);
+    };
+  }
+}
+function coletarCfg() {
+  const v = id => { const el = $(id); return el ? el.value : undefined; };
+  const c = id => { const el = $(id); return el ? el.checked : undefined; };
+  const mapa = [
+    ["sistema_tipo", v("cfg-sistema-tipo")], ["nucleos", +v("cfg-nucleos") || undefined],
+    ["chipset", v("cfg-chipset")], ["ordem_boot", v("cfg-ordem")],
+    ["efi", c("cfg-efi")], ["relogio_utc", c("cfg-utc")],
+    ["video_mb", +v("cfg-video") || undefined],
+    ["monitores", +v("cfg-monitores") || undefined],
+    ["resolucao", v("cfg-resolucao")], ["aceleracao_3d", c("cfg-3d")],
+    ["armazenamento_ctrl", v("cfg-ctrl")], ["disco_nome", v("cfg-disco-nome")],
+    ["disco_gb", +v("cfg-disco-gb") || undefined],
+    ["disco_persistente", v("cfg-disco-persistente")],
+    ["audio", c("cfg-audio")], ["audio_driver", v("cfg-audio-driver")],
+    ["audio_volume", v("cfg-volume") === undefined ? undefined : +v("cfg-volume")],
+    ["audio_saida", c("cfg-audio-saida")], ["audio_entrada", c("cfg-audio-entrada")],
+    ["rede_modo", v("cfg-rede-modo")], ["rede_adaptador", v("cfg-rede-adaptador")],
+    ["rede_mac", v("cfg-rede-mac")], ["rede_promiscuo", v("cfg-rede-promiscuo")],
+    ["rede_cabo", c("cfg-rede-cabo")],
+    ["usb", c("cfg-usb")], ["usb_ctrl", v("cfg-usb-ctrl")],
+    ["pasta_nome", v("cfg-pasta-nome")], ["pasta_caminho", v("cfg-pasta-caminho")],
+    ["area_transferencia", v("cfg-area")], ["arrastar_soltar", v("cfg-arrastar")]
+  ];
+  mapa.forEach(([k, valor]) => { if (valor !== undefined) CFG[k] = valor; });
+}
+function resumoDispositivos() {
+  const rede = {desconectado: "desconectado", nat: "NAT",
+    bridge: "bridge (cabo)", wifi: "Wi-Fi"}[CFG.rede_modo];
+  return `Rede <b>${rede}</b>${CFG.rede_cabo ? " · cabo conectado" : " · cabo desligado"}` +
+    ` · Áudio <b>${CFG.audio ? CFG.audio_driver + " " + CFG.audio_volume + "%" : "desativado"}</b>` +
+    ` · USB <b>${CFG.usb ? CFG.usb_ctrl : "desativado"}</b>` +
+    ` · Vídeo <b>${CFG.video_mb} MB</b> ${CFG.resolucao}` +
+    ` · ${CFG.nucleos} núcleos · Disco ${CFG.armazenamento_ctrl} ${CFG.disco_gb} GB` +
+    (CFG.disco_persistente
+      ? ` · HD persistente <b>${escaparHtml(CFG.disco_persistente)}.img</b>`
+      : " · sem HD persistente");
+}
+function aplicarCfg() {
+  localStorage.setItem("glofy-vm-config", JSON.stringify(CFG));
+  $("resumo-dispositivos").innerHTML = resumoDispositivos();
+  $("dispositivos-info").innerHTML = resumoDispositivos();
+  const larg = parseInt(CFG.resolucao.split("x")[0], 10);
+  $("tela").style.fontSize = larg >= 1600 ? "17px" : larg >= 1280 ? "19px" : "21px";
+}
+$("btn-config").onclick = () => {
+  abaAtual = "rede"; renderAba();
+  $("modal-config").classList.add("aberto");
+};
+function fecharConfig(salvar) {
+  if (salvar) { coletarCfg(); aplicarCfg(); }
+  $("modal-config").classList.remove("aberto");
+}
+$("cfg-salvar").onclick = () => fecharConfig(true);
+$("cfg-cancelar").onclick = () => fecharConfig(false);
+$("cfg-fechar-x").onclick = () => fecharConfig(false);
+$("modal-config").addEventListener("click", e => {
+  if (e.target === $("modal-config")) fecharConfig(false);
+});
+aplicarCfg();
+if (new URLSearchParams(location.search).has("config")) $("btn-config").click();
+
 (async () => {
   maquinas = await (await fetch("/api/maquinas")).json();
   $("lista").innerHTML = maquinas.map(m => `
@@ -353,8 +973,11 @@ $("btn-pausar").onclick = () =>
       if (e.estado === "executando") iniciarTimer();
     };
   });
+  renderMaquinasCriadas();
   mostrar(await api("estado"));
   if (new URLSearchParams(location.search).has("ligar")) agir("ligar");
+  if (new URLSearchParams(location.search).has("iso-teste"))
+    bootarIso(null, "glofy-teste.iso");
 })();
 </script>
 </body>
