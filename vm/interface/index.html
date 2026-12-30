@@ -204,14 +204,18 @@
   <aside class="lista">
     <div class="iso-card">
       <h3>Criar máquina · montar computador</h3>
-      <p>Monte do seu jeito, isolado dentro da GloFy VM: nome, RAM
-         (em GB) e disco/ISO de até 8 GiB. Nada explode para fora:
-         a RAM montada é esparsa (só as páginas tocadas existem) e
-         a ISO grande só entrega os setores que o convidado pede.
-         Boot em modo real e protegido 32 bits com paginação,
-         vídeo texto e gráfico (320x200 até VESA), rede com NAT
-         real do hospedeiro, HD persistente e áudio PCM — leve,
-         sem pesar a máquina de fora.</p>
+      <p>Monte do seu jeito, isolado dentro da GloFy VM: <b>60
+         núcleos internos</b>, RAM até <b>2 TB</b>, disco até
+         <b>2 TB</b> e <b>4 a 10 placas de vídeo</b> classe
+         RTX 5090 juntas (32 GB de VRAM por placa). Nada explode
+         para fora: RAM, disco e VRAM montados são esparsos (só
+         as páginas tocadas existem no hospedeiro) e a ISO grande
+         só entrega os setores que o convidado pede. Boot real/
+         protegido/longo 64 bits, GPU até 3840x2160, rede NAT
+         real, HD persistente e áudio PCM — leve, sem pesar a
+         máquina de fora. A força física continua sendo a do
+         computador hospedeiro: os núcleos e placas virtuais
+         dividem essa força, não multiplicam o hardware real.</p>
       <label for="maq-nome">Nome da máquina</label>
       <input type="text" id="maq-nome" value="MeuComputador" maxlength="40">
       <label for="maq-tipo">Tipo</label>
@@ -225,9 +229,14 @@
         <option value="2">2 GB</option>
         <option value="4">4 GB</option>
         <option value="8">8 GB</option>
-        <option value="16" selected>16 GB</option>
+        <option value="16">16 GB</option>
         <option value="32">32 GB</option>
         <option value="64">64 GB</option>
+        <option value="128">128 GB</option>
+        <option value="256">256 GB</option>
+        <option value="512">512 GB</option>
+        <option value="1024">1 TB</option>
+        <option value="2048" selected>2 TB</option>
       </select>
       <label for="maq-disco">Disco / ISO</label>
       <select id="maq-disco">
@@ -475,7 +484,8 @@ const PALETA_VGA = (() => {
 })();
 function desenharGrafico(e) {
   const canvas = $("tela-grafica");
-  const larg = e.grafico_largura || 320, alt = e.grafico_altura || 200;
+  const larg = e.grafico_amostra_largura || e.grafico_largura || 320;
+  const alt = e.grafico_amostra_altura || e.grafico_altura || 200;
   if (!e.grafico_rle || larg < 1 || alt < 1 || larg > 4096 || alt > 4096
       || larg * alt > 16777216) { canvas.style.display = "none"; return; }
   canvas.width = larg; canvas.height = alt;
@@ -667,10 +677,12 @@ $("arquivo-iso").onchange = ev => {
 
 /* ---------- Configurações: placas e conectores ---------- */
 const CFG_PADRAO = {
-  sistema_tipo: "Outro / Desconhecido", nucleos: 4, chipset: "PIIX3",
+  versao: 4,
+  sistema_tipo: "Outro / Desconhecido", nucleos: 60, chipset: "PIIX3",
   ordem_boot: "iso", efi: false, relogio_utc: true,
-  video_mb: 128, monitores: 1, aceleracao_3d: false, resolucao: "1024x768",
-  armazenamento_ctrl: "SATA", disco_gb: 20, disco_nome: "disco-principal",
+  video_mb: 32768, gpus: 4, monitores: 1, aceleracao_3d: true,
+  resolucao: "3840x2160",
+  armazenamento_ctrl: "SATA", disco_gb: 2048, disco_nome: "disco-principal",
   disco_persistente: "disco-principal",
   audio: true, audio_driver: "Intel HD Audio", audio_volume: 80,
   audio_entrada: true, audio_saida: true,
@@ -681,7 +693,14 @@ const CFG_PADRAO = {
   area_transferencia: "bidirecional", arrastar_soltar: "bidirecional"
 };
 let CFG = Object.assign({}, CFG_PADRAO);
-try { Object.assign(CFG, JSON.parse(localStorage.getItem("glofy-vm-config") || "{}")); } catch (e) {}
+let cfgSalva = {};
+try { cfgSalva = JSON.parse(localStorage.getItem("glofy-vm-config") || "{}"); } catch (e) {}
+Object.assign(CFG, cfgSalva);
+if (!cfgSalva.versao || cfgSalva.versao < 4) {
+  // migracao: 60 nucleos, 4 placas de 32 GB por padrao
+  CFG.nucleos = 60; CFG.video_mb = 32768; CFG.gpus = 4;
+  CFG.resolucao = "3840x2160"; CFG.disco_gb = 2048; CFG.versao = 4;
+}
 if (!CFG.rede_mac) CFG.rede_mac = gerarMac();
 function gerarMac() {
   const b = [0x08, 0x00, 0x27];
@@ -754,7 +773,7 @@ function renderAba() {
   if (abaAtual === "sistema") {
     P.innerHTML = `<h3>Sistema</h3><p class="desc">Processador, placa-mãe e ordem de boot do computador montado.</p>`
       + campo("Processadores (núcleos): <span id='cfg-nucleos-valor'>" + CFG.nucleos + "</span>",
-          `<input type="range" id="cfg-nucleos" min="1" max="32" value="${CFG.nucleos}">`)
+          `<input type="range" id="cfg-nucleos" min="1" max="60" value="${CFG.nucleos}">`)
       + campo("Chipset", sel("cfg-chipset", CFG.chipset, ["PIIX3", "ICH9"]))
       + campo("Ordem de boot", sel("cfg-ordem", CFG.ordem_boot,
           [["iso","Disco óptico (ISO) primeiro"],["disco","Disco rígido primeiro"],
@@ -764,21 +783,24 @@ function renderAba() {
     $("cfg-nucleos").oninput = e => $("cfg-nucleos-valor").textContent = e.target.value;
   }
   if (abaAtual === "monitor") {
-    P.innerHTML = `<h3>Monitor</h3><p class="desc">Placa de vídeo virtual. A resolução muda a tela da máquina aqui na interface; a memória de vídeo vai para a camada x86.</p>`
-      + campo("Memória de vídeo: <span id='cfg-video-valor'>" + CFG.video_mb + " MB</span>",
-          `<input type="range" id="cfg-video" min="1" max="256" step="1" value="${CFG.video_mb}">`)
+    P.innerHTML = `<h3>Monitor · GPU GloFy</h3><p class="desc">Placas de vídeo virtuais classe RTX 5090 juntas na mesma máquina: renderização dividida entre as placas, VRAM esparsa por placa e motor de comandos (fill, gradiente, triângulo, blit, DMA, double buffer) até 3840x2160. A força física é a do hospedeiro.</p>`
+      + campo("Placas de vídeo juntas (4 a 10)",
+          sel("cfg-gpus", CFG.gpus, [4, 5, 6, 7, 8, 9, 10]))
+      + campo("VRAM por placa",
+          sel("cfg-video", CFG.video_mb,
+              [[8192, "8 GB"], [16384, "16 GB"], [32768, "32 GB"]]))
       + campo("Monitores", sel("cfg-monitores", CFG.monitores, [1, 2, 3, 4]))
       + campo("Resolução da tela", sel("cfg-resolucao", CFG.resolucao,
-          ["640x480", "800x600", "1024x768", "1280x720", "1600x900", "1920x1080"]))
-      + check("cfg-3d", "Aceleração 3D (próximo degrau, modo gráfico)", CFG.aceleracao_3d);
-    $("cfg-video").oninput = e => $("cfg-video-valor").textContent = e.target.value + " MB";
+          ["640x480", "800x600", "1024x768", "1280x720", "1600x900",
+           "1920x1080", "2560x1440", "3440x1440", "3840x2160"]))
+      + check("cfg-3d", "Motor GPU (comandos 2D/triângulo/DMA)", CFG.aceleracao_3d);
   }
   if (abaAtual === "armazenamento") {
     P.innerHTML = `<h3>Armazenamento</h3><p class="desc">Controladora e disco virtual. Criar o disco gera um arquivo esparso real no hospedeiro: o tamanho é o montado, sem pesar o disco físico.</p>`
       + campo("Controladora", sel("cfg-ctrl", CFG.armazenamento_ctrl,
           ["IDE", "SATA", "NVMe", "SCSI"]))
       + campo("Nome do disco", `<input type="text" id="cfg-disco-nome" value="${CFG.disco_nome}">`)
-      + campo("Tamanho do disco (GB)", `<input type="number" id="cfg-disco-gb" min="1" max="200" value="${CFG.disco_gb}">`)
+      + campo("Tamanho do disco (GB)", `<input type="number" id="cfg-disco-gb" min="1" max="2048" value="${CFG.disco_gb}">`)
       + campo("Nome do disco persistente (HD do convidado)",
           `<input type="text" id="cfg-disco-persistente" value="${CFG.disco_persistente || ""}" placeholder="vazio = sem HD persistente">`)
       + `<p class="desc">O HD persistente é um arquivo esparso
@@ -902,6 +924,7 @@ function coletarCfg() {
     ["chipset", v("cfg-chipset")], ["ordem_boot", v("cfg-ordem")],
     ["efi", c("cfg-efi")], ["relogio_utc", c("cfg-utc")],
     ["video_mb", +v("cfg-video") || undefined],
+    ["gpus", +v("cfg-gpus") || undefined],
     ["monitores", +v("cfg-monitores") || undefined],
     ["resolucao", v("cfg-resolucao")], ["aceleracao_3d", c("cfg-3d")],
     ["armazenamento_ctrl", v("cfg-ctrl")], ["disco_nome", v("cfg-disco-nome")],
@@ -925,7 +948,7 @@ function resumoDispositivos() {
   return `Rede <b>${rede}</b>${CFG.rede_cabo ? " · cabo conectado" : " · cabo desligado"}` +
     ` · Áudio <b>${CFG.audio ? CFG.audio_driver + " " + CFG.audio_volume + "%" : "desativado"}</b>` +
     ` · USB <b>${CFG.usb ? CFG.usb_ctrl : "desativado"}</b>` +
-    ` · Vídeo <b>${CFG.video_mb} MB</b> ${CFG.resolucao}` +
+    ` · GPU <b>${CFG.gpus || 4} placas × ${CFG.video_mb} MB</b> ${CFG.resolucao}` +
     ` · ${CFG.nucleos} núcleos · Disco ${CFG.armazenamento_ctrl} ${CFG.disco_gb} GB` +
     (CFG.disco_persistente
       ? ` · HD persistente <b>${escaparHtml(CFG.disco_persistente)}.img</b>`

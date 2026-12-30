@@ -35,14 +35,27 @@
 // so entrega os setores que o convidado pede, entao ISO de
 // gigabytes nao vira lista gigante na memoria.
 //
-// Limites honestos: subconjunto 32 bits comum de boot loaders e
-// kernels iniciais (sem modo longo 64 bits, sem FPU/SSE, sem
-// interrupcoes de hardware/APIC, sem EFI), video texto + modo
-// 13h (sem VESA), rede do convidado termina no gateway virtual
-// (sem bridge de pacotes para a internet ainda). ISO de terceiros
-// so boota se o boot loader/kernel inicial dela usar este
-// subconjunto. Nao e hipervisor de hardware (sem VT-x/AMD-V):
-// e emulacao em software, isolada.
+// Avanco SMP (60 nucleos internos por maquina): 60 contextos de
+// vCPU completos (registradores 16/32/64, segmentos, flags, CRs,
+// GDT/IDT, FPU/SSE, LAPIC e fila de IRQ proprios por nucleo),
+// escalonados em rodizio sobre a MESMA RAM/dispositivos
+// compartilhados. AP nasce parado (wait-for-SIPI, como x86 real)
+// e so acorda com INIT+SIPI pelo LAPIC ICR (ou x2APIC MSR 830h);
+// IPI fixa/NMI acorda nucleo em HLT. CPUID anuncia topologia
+// (folhas 1/4/B/80000008h) e ACPI MADT lista os 60 LAPICs.
+// RAM montada ate 2 TiB esparsa (E820 + EFI GetMemoryMap).
+//
+// Limites honestos: subconjuntos de CPU/FPU/SSE (sem AVX), EFI
+// Boot Services parcial, USB virtual sem passthrough, bridge =
+// NAT user-mode. ISO de terceiros so boota se o boot loader/
+// kernel inicial dela usar este subconjunto; Windows/Linux
+// completos ainda nao rodam. Nao e hipervisor de hardware
+// (sem VT-x/AMD-V): e emulacao em software, isolada. Os 60
+// nucleos sao virtuais: quem executa e o processador real do
+// hospedeiro (um fio de emulacao), entao 60 vCPUs dividem a
+// forca do hospedeiro - nao multiplicam o desempenho fisico,
+// e RAM de 2 TiB montada nao cria memoria fisica: so as
+// paginas tocadas existem.
 
 // ---------- aritmetica de bits (a GloFy nao tem & | ^) ----------
 
@@ -270,6 +283,33 @@ component MaquinaX86 {
         hd_escritas: List<String>, hd_setor_faltando: Decimal,
         rede_saida: List<String>, rede_entrada: List<List<Decimal>>,
         efi_ativo: Decimal, efi_texto: String,
+        smp_estado: List<Decimal>, smp_atual: Decimal,
+        smp_regs: List<Decimal>, smp_regs32: List<Decimal>,
+        smp_regs64lo: List<Decimal>, smp_regs64hi: List<Decimal>,
+        smp_segs: List<Decimal>, smp_seg_base: List<Decimal>,
+        smp_seg_limite: List<Decimal>, smp_seg_d: List<Decimal>,
+        smp_seg_l: List<Decimal>, smp_ip: List<Decimal>,
+        smp_rip_hi: List<Decimal>, smp_flags: List<Decimal>,
+        smp_cr0: List<Decimal>, smp_cr3: List<Decimal>,
+        smp_cr4: List<Decimal>, smp_efer_lo: List<Decimal>,
+        smp_efer_hi: List<Decimal>, smp_pm: List<Decimal>,
+        smp_longo: List<Decimal>, smp_gdtr_base: List<Decimal>,
+        smp_gdtr_limite: List<Decimal>, smp_idtr_base: List<Decimal>,
+        smp_idtr_limite: List<Decimal>, smp_fpu: List<Decimal>,
+        smp_fpu_topo: List<Decimal>, smp_xmm: List<Decimal>,
+        smp_apic: List<Decimal>, smp_apic_timer: List<Decimal>,
+        smp_irq: List<Decimal>, smp_irq_n: List<Decimal>,
+        smp_instrucoes: List<Decimal>, smp_ipi: List<Decimal>,
+        x2apic_ativo: Decimal, acpi_madt_nucleos: Decimal,
+        gpu_bancos_paginas: List<List<List<Decimal>>>,
+        gpu_bancos_mapa: List<Map<Decimal>>,
+        gpu_quantidade: Decimal, gpu_pixels_placa: List<Decimal>,
+        gpu_params: List<Decimal>, gpu_comandos: Decimal,
+        gpu_pixels: Decimal, gpu_quadros: Decimal,
+        gpu_frente: Decimal, gpu_duplo: Decimal,
+        gpu_param_pos: Decimal, gpu_cache_base: Decimal,
+        gpu_cache_banco: Decimal,
+        gpu_cache_idx: Decimal,
     }
 
     event BootX86(unidade: Decimal);
@@ -291,8 +331,8 @@ component MaquinaX86 {
             audio_ativo: 1, audio_volume: 80,
             audio_notas: 0, audio_ultima: 0,
             usb_ativo: 1, usb_dispositivos: 2,
-            video_mb: 128, video_modo: 3,
-            armazenamento: 1, cpu_nucleos: 4,
+            video_mb: 32768, video_modo: 3,
+            armazenamento: 1, cpu_nucleos: 60,
             regs32: zeros(8), seg_base: zeros(6),
             seg_limite: zeros(6), seg_d: zeros(6),
             cr0: 0, cr3: 0, gdtr_base: 0, gdtr_limite: 0,
@@ -322,6 +362,31 @@ component MaquinaX86 {
             hd_setor_faltando: 0 - 1,
             rede_saida: [], rede_entrada: [],
             efi_ativo: 0, efi_texto: "",
+            smp_estado: [], smp_atual: 0,
+            smp_regs: [], smp_regs32: [],
+            smp_regs64lo: [], smp_regs64hi: [],
+            smp_segs: [], smp_seg_base: [],
+            smp_seg_limite: [], smp_seg_d: [],
+            smp_seg_l: [], smp_ip: [],
+            smp_rip_hi: [], smp_flags: [],
+            smp_cr0: [], smp_cr3: [], smp_cr4: [],
+            smp_efer_lo: [], smp_efer_hi: [],
+            smp_pm: [], smp_longo: [],
+            smp_gdtr_base: [], smp_gdtr_limite: [],
+            smp_idtr_base: [], smp_idtr_limite: [],
+            smp_fpu: [], smp_fpu_topo: [],
+            smp_xmm: [], smp_apic: [],
+            smp_apic_timer: [], smp_irq: [],
+            smp_irq_n: [], smp_instrucoes: [],
+            smp_ipi: [], x2apic_ativo: 0,
+            acpi_madt_nucleos: 0,
+            gpu_bancos_paginas: [], gpu_bancos_mapa: [],
+            gpu_quantidade: 4, gpu_pixels_placa: zeros(10),
+            gpu_params: [],
+            gpu_comandos: 0, gpu_pixels: 0, gpu_quadros: 0,
+            gpu_frente: 0, gpu_duplo: 0, gpu_param_pos: 0,
+            gpu_cache_base: 0 - 1, gpu_cache_idx: 0 - 1,
+            gpu_cache_banco: 0 - 1,
         });
     }
 
@@ -359,8 +424,11 @@ component MaquinaX86 {
             return self.apic_ler(endereco - 4276092928);
         }
         if (endereco >= 3758096384 && endereco <
-            3758096384 + self.vesa_fb.len()) {
-            return self.vesa_fb[endereco - 3758096384];
+            3758096384 + 268435456) {
+            let desloc_lfb = endereco - 3758096384;
+            return self.gpu_ler_byte_banco(
+                self.gpu_banco_do_desloc(desloc_lfb),
+                self.gpu_desloc_frente() + desloc_lfb);
         }
         if (endereco >= 753664 && endereco < 757760) {
             return self.vga[endereco - 753664];
@@ -379,8 +447,11 @@ component MaquinaX86 {
             return;
         }
         if (endereco >= 3758096384 && endereco <
-            3758096384 + self.vesa_fb.len()) {
-            self.vesa_fb[endereco - 3758096384] = valor % 256;
+            3758096384 + 268435456) {
+            let desloc_lfb2 = endereco - 3758096384;
+            self.gpu_escrever_byte_banco(
+                self.gpu_banco_do_desloc(desloc_lfb2),
+                self.gpu_desloc_frente() + desloc_lfb2, valor);
             return;
         }
         if (endereco >= 753664 && endereco < 757760) {
@@ -497,10 +568,17 @@ component MaquinaX86 {
     // montar o computador: RAM convidada escolhida (paginas de 4 KiB)
     method configurar_ram(paginas: Decimal) {
         // paginas de 4 KiB esparsas: 16 GB montados = 4194304 de
-        // limite, mas so as paginas tocadas existem no hospedeiro.
-        if (paginas >= 16 && paginas <= 16777216) {
+        // limite, 2 TiB = 536870912 paginas; so as paginas
+        // tocadas existem no hospedeiro (nao rouba RAM fisica).
+        if (paginas >= 16 && paginas <= 536870912) {
             self.limite_paginas = paginas;
         }
+    }
+    method ram_paginas_montadas() -> Decimal {
+        return self.limite_paginas;
+    }
+    method ram_bytes_montados() -> Decimal {
+        return self.limite_paginas * 4096;
     }
     method pm_atual() -> Decimal { return self.pm_ativo; }
     method cr0_atual() -> Decimal { return self.cr0; }
@@ -517,9 +595,781 @@ component MaquinaX86 {
     method configurar_usb(ativo: Decimal, dispositivos: Decimal) {
         self.usb_ativo = ativo; self.usb_dispositivos = dispositivos;
     }
-    method configurar_video(mb: Decimal) { self.video_mb = mb; }
+    method configurar_video(mb: Decimal) {
+        // VRAM por placa, esparsa, ate 32 GB (classe RTX 5090)
+        if (mb < 16) { mb = 16; }
+        if (mb > 32768) { mb = 32768; }
+        self.video_mb = mb;
+    }
+    method configurar_gpus(quantidade: Decimal) {
+        // 4 a 10 placas juntas na mesma maquina (aceita 1..10)
+        if (quantidade < 1) { quantidade = 1; }
+        if (quantidade > 10) { quantidade = 10; }
+        self.gpu_quantidade = quantidade;
+        self.gpu_preparar_bancos();
+    }
+    method gpu_preparar_bancos() {
+        while (self.gpu_bancos_paginas.len() < self.gpu_quantidade) {
+            self.gpu_bancos_paginas.push([]);
+            self.gpu_bancos_mapa.push(map());
+        }
+    }
+    method gpu_quantidade_atual() -> Decimal {
+        return self.gpu_quantidade;
+    }
+    method gpu_vram_mb() -> Decimal { return self.video_mb; }
+    method gpu_vram_total_mb() -> Decimal {
+        return self.gpu_quantidade * self.video_mb;
+    }
+    method gpu_vram_paginas() -> Decimal {
+        let total = 0;
+        let i = 0;
+        while (i < self.gpu_bancos_paginas.len()) {
+            total = total + self.gpu_bancos_paginas[i].len();
+            i = i + 1;
+        }
+        return total;
+    }
+    method gpu_comandos_total() -> Decimal { return self.gpu_comandos; }
+    method gpu_pixels_total() -> Decimal { return self.gpu_pixels; }
+    method gpu_pixels_da_placa(i: Decimal) -> Decimal {
+        if (i < 10) { return self.gpu_pixels_placa[i]; }
+        return 0;
+    }
+    method gpu_quadros_total() -> Decimal { return self.gpu_quadros; }
+    method gpu_quadro_bytes() -> Decimal {
+        if (self.vesa_largura == 0) { return 0; }
+        return self.vesa_largura * self.vesa_altura *
+               idiv(self.vesa_bpp, 8);
+    }
+    // renderizacao dividida entre as placas: linha y vai para a
+    // placa y % quantidade (split-frame entrelaçado)
+    method gpu_banco_da_linha(y: Decimal) -> Decimal {
+        if (self.gpu_quantidade <= 1) { return 0; }
+        return y % self.gpu_quantidade;
+    }
+    method gpu_banco_do_desloc(desloc: Decimal) -> Decimal {
+        if (self.vesa_largura == 0 || self.vesa_bpp == 0) {
+            return 0;
+        }
+        let linha = idiv(desloc,
+                         self.vesa_largura * idiv(self.vesa_bpp, 8));
+        return self.gpu_banco_da_linha(linha);
+    }
+    method gpu_desloc_frente() -> Decimal {
+        return self.gpu_frente * self.gpu_quadro_bytes();
+    }
+    method gpu_desloc_desenho() -> Decimal {
+        if (self.gpu_duplo == 1) {
+            return (1 - self.gpu_frente) * self.gpu_quadro_bytes();
+        }
+        return self.gpu_desloc_frente();
+    }
+    method gpu_pagina_banco(banco: Decimal, desloc: Decimal,
+                            criar: Bool) -> Decimal {
+        self.gpu_preparar_bancos();
+        if (banco >= self.gpu_quantidade) { banco = 0; }
+        let base = desloc - desloc % 4096;
+        if (base == self.gpu_cache_base &&
+            banco == self.gpu_cache_banco &&
+            self.gpu_cache_idx >= 0) {
+            return self.gpu_cache_idx;
+        }
+        let chave = text(base);
+        if (self.gpu_bancos_mapa[banco].has(chave)) {
+            self.gpu_cache_base = base;
+            self.gpu_cache_banco = banco;
+            self.gpu_cache_idx =
+                self.gpu_bancos_mapa[banco].get(chave);
+            return self.gpu_cache_idx;
+        }
+        if (!criar) { return 0 - 1; }
+        if (base >= self.video_mb * 1048576) { return 0 - 1; }
+        self.gpu_bancos_paginas[banco].push(zeros(4096));
+        self.gpu_bancos_mapa[banco].put(
+            chave, self.gpu_bancos_paginas[banco].len() - 1);
+        self.gpu_cache_base = base;
+        self.gpu_cache_banco = banco;
+        self.gpu_cache_idx =
+            self.gpu_bancos_paginas[banco].len() - 1;
+        return self.gpu_cache_idx;
+    }
+    method gpu_ler_byte_banco(banco: Decimal,
+                              desloc: Decimal) -> Decimal {
+        let p = self.gpu_pagina_banco(banco, desloc, false);
+        if (p < 0) { return 0; }
+        return self.gpu_bancos_paginas[banco][p][desloc % 4096];
+    }
+    method gpu_escrever_byte_banco(banco: Decimal, desloc: Decimal,
+                                   valor: Decimal) {
+        let p = self.gpu_pagina_banco(banco, desloc, true);
+        if (p < 0) { return; }
+        self.gpu_bancos_paginas[banco][p][desloc % 4096] =
+            valor % 256;
+    }
+    // deslocamento global na VRAM total (todas as placas)
+    method gpu_ler_byte(desloc: Decimal) -> Decimal {
+        let tamanho_banco = self.video_mb * 1048576;
+        let banco = 0;
+        let resto = desloc;
+        while (resto >= tamanho_banco) {
+            resto = resto - tamanho_banco;
+            banco = banco + 1;
+        }
+        return self.gpu_ler_byte_banco(banco, resto);
+    }
+    method gpu_escrever_byte(desloc: Decimal, valor: Decimal) {
+        let tamanho_banco = self.video_mb * 1048576;
+        let banco = 0;
+        let resto = desloc;
+        while (resto >= tamanho_banco) {
+            resto = resto - tamanho_banco;
+            banco = banco + 1;
+        }
+        self.gpu_escrever_byte_banco(banco, resto, valor);
+    }
+    method gpu_por_pixel(x: Decimal, y: Decimal, cor: Decimal) {
+        if (x < 0 || y < 0 || x >= self.vesa_largura ||
+            y >= self.vesa_altura) { return; }
+        let bytes_pp = idiv(self.vesa_bpp, 8);
+        let pos = self.gpu_desloc_desenho() +
+                  (y * self.vesa_largura + x) * bytes_pp;
+        let banco_px = self.gpu_banco_da_linha(y);
+        let pagina = self.gpu_pagina_banco(banco_px, pos, true);
+        if (pagina < 0) { return; }
+        let desloc = pos % 4096;
+        if (desloc + bytes_pp <= 4096) {
+            self.gpu_bancos_paginas[banco_px][pagina][desloc] = cor % 256;
+            if (bytes_pp > 1) {
+                self.gpu_bancos_paginas[banco_px][pagina][desloc + 1] =
+                    idiv(cor, 256) % 256;
+            }
+            if (bytes_pp > 2) {
+                self.gpu_bancos_paginas[banco_px][pagina][desloc + 2] =
+                    idiv(cor, 65536) % 256;
+                self.gpu_bancos_paginas[banco_px][pagina][desloc + 3] =
+                    idiv(cor, 16777216) % 256;
+            }
+        } else {
+            let i = 0;
+            while (i < bytes_pp) {
+                self.gpu_escrever_byte_banco(banco_px, pos + i,
+                    idiv(cor, shl(1, i * 8)) % 256);
+                i = i + 1;
+            }
+        }
+        self.gpu_pixels = self.gpu_pixels + 1;
+        self.gpu_pixels_placa[banco_px] =
+            self.gpu_pixels_placa[banco_px] + 1;
+    }
+    method gpu_pixel_frente(x: Decimal, y: Decimal) -> Decimal {
+        let bytes_pp = idiv(self.vesa_bpp, 8);
+        let pos = self.gpu_desloc_frente() +
+                  (y * self.vesa_largura + x) * bytes_pp;
+        let v = 0;
+        let i = bytes_pp - 1;
+        while (i >= 0) {
+            v = v * 256 + self.gpu_ler_byte_banco(
+                self.gpu_banco_da_linha(y), pos + i);
+            i = i - 1;
+        }
+        return v;
+    }
+    method gpu_fill_rect(x0: Decimal, y0: Decimal, larg: Decimal,
+                         alt: Decimal, cor: Decimal) {
+        if (x0 < 0) { larg = larg + x0; x0 = 0; }
+        if (y0 < 0) { alt = alt + y0; y0 = 0; }
+        if (x0 + larg > self.vesa_largura) {
+            larg = self.vesa_largura - x0;
+        }
+        if (y0 + alt > self.vesa_altura) {
+            alt = self.vesa_altura - y0;
+        }
+        if (larg <= 0 || alt <= 0) { return; }
+        let bytes_pp = idiv(self.vesa_bpp, 8);
+        let y = 0;
+        while (y < alt) {
+            let pos = self.gpu_desloc_desenho() +
+                      ((y0 + y) * self.vesa_largura + x0) * bytes_pp;
+            let banco_linha = self.gpu_banco_da_linha(y0 + y);
+            let restantes = larg * bytes_pp;
+            while (restantes > 0) {
+                let pagina = self.gpu_pagina_banco(
+                    banco_linha, pos, true);
+                if (pagina < 0) { restantes = 0; }
+                else {
+                    let desloc_pag = pos % 4096;
+                    let trecho = 4096 - desloc_pag;
+                    if (trecho > restantes) { trecho = restantes; }
+                    let padrao = [cor % 256, idiv(cor, 256) % 256,
+                                  idiv(cor, 65536) % 256,
+                                  idiv(cor, 16777216) % 256];
+                    let i = 0;
+                    while (i < trecho) {
+                        self.gpu_bancos_paginas[banco_linha][pagina][desloc_pag + i] =
+                            padrao[(pos + i) % bytes_pp];
+                        i = i + 1;
+                    }
+                    pos = pos + trecho;
+                    restantes = restantes - trecho;
+                }
+            }
+            y = y + 1;
+        }
+        self.gpu_pixels = self.gpu_pixels + larg * alt;
+        let yy = 0;
+        while (yy < alt) {
+            let bb = self.gpu_banco_da_linha(y0 + yy);
+            self.gpu_pixels_placa[bb] =
+                self.gpu_pixels_placa[bb] + larg;
+            yy = yy + 1;
+        }
+    }
+    method gpu_pixel_desenho(x: Decimal, y: Decimal) -> Decimal {
+        let bytes_pp = idiv(self.vesa_bpp, 8);
+        let pos = self.gpu_desloc_desenho() +
+                  (y * self.vesa_largura + x) * bytes_pp;
+        let v = 0;
+        let i = bytes_pp - 1;
+        while (i >= 0) {
+            v = v * 256 + self.gpu_ler_byte_banco(
+                self.gpu_banco_da_linha(y), pos + i);
+            i = i - 1;
+        }
+        return v;
+    }
+    method gpu_param(i: Decimal) -> Decimal {
+        if (i < self.gpu_params.len()) { return self.gpu_params[i]; }
+        return 0;
+    }
+    // Motor de comandos da GPU GloFy (portas C8h comando/C9h dados,
+    // parametros dword little-endian): 1 modo, 2 fill rect,
+    // 3 blit, 4 linha, 5 triangulo cheio, 6 gradiente,
+    // 7 DMA RAM->VRAM, 8 fill VRAM, 9 present, 10 double buffer,
+    // 11 clear. Rasterizacao em software dentro da VM: a forca
+    // real continua sendo a do hospedeiro (limite honesto).
+    method gpu_executar_comando(cmd: Decimal) {
+        self.gpu_comandos = self.gpu_comandos + 1;
+        if (cmd == 1) {
+            let larg = self.gpu_param(0);
+            let alt = self.gpu_param(1);
+            let bpp = self.gpu_param(2);
+            if (larg >= 320 && larg <= 3840 && alt >= 200 &&
+                alt <= 2160 && (bpp == 16 || bpp == 32)) {
+                self.vesa_largura = larg;
+                self.vesa_altura = alt;
+                self.vesa_bpp = bpp;
+                self.vesa_modo = 1024;
+                self.video_modo = 1024;
+                self.gpu_frente = 0;
+            }
+        } else if (cmd == 11) {
+            self.gpu_fill_rect(0, 0, self.vesa_largura,
+                               self.vesa_altura, self.gpu_param(0));
+        } else if (cmd == 2) {
+            self.gpu_fill_rect(self.gpu_param(0), self.gpu_param(1),
+                               self.gpu_param(2), self.gpu_param(3),
+                               self.gpu_param(4));
+        } else if (cmd == 3) {
+            let sx = self.gpu_param(0);
+            let sy = self.gpu_param(1);
+            let dx = self.gpu_param(2);
+            let dy = self.gpu_param(3);
+            let larg = self.gpu_param(4);
+            let alt = self.gpu_param(5);
+            let copia = [];
+            let y = 0;
+            while (y < alt) {
+                let x = 0;
+                while (x < larg) {
+                    copia.push(self.gpu_pixel_desenho(sx + x, sy + y));
+                    x = x + 1;
+                }
+                y = y + 1;
+            }
+            y = 0;
+            while (y < alt) {
+                let x = 0;
+                while (x < larg) {
+                    self.gpu_por_pixel(dx + x, dy + y,
+                                       copia[y * larg + x]);
+                    x = x + 1;
+                }
+                y = y + 1;
+            }
+        } else if (cmd == 4) {
+            let x1 = self.gpu_param(0);
+            let y1 = self.gpu_param(1);
+            let x2 = self.gpu_param(2);
+            let y2 = self.gpu_param(3);
+            let cor = self.gpu_param(4);
+            let dx = x2 - x1;
+            if (dx < 0) { dx = 0 - dx; }
+            let dy = y2 - y1;
+            if (dy < 0) { dy = 0 - dy; }
+            let passos = dx;
+            if (dy > passos) { passos = dy; }
+            if (passos == 0) { passos = 1; }
+            let i = 0;
+            while (i <= passos) {
+                self.gpu_por_pixel(
+                    x1 + idiv((x2 - x1) * i, passos),
+                    y1 + idiv((y2 - y1) * i, passos), cor);
+                i = i + 1;
+            }
+        } else if (cmd == 5) {
+            // triangulo cheio por varredura (scanline)
+            let xs = [self.gpu_param(0), self.gpu_param(2),
+                      self.gpu_param(4)];
+            let ys = [self.gpu_param(1), self.gpu_param(3),
+                      self.gpu_param(5)];
+            let cor = self.gpu_param(6);
+            let ymin = ys[0];
+            let ymax = ys[0];
+            let vi = 1;
+            while (vi < 3) {
+                if (ys[vi] < ymin) { ymin = ys[vi]; }
+                if (ys[vi] > ymax) { ymax = ys[vi]; }
+                vi = vi + 1;
+            }
+            let y = ymin;
+            while (y <= ymax) {
+                let xmin = 0 - 1;
+                let xmax = 0 - 1;
+                let aresta = 0;
+                while (aresta < 3) {
+                    let a = aresta;
+                    let b = (aresta + 1) % 3;
+                    if ((ys[a] <= y && ys[b] > y) ||
+                        (ys[b] <= y && ys[a] > y)) {
+                        let xint = xs[a] + idiv(
+                            (xs[b] - xs[a]) * (y - ys[a]),
+                            ys[b] - ys[a]);
+                        if (xmin < 0 || xint < xmin) { xmin = xint; }
+                        if (xmax < 0 || xint > xmax) { xmax = xint; }
+                    }
+                    aresta = aresta + 1;
+                }
+                if (xmin >= 0) {
+                    let x = xmin;
+                    while (x <= xmax) {
+                        self.gpu_por_pixel(x, y, cor);
+                        x = x + 1;
+                    }
+                }
+                y = y + 1;
+            }
+        } else if (cmd == 6) {
+            let x0 = self.gpu_param(0);
+            let y0 = self.gpu_param(1);
+            let larg = self.gpu_param(2);
+            let alt = self.gpu_param(3);
+            let cor1 = self.gpu_param(4);
+            let cor2 = self.gpu_param(5);
+            let y = 0;
+            while (y < alt) {
+                let x = 0;
+                while (x < larg) {
+                    let t = 0;
+                    if (larg > 1) { t = idiv(x * 255, larg - 1); }
+                    let r = idiv(idiv(cor1, 65536) % 256 *
+                                 (255 - t) +
+                                 idiv(cor2, 65536) % 256 * t, 255);
+                    let g = idiv(idiv(cor1, 256) % 256 * (255 - t) +
+                                 idiv(cor2, 256) % 256 * t, 255);
+                    let b = idiv(cor1 % 256 * (255 - t) +
+                                 cor2 % 256 * t, 255);
+                    self.gpu_por_pixel(x0 + x, y0 + y,
+                                       r * 65536 + g * 256 + b);
+                    x = x + 1;
+                }
+                y = y + 1;
+            }
+        } else if (cmd == 7) {
+            let ram = self.gpu_param(0);
+            let hi_ram = 0;
+            while (hi_ram < self.gpu_param(1)) {
+                ram = ram + 4294967296;
+                hi_ram = hi_ram + 1;
+            }
+            let vram = self.gpu_param(2);
+            let hi_vram = 0;
+            while (hi_vram < self.gpu_param(3)) {
+                vram = vram + 4294967296;
+                hi_vram = hi_vram + 1;
+            }
+            let len = self.gpu_param(4);
+            let i = 0;
+            while (i < len) {
+                self.gpu_escrever_byte(vram + i,
+                                       self.ler_byte(ram + i));
+                i = i + 1;
+            }
+        } else if (cmd == 8) {
+            let vram = self.gpu_param(0);
+            let hi_vram2 = 0;
+            while (hi_vram2 < self.gpu_param(1)) {
+                vram = vram + 4294967296;
+                hi_vram2 = hi_vram2 + 1;
+            }
+            let len = self.gpu_param(2);
+            let cor = self.gpu_param(3);
+            let i = 0;
+            while (i < len) {
+                self.gpu_escrever_byte(vram + i,
+                                       idiv(cor, shl(1, (i % 4) * 8)) % 256);
+                i = i + 1;
+            }
+        } else if (cmd == 9) {
+            if (self.gpu_duplo == 1) {
+                self.gpu_frente = 1 - self.gpu_frente;
+            }
+            self.gpu_quadros = self.gpu_quadros + 1;
+        } else if (cmd == 10) {
+            self.gpu_duplo = self.gpu_param(0) % 2;
+        }
+        self.gpu_params = [];
+        self.gpu_param_pos = 0;
+    }
+    method gpu_texto() -> String {
+        let por_placa = "";
+        let i = 0;
+        while (i < self.gpu_quantidade) {
+            if (i > 0) { por_placa = por_placa + ","; }
+            por_placa = por_placa + text(self.gpu_pixels_placa[i]);
+            i = i + 1;
+        }
+        return "gpu: GloFy GPU placas=" + text(self.gpu_quantidade) +
+               " vram_mb_por_placa=" + text(self.video_mb) +
+               " vram_total_mb=" + text(self.gpu_vram_total_mb()) +
+               " vram_paginas=" + text(self.gpu_vram_paginas()) +
+               " modo=" + text(self.vesa_largura) + "x" +
+               text(self.vesa_altura) + "x" + text(self.vesa_bpp) +
+               " comandos=" + text(self.gpu_comandos) +
+               " pixels_motor=" + text(self.gpu_pixels) +
+               " pixels_por_placa=" + por_placa +
+               " quadros=" + text(self.gpu_quadros) +
+               " duplo=" + text(self.gpu_duplo);
+    }
     method configurar_sistema(nucleos: Decimal, armazenamento: Decimal) {
+        // cada maquina comporta ate 60 nucleos internos
+        if (nucleos < 1) { nucleos = 1; }
+        if (nucleos > 60) { nucleos = 60; }
         self.cpu_nucleos = nucleos; self.armazenamento = armazenamento;
+        self.smp_preparar();
+    }
+    method smp_preparar() {
+        if (self.smp_estado.len() >= 60) { return; }
+        self.smp_estado = zeros(60);
+        self.smp_estado[0] = 1;
+        self.smp_regs = zeros(480);
+        self.smp_regs32 = zeros(480);
+        self.smp_regs64lo = zeros(960);
+        self.smp_regs64hi = zeros(960);
+        self.smp_segs = zeros(360);
+        self.smp_seg_base = zeros(360);
+        self.smp_seg_limite = zeros(360);
+        self.smp_seg_d = zeros(360);
+        self.smp_seg_l = zeros(360);
+        self.smp_ip = zeros(60);
+        self.smp_rip_hi = zeros(60);
+        self.smp_flags = zeros(60);
+        self.smp_cr0 = zeros(60);
+        self.smp_cr3 = zeros(60);
+        self.smp_cr4 = zeros(60);
+        self.smp_efer_lo = zeros(60);
+        self.smp_efer_hi = zeros(60);
+        self.smp_pm = zeros(60);
+        self.smp_longo = zeros(60);
+        self.smp_gdtr_base = zeros(60);
+        self.smp_gdtr_limite = zeros(60);
+        self.smp_idtr_base = zeros(60);
+        self.smp_idtr_limite = zeros(60);
+        self.smp_fpu = zeros(480);
+        self.smp_fpu_topo = zeros(60);
+        self.smp_xmm = zeros(15360);
+        self.smp_apic = zeros(15360);
+        self.smp_apic_timer = zeros(60);
+        self.smp_irq = zeros(3840);
+        self.smp_irq_n = zeros(60);
+        self.smp_instrucoes = zeros(60);
+        self.smp_ipi = zeros(60);
+    }
+    method nucleos_montados() -> Decimal { return self.cpu_nucleos; }
+    method nucleo_atual() -> Decimal { return self.smp_atual; }
+
+    // ----- SMP: 32 vCPUs, contexto completo por nucleo -----
+    // smp_estado: 0 parado wait-for-SIPI, 1 executando,
+    //             2 em HLT (acorda com IPI/IRQ), 3 trap do nucleo
+    method smp_salvar(n: Decimal) {
+        let i = 0;
+        while (i < 8) {
+            self.smp_regs[n * 8 + i] = self.regs[i];
+            self.smp_regs32[n * 8 + i] = self.regs32[i];
+            self.smp_fpu[n * 8 + i] = self.fpu[i];
+            i = i + 1;
+        }
+        i = 0;
+        while (i < 16) {
+            self.smp_regs64lo[n * 16 + i] = self.regs64lo[i];
+            self.smp_regs64hi[n * 16 + i] = self.regs64hi[i];
+            i = i + 1;
+        }
+        i = 0;
+        while (i < 6) {
+            self.smp_segs[n * 6 + i] = self.segs[i];
+            self.smp_seg_base[n * 6 + i] = self.seg_base[i];
+            self.smp_seg_limite[n * 6 + i] = self.seg_limite[i];
+            self.smp_seg_d[n * 6 + i] = self.seg_d[i];
+            self.smp_seg_l[n * 6 + i] = self.seg_l[i];
+            i = i + 1;
+        }
+        i = 0;
+        while (i < 256) {
+            self.smp_xmm[n * 256 + i] = self.xmm[i];
+            self.smp_apic[n * 256 + i] = self.apic[i];
+            i = i + 1;
+        }
+        self.smp_ip[n] = self.ip;
+        self.smp_rip_hi[n] = self.rip_hi;
+        self.smp_flags[n] = self.cf + self.pf * 4 + self.af * 16 +
+            self.zf * 64 + self.sf * 128 + self.intf * 512 +
+            self.df * 1024 + self.of * 2048;
+        self.smp_cr0[n] = self.cr0; self.smp_cr3[n] = self.cr3;
+        self.smp_cr4[n] = self.cr4;
+        self.smp_efer_lo[n] = self.efer_lo;
+        self.smp_efer_hi[n] = self.efer_hi;
+        self.smp_pm[n] = self.pm_ativo;
+        self.smp_longo[n] = self.modo_longo;
+        self.smp_gdtr_base[n] = self.gdtr_base;
+        self.smp_gdtr_limite[n] = self.gdtr_limite;
+        self.smp_idtr_base[n] = self.idtr_base;
+        self.smp_idtr_limite[n] = self.idtr_limite;
+        self.smp_fpu_topo[n] = self.fpu_topo;
+        self.smp_apic_timer[n] = self.apic_timer;
+        self.smp_instrucoes[n] = self.instrucoes;
+        let q = self.irq_fila.len();
+        if (q > 64) { q = 64; }
+        self.smp_irq_n[n] = q;
+        i = 0;
+        while (i < q) {
+            self.smp_irq[n * 64 + i] = self.irq_fila[i];
+            i = i + 1;
+        }
+    }
+    method smp_carregar(n: Decimal) {
+        let i = 0;
+        while (i < 8) {
+            self.regs[i] = self.smp_regs[n * 8 + i];
+            self.regs32[i] = self.smp_regs32[n * 8 + i];
+            self.fpu[i] = self.smp_fpu[n * 8 + i];
+            i = i + 1;
+        }
+        i = 0;
+        while (i < 16) {
+            self.regs64lo[i] = self.smp_regs64lo[n * 16 + i];
+            self.regs64hi[i] = self.smp_regs64hi[n * 16 + i];
+            i = i + 1;
+        }
+        i = 0;
+        while (i < 6) {
+            self.segs[i] = self.smp_segs[n * 6 + i];
+            self.seg_base[i] = self.smp_seg_base[n * 6 + i];
+            self.seg_limite[i] = self.smp_seg_limite[n * 6 + i];
+            self.seg_d[i] = self.smp_seg_d[n * 6 + i];
+            self.seg_l[i] = self.smp_seg_l[n * 6 + i];
+            i = i + 1;
+        }
+        i = 0;
+        while (i < 256) {
+            self.xmm[i] = self.smp_xmm[n * 256 + i];
+            self.apic[i] = self.smp_apic[n * 256 + i];
+            i = i + 1;
+        }
+        self.ip = self.smp_ip[n];
+        self.rip_hi = self.smp_rip_hi[n];
+        let f = self.smp_flags[n];
+        self.cf = band(f, 1);
+        self.pf = idiv(band(f, 4), 4);
+        self.af = idiv(band(f, 16), 16);
+        self.zf = idiv(band(f, 64), 64);
+        self.sf = idiv(band(f, 128), 128);
+        self.intf = idiv(band(f, 512), 512);
+        self.df = idiv(band(f, 1024), 1024);
+        self.of = idiv(band(f, 2048), 2048);
+        self.cr0 = self.smp_cr0[n]; self.cr3 = self.smp_cr3[n];
+        self.cr4 = self.smp_cr4[n];
+        self.efer_lo = self.smp_efer_lo[n];
+        self.efer_hi = self.smp_efer_hi[n];
+        self.pm_ativo = self.smp_pm[n];
+        self.modo_longo = self.smp_longo[n];
+        self.gdtr_base = self.smp_gdtr_base[n];
+        self.gdtr_limite = self.smp_gdtr_limite[n];
+        self.idtr_base = self.smp_idtr_base[n];
+        self.idtr_limite = self.smp_idtr_limite[n];
+        self.fpu_topo = self.smp_fpu_topo[n];
+        self.apic_timer = self.smp_apic_timer[n];
+        self.instrucoes = self.smp_instrucoes[n];
+        self.irq_fila = [];
+        i = 0;
+        while (i < self.smp_irq_n[n]) {
+            self.irq_fila.push(self.smp_irq[n * 64 + i]);
+            i = i + 1;
+        }
+        self.smp_atual = n;
+    }
+    method smp_zerar_contexto(n: Decimal) {
+        let i = 0;
+        while (i < 512) {
+            if (i < 256) {
+                self.smp_regs[n * 8 + i % 8] = 0;
+                self.smp_xmm[n * 256 + i] = 0;
+                self.smp_apic[n * 256 + i] = 0;
+            }
+            self.smp_regs64lo[n * 16 + i % 16] = 0;
+            self.smp_regs64hi[n * 16 + i % 16] = 0;
+            i = i + 1;
+        }
+        i = 0;
+        while (i < 8) {
+            self.smp_regs32[n * 8 + i] = 0;
+            self.smp_fpu[n * 8 + i] = 0;
+            i = i + 1;
+        }
+        i = 0;
+        while (i < 6) {
+            self.smp_segs[n * 6 + i] = 0;
+            self.smp_seg_base[n * 6 + i] = 0;
+            self.smp_seg_limite[n * 6 + i] = 0;
+            self.smp_seg_d[n * 6 + i] = 0;
+            self.smp_seg_l[n * 6 + i] = 0;
+            i = i + 1;
+        }
+        self.smp_ip[n] = 0; self.smp_rip_hi[n] = 0;
+        self.smp_flags[n] = 0;
+        self.smp_cr0[n] = 0; self.smp_cr3[n] = 0; self.smp_cr4[n] = 0;
+        self.smp_efer_lo[n] = 0; self.smp_efer_hi[n] = 0;
+        self.smp_pm[n] = 0; self.smp_longo[n] = 0;
+        self.smp_gdtr_base[n] = 0; self.smp_gdtr_limite[n] = 0;
+        self.smp_idtr_base[n] = 0; self.smp_idtr_limite[n] = 0;
+        self.smp_fpu_topo[n] = 0; self.smp_apic_timer[n] = 0;
+        self.smp_irq_n[n] = 0;
+    }
+    method smp_rodando() -> Decimal {
+        if (self.smp_estado.len() == 0) { return 0; }
+        let total = 0;
+        let n = 0;
+        while (n < self.cpu_nucleos) {
+            if (self.smp_estado[n] == 1) { total = total + 1; }
+            n = n + 1;
+        }
+        return total;
+    }
+    method smp_estado_nucleo(n: Decimal) -> Decimal {
+        if (n >= self.smp_estado.len()) { return 0; }
+        return self.smp_estado[n];
+    }
+    method smp_instrucoes_nucleo(n: Decimal) -> Decimal {
+        if (n == self.smp_atual) { return self.instrucoes; }
+        if (n >= self.smp_instrucoes.len()) { return 0; }
+        return self.smp_instrucoes[n];
+    }
+    method smp_instrucoes_total() -> Decimal {
+        if (self.smp_instrucoes.len() == 0) {
+            return self.instrucoes;
+        }
+        let total = self.instrucoes - self.smp_instrucoes[self.smp_atual];
+        let n = 0;
+        while (n < 60) {
+            total = total + self.smp_instrucoes[n];
+            n = n + 1;
+        }
+        return total;
+    }
+    method smp_ipi_total() -> Decimal {
+        let total = 0;
+        let n = 0;
+        while (n < self.smp_ipi.len()) {
+            total = total + self.smp_ipi[n];
+            n = n + 1;
+        }
+        return total;
+    }
+    // IPI pelo LAPIC ICR / x2APIC: entrega 5=INIT, 6=SIPI,
+    // 0=fixed, 4=NMI. destino: APIC ID, ou -1 todos menos eu,
+    // -2 todos incluindo eu.
+    method smp_entregar_ipi(destino: Decimal, entrega: Decimal,
+                            vetor: Decimal) {
+        let n = 0;
+        while (n < self.cpu_nucleos) {
+            let alvo = false;
+            if (destino >= 0 && n == destino) { alvo = true; }
+            if (destino == 0 - 1 && n != self.smp_atual) { alvo = true; }
+            if (destino == 0 - 2) { alvo = true; }
+            if (alvo) {
+                self.smp_ipi[n] = self.smp_ipi[n] + 1;
+                if (entrega == 5) {
+                    // INIT: AP volta a wait-for-SIPI (BSP nao se
+                    // reseta a si mesmo nesta camada)
+                    if (n != 0) {
+                        self.smp_zerar_contexto(n);
+                        self.smp_estado[n] = 0;
+                    }
+                } else if (entrega == 6) {
+                    // SIPI: AP acorda em modo real CS=vetor<<8 IP=0
+                    if (n != 0 && self.smp_estado[n] == 0) {
+                        self.smp_zerar_contexto(n);
+                        self.smp_segs[n * 6 + 1] = vetor * 256;
+                        self.smp_ip[n] = 0;
+                        self.smp_estado[n] = 1;
+                    }
+                } else {
+                    let v = vetor;
+                    if (entrega == 4) { v = 2; }
+                    if (n == self.smp_atual) {
+                        self.enfileirar_irq(v);
+                    } else if (self.smp_irq_n[n] < 64) {
+                        self.smp_irq[n * 64 + self.smp_irq_n[n]] = v;
+                        self.smp_irq_n[n] = self.smp_irq_n[n] + 1;
+                    }
+                    if (self.smp_estado[n] == 2) {
+                        self.smp_estado[n] = 1;
+                    }
+                }
+            }
+            n = n + 1;
+        }
+    }
+    method smp_texto() -> String {
+        if (self.smp_estado.len() == 0) {
+            return "smp: nucleos=" + text(self.cpu_nucleos) +
+                   " rodando=0 wait_sipi=" +
+                   text(self.cpu_nucleos - 1) + " hlt=0 ipi=0";
+        }
+        let rodando = 0;
+        let parados = 0;
+        let hlt = 0;
+        let n = 0;
+        while (n < self.cpu_nucleos) {
+            if (self.smp_estado[n] == 1) { rodando = rodando + 1; }
+            if (self.smp_estado[n] == 0) { parados = parados + 1; }
+            if (self.smp_estado[n] == 2) { hlt = hlt + 1; }
+            n = n + 1;
+        }
+        let por_nucleo = "";
+        n = 0;
+        while (n < self.cpu_nucleos) {
+            if (n > 0) { por_nucleo = por_nucleo + ","; }
+            por_nucleo = por_nucleo +
+                text(self.smp_instrucoes_nucleo(n));
+            n = n + 1;
+        }
+        return "smp: nucleos=" + text(self.cpu_nucleos) +
+               " rodando=" + text(rodando) +
+               " wait_sipi=" + text(parados) +
+               " hlt=" + text(hlt) +
+               " ipi=" + text(self.smp_ipi_total()) +
+               " instrucoes_por_nucleo=" + por_nucleo;
     }
     method rede_modo_atual() -> Decimal { return self.rede_modo; }
     method rede_cabo_atual() -> Decimal { return self.rede_cabo; }
@@ -541,8 +1391,12 @@ component MaquinaX86 {
                " notas=" + text(self.audio_notas) +
                " | usb=" + text(self.usb_ativo) +
                " disp=" + text(self.usb_dispositivos) +
-               " | video=" + text(self.video_mb) + "MB" +
+               " | video=" + text(self.gpu_quantidade) + "x" +
+               text(self.video_mb) + "MB" +
                " | nucleos=" + text(self.cpu_nucleos) +
+               " smp_rodando=" + text(self.smp_rodando()) +
+               " ram_gb_montada=" +
+               text(idiv(self.limite_paginas, 262144)) +
                " | armazenamento=" + text(self.armazenamento) +
                " | " + self.rede_quadros_texto() +
                " | modo=" + text(self.video_modo) +
@@ -558,7 +1412,11 @@ component MaquinaX86 {
 
     // ----- registradores -----
     method reg16(i: Decimal) -> Decimal { return self.regs[i]; }
-    method por_reg16(i: Decimal, v: Decimal) { self.regs[i] = v % 65536; }
+    method por_reg16(i: Decimal, v: Decimal) {
+        self.regs[i] = ((v % 65536) + 65536) % 65536;
+        self.regs32[i] = idiv(self.regs32[i], 65536) * 65536 +
+                         self.regs[i];
+    }
 
     method reg8(i: Decimal) -> Decimal {
         if (i < 4) { return self.regs[i] % 256; }
@@ -569,8 +1427,13 @@ component MaquinaX86 {
         let valor = v % 256;
         if (i < 4) {
             self.regs[i] = idiv(self.regs[i], 256) * 256 + valor;
+            self.regs32[i] = idiv(self.regs32[i], 65536) * 65536 +
+                             self.regs[i];
         } else {
             self.regs[i - 4] = self.regs[i - 4] % 256 + valor * 256;
+            self.regs32[i - 4] =
+                idiv(self.regs32[i - 4], 65536) * 65536 +
+                self.regs[i - 4];
         }
     }
 
@@ -924,6 +1787,170 @@ component MaquinaX86 {
         return true;
     }
 
+    // ----- ACPI: RSDP/RSDT/XSDT/MADT/FADT/DSDT -----
+    // MADT lista 1 LAPIC por nucleo montado (descoberta SMP do
+    // sistema convidado). Tabelas em E0000h (area de firmware).
+    method acpi_por32(dados: List<Decimal>, pos: Decimal, v: Decimal) {
+        dados[pos] = v % 256;
+        dados[pos + 1] = idiv(v, 256) % 256;
+        dados[pos + 2] = idiv(v, 65536) % 256;
+        dados[pos + 3] = idiv(v, 16777216) % 256;
+    }
+    method acpi_por16(dados: List<Decimal>, pos: Decimal, v: Decimal) {
+        dados[pos] = v % 256;
+        dados[pos + 1] = idiv(v, 256) % 256;
+    }
+    method acpi_cabecalho(dados: List<Decimal>, assinatura: String,
+                          revisao: Decimal) {
+        let i = 0;
+        while (i < 4) {
+            dados[i] = codigo_ascii(assinatura.char_at(i));
+            i = i + 1;
+        }
+        self.acpi_por32(dados, 4, dados.len());
+        dados[8] = revisao;
+        let oem = "GLOFY ";
+        i = 0;
+        while (i < 6) {
+            dados[10 + i] = codigo_ascii(oem.char_at(i));
+            i = i + 1;
+        }
+        let tabela = "GLOFYVM ";
+        i = 0;
+        while (i < 8) {
+            dados[16 + i] = codigo_ascii(tabela.char_at(i));
+            i = i + 1;
+        }
+        self.acpi_por32(dados, 24, 1);
+        let criador = "GVM ";
+        i = 0;
+        while (i < 4) {
+            dados[28 + i] = codigo_ascii(criador.char_at(i));
+            i = i + 1;
+        }
+        self.acpi_por32(dados, 32, 1);
+    }
+    method acpi_gravar(base: Decimal, dados: List<Decimal>,
+                       pos_checksum: Decimal) {
+        dados[pos_checksum] = 0;
+        let soma = 0;
+        let i = 0;
+        while (i < dados.len()) {
+            soma = soma + dados[i];
+            i = i + 1;
+        }
+        dados[pos_checksum] = (256 - soma % 256) % 256;
+        i = 0;
+        while (i < dados.len()) {
+            self.escrever_fisico(base + i, dados[i]);
+            i = i + 1;
+        }
+    }
+    method instalar_acpi() {
+        let n = self.cpu_nucleos;
+        self.acpi_madt_nucleos = n;
+        // MADT em E2000h: cabecalho 44 + LAPICs + IOAPIC + ISO
+        let madt = zeros(44 + n * 8 + 12 + 10);
+        self.acpi_cabecalho(madt, "APIC", 5);
+        self.acpi_por32(madt, 36, 4276092928);
+        self.acpi_por32(madt, 40, 1);
+        let pos = 44;
+        let i = 0;
+        while (i < n) {
+            madt[pos] = 0; madt[pos + 1] = 8;
+            madt[pos + 2] = i; madt[pos + 3] = i;
+            self.acpi_por32(madt, pos + 4, 1);
+            pos = pos + 8;
+            i = i + 1;
+        }
+        madt[pos] = 1; madt[pos + 1] = 12; madt[pos + 2] = 0;
+        self.acpi_por32(madt, pos + 4, 4273995776);
+        self.acpi_por32(madt, pos + 8, 0);
+        pos = pos + 12;
+        madt[pos] = 2; madt[pos + 1] = 10;
+        madt[pos + 2] = 0; madt[pos + 3] = 0;
+        self.acpi_por32(madt, pos + 4, 2);
+        self.acpi_por16(madt, pos + 8, 0);
+        self.acpi_gravar(925696, madt, 9);
+        // DSDT em E4000h (cabecalho; namespace minimo)
+        let dsdt = zeros(36);
+        self.acpi_cabecalho(dsdt, "DSDT", 2);
+        self.acpi_gravar(933888, dsdt, 9);
+        // FADT em E3000h
+        let fadt = zeros(276);
+        self.acpi_cabecalho(fadt, "FACP", 6);
+        self.acpi_por32(fadt, 40, 933888);
+        fadt[45] = 1;
+        self.acpi_por16(fadt, 46, 9);
+        self.acpi_por32(fadt, 48, 178);
+        fadt[52] = 241; fadt[53] = 240;
+        self.acpi_por32(fadt, 56, 1536);
+        self.acpi_por32(fadt, 64, 1540);
+        self.acpi_por32(fadt, 76, 1548);
+        fadt[88] = 4; fadt[89] = 2; fadt[91] = 4;
+        self.acpi_por32(fadt, 136, 933888);
+        self.acpi_gravar(929792, fadt, 9);
+        // XSDT em E1000h / RSDT em E1800h: MADT + FADT
+        let xsdt = zeros(36 + 16);
+        self.acpi_cabecalho(xsdt, "XSDT", 1);
+        self.acpi_por32(xsdt, 36, 925696);
+        self.acpi_por32(xsdt, 44, 929792);
+        self.acpi_gravar(921600, xsdt, 9);
+        let rsdt = zeros(36 + 8);
+        self.acpi_cabecalho(rsdt, "RSDT", 1);
+        self.acpi_por32(rsdt, 36, 925696);
+        self.acpi_por32(rsdt, 40, 929792);
+        self.acpi_gravar(923648, rsdt, 9);
+        // RSDP em E0000h (ACPI 2.0, XSDT)
+        let rsdp = zeros(36);
+        let assinatura = "RSD PTR ";
+        i = 0;
+        while (i < 8) {
+            rsdp[i] = codigo_ascii(assinatura.char_at(i));
+            i = i + 1;
+        }
+        let oem2 = "GLOFY ";
+        i = 0;
+        while (i < 6) {
+            rsdp[9 + i] = codigo_ascii(oem2.char_at(i));
+            i = i + 1;
+        }
+        rsdp[15] = 2;
+        self.acpi_por32(rsdp, 16, 923648);
+        self.acpi_por32(rsdp, 20, 36);
+        self.acpi_por32(rsdp, 24, 921600);
+        // checksum ACPI 1.0 (20 bytes) e estendido (36 bytes)
+        rsdp[8] = 0;
+        let soma20 = 0;
+        i = 0;
+        while (i < 20) { soma20 = soma20 + rsdp[i]; i = i + 1; }
+        rsdp[8] = (256 - soma20 % 256) % 256;
+        self.acpi_gravar(917504, rsdp, 32);
+    }
+    method acpi_madt_nucleos_atual() -> Decimal {
+        return self.acpi_madt_nucleos;
+    }
+    // mapa E820: [base, tamanho, tipo] da RAM montada (ate 2 TiB)
+    method e820_entrada(indice: Decimal) -> List<Decimal> {
+        let ram = self.limite_paginas * 4096;
+        if (indice == 0) { return [0, 655360, 1]; }
+        if (indice == 1) { return [655360, 393216, 2]; }
+        if (indice == 2) {
+            let fim = ram;
+            if (fim > 3758096384) { fim = 3758096384; }
+            if (fim > 1048576) {
+                return [1048576, fim - 1048576, 1];
+            }
+            return [0, 0, 0];
+        }
+        if (indice == 3) { return [3758096384, 268435456, 2]; }
+        if (indice == 4) { return [4026531840, 268435456, 2]; }
+        if (indice == 5 && ram > 4294967296) {
+            return [4294967296, ram - 4294967296, 1];
+        }
+        return [0, 0, 0];
+    }
+
     // ----- BIOS -----
     method bios(numero: Decimal) {
         let ah = self.reg8(4);
@@ -1094,6 +2121,67 @@ component MaquinaX86 {
             }
             return;
         }
+        if (numero == 21) {
+            // int 15h: mapa de memoria da RAM montada (ate 2 TiB)
+            if (self.regs[0] == 59360) {
+                let indice = self.regs[3];
+                let entrada = self.e820_entrada(indice);
+                if (entrada[1] == 0) {
+                    self.cf = 1;
+                    self.por_reg8(4, 134);
+                    return;
+                }
+                let destino = self.linear(0, self.regs[7]);
+                self.escrever_dword(destino,
+                                    entrada[0] % 4294967296);
+                self.escrever_dword(destino + 4,
+                                    idiv(entrada[0], 4294967296));
+                self.escrever_dword(destino + 8,
+                                    entrada[1] % 4294967296);
+                self.escrever_dword(destino + 12,
+                                    idiv(entrada[1], 4294967296));
+                self.escrever_dword(destino + 16, entrada[2]);
+                self.sincronizar_regs32();
+                self.por_reg32(0, 1396788560);
+                let proxima = self.e820_entrada(indice + 1);
+                if (proxima[1] == 0) { self.por_reg32(3, 0); }
+                else { self.por_reg32(3, indice + 1); }
+                self.por_reg32(1, 20);
+                self.cf = 0;
+                return;
+            }
+            if (self.regs[0] == 59393) {
+                let ram = self.limite_paginas * 4096;
+                let baixo = 15360;
+                if (ram < 16777216) {
+                    baixo = idiv(ram - 1048576, 1024);
+                }
+                let alto = 0;
+                if (ram > 16777216) {
+                    alto = idiv(ram - 16777216, 65536);
+                    if (alto > 65535) { alto = 65535; }
+                }
+                self.por_reg16(0, baixo);
+                self.por_reg16(3, alto);
+                self.por_reg16(1, baixo);
+                self.por_reg16(2, alto);
+                self.cf = 0;
+                return;
+            }
+            if (ah == 136) {
+                let ram2 = self.limite_paginas * 4096;
+                let kb = 0;
+                if (ram2 > 1048576) {
+                    kb = idiv(ram2 - 1048576, 1024);
+                    if (kb > 65535) { kb = 65535; }
+                }
+                self.por_reg16(0, kb);
+                self.cf = 0;
+                return;
+            }
+            self.cf = 1;
+            return;
+        }
         if (numero == 22) {
             // int 16h teclado
             if (ah == 0 || ah == 16) {
@@ -1156,8 +2244,13 @@ component MaquinaX86 {
         self.regs[i] = self.regs32[i] % 65536;
     }
     method sincronizar_regs32() {
+        // mescla: metade baixa vem de regs, metade alta preservada
         let i = 0;
-        while (i < 8) { self.regs32[i] = self.regs[i]; i = i + 1; }
+        while (i < 8) {
+            self.regs32[i] = idiv(self.regs32[i], 65536) * 65536 +
+                             self.regs[i];
+            i = i + 1;
+        }
     }
 
     // carrega descritor da GDT para o segmento idx (0 ES..5 GS)
@@ -1420,6 +2513,8 @@ component MaquinaX86 {
         self.regs64hi[4] = idiv(rsp, 4294967296);
         self.ip = ip_inicial % 4294967296;
         self.rip_hi = idiv(ip_inicial, 4294967296);
+        self.smp_preparar();
+        self.instalar_acpi();
         self.estado = "executando";
     }
     method interrupcoes_hw_total() -> Decimal {
@@ -1522,7 +2617,14 @@ component MaquinaX86 {
     // LAPIC MMIO em FEE00000h (registradores de 32 bits)
     method apic_ler(desloc: Decimal) -> Decimal {
         let idx = idiv(desloc, 4);
-        if (idx == 8) { return 0; }              // ID
+        if (idx == 8) {                          // ID do nucleo atual
+            let idb = self.smp_atual * 16777216;
+            let pos_id = desloc % 4;
+            if (pos_id == 0) { return idb % 256; }
+            if (pos_id == 1) { return idiv(idb, 256) % 256; }
+            if (pos_id == 2) { return idiv(idb, 65536) % 256; }
+            return self.smp_atual;
+        }
         if (idx == 12) { return 786437; }        // versao 0x000C0011
         if (idx == 228) { return self.apic_timer; } // contagem atual
         if (idx < 256) {
@@ -1551,8 +2653,112 @@ component MaquinaX86 {
         self.apic[idx] = atual;
         if (idx == 224) { self.apic_timer = atual; } // contagem inicial
         if (idx == 44) { self.apic[idx] = 0; }      // EOI
+        if (idx == 192 && pos == 3) {
+            // ICR baixo completo: dispara INIT/SIPI/IPI
+            let entrega = idiv(atual, 256) % 8;
+            let nivel = idiv(atual, 16384) % 2;
+            let atalho = idiv(atual, 262144) % 4;
+            let destino = idiv(self.apic[196], 16777216);
+            if (atalho == 1) { destino = self.smp_atual; }
+            if (atalho == 2) { destino = 0 - 2; }
+            if (atalho == 3) { destino = 0 - 1; }
+            if (!(entrega == 5 && nivel == 0)) {
+                self.smp_entregar_ipi(destino, entrega, atual % 256);
+            }
+        }
     }
     method apic_reg(idx: Decimal) -> Decimal { return self.apic[idx]; }
+
+    // CPUID com topologia SMP: folha 1 (HTT + APIC ID + logicos),
+    // 4 (deterministico), B (x2APIC topology), 80000008h (nucleos)
+    method cpuid_folha(folha: Decimal, sub: Decimal) -> List<Decimal> {
+        let n = self.cpu_nucleos;
+        if (folha == 0) {
+            return [11, 1181707335, 774780472, 2018334329];
+        }
+        if (folha == 1) {
+            let ebx = self.smp_atual * 16777216 + n * 65536 + 2048;
+            // ECX: x2APIC (21) ; EDX: FPU VME DE PSE TSC MSR PAE
+            // APIC SEP MTRR PGE CMOV PAT PSE36 CLFSH MMX FXSR
+            // SSE SSE2 HTT
+            let edx = 1 + 2 + 4 + 8 + 16 + 32 + 64 + 512 + 2048 +
+                      4096 + 8192 + 32768 + 65536 + 131072 + 524288 +
+                      8388608 + 16777216 + 33554432 + 67108864 +
+                      268435456;
+            return [1589, ebx, 2097152, edx];
+        }
+        if (folha == 4) {
+            if (sub == 0) {
+                return [(n - 1) * 67108864 + 33, 29360191, 63, 0];
+            }
+            return [0, 0, 0, 0];
+        }
+        if (folha == 11) {
+            if (sub == 0) { return [1, n, 256, self.smp_atual]; }
+            if (sub == 1) { return [5, n, 513, self.smp_atual]; }
+            return [0, 0, 0, self.smp_atual];
+        }
+        if (folha == 2147483648) {
+            return [2147483656, 0, 0, 0];
+        }
+        if (folha == 2147483649) {
+            // EDX: long mode (29) + NX (20); ECX: LAHF (0)
+            return [0, 0, 1, 536870912 + 1048576];
+        }
+        if (folha == 2147483656) {
+            // EAX: 41 bits fisicos (2 TiB) / 48 virtuais
+            return [41 + 48 * 256, 0, n - 1, 0];
+        }
+        return [0, 0, 0, 0];
+    }
+    // MSR: EFER, IA32_APIC_BASE e x2APIC (800h..83Fh)
+    method msr_ler(msr: Decimal) -> List<Decimal> {
+        if (msr == 3221225600) {
+            return [self.efer_lo, self.efer_hi];
+        }
+        if (msr == 27) {
+            let lo = 4276092928 + 2048;
+            if (self.smp_atual == 0) { lo = lo + 256; }
+            if (self.x2apic_ativo == 1) { lo = lo + 1024; }
+            return [lo, 0];
+        }
+        if (msr >= 2048 && msr < 2112) {
+            let idx = (msr - 2048) * 4;
+            if (msr == 2050) { return [self.smp_atual, 0]; }
+            if (idx == 228) { return [self.apic_timer, 0]; }
+            if (idx < 256) { return [self.apic[idx], 0]; }
+        }
+        return [0, 0];
+    }
+    method msr_escrever(msr: Decimal, lo: Decimal, hi: Decimal) {
+        if (msr == 3221225600) {
+            self.efer_lo = lo; self.efer_hi = hi;
+            return;
+        }
+        if (msr == 27) {
+            if (band(lo, 1024) != 0) { self.x2apic_ativo = 1; }
+            return;
+        }
+        if (msr >= 2048 && msr < 2112) {
+            let idx = (msr - 2048) * 4;
+            if (msr == 2096) {
+                // x2APIC ICR: EDX = destino, EAX = comando
+                let entrega = idiv(lo, 256) % 8;
+                let atalho = idiv(lo, 262144) % 4;
+                let destino = hi;
+                if (atalho == 1) { destino = self.smp_atual; }
+                if (atalho == 2) { destino = 0 - 2; }
+                if (atalho == 3) { destino = 0 - 1; }
+                self.smp_entregar_ipi(destino, entrega, lo % 256);
+                return;
+            }
+            if (idx < 256) {
+                self.apic[idx] = lo;
+                if (idx == 224) { self.apic_timer = lo; }
+                if (idx == 44) { self.apic[idx] = 0; }
+            }
+        }
+    }
 
     // ----- FPU x87 (subconjunto) e SSE (subconjunto) -----
     method fpu_empurrar(v: Decimal) {
@@ -2110,6 +3316,12 @@ component MaquinaX86 {
         if (modo == 280 + 8) { let r = [1024, 768, 32]; return r; }
         if (modo == 291) { let r = [1280, 1024, 32]; return r; }
         if (modo == 261) { let r = [640, 480, 8]; return r; }
+        if (modo == 451) { let r = [1366, 768, 32]; return r; }
+        if (modo == 452) { let r = [1600, 900, 32]; return r; }
+        if (modo == 448) { let r = [1920, 1080, 32]; return r; }
+        if (modo == 449) { let r = [2560, 1440, 32]; return r; }
+        if (modo == 453) { let r = [3440, 1440, 32]; return r; }
+        if (modo == 450) { let r = [3840, 2160, 32]; return r; }
         let r = [0, 0, 0];
         return r;
     }
@@ -2127,7 +3339,7 @@ component MaquinaX86 {
             self.escrever_dword(buffer + 6, 0);
             self.escrever_dword(buffer + 10, 1);
             // lista de modos em 0000:9000h
-            let modos = [261, 280, 277, 279, 288, 291, 65535];
+            let modos = [261, 280, 277, 279, 288, 291, 451, 452, 448, 449, 453, 450, 65535];
             let i = 0;
             while (i < modos.len()) {
                 self.escrever_palavra(36864 + i * 2, modos[i]);
@@ -2182,7 +3394,7 @@ component MaquinaX86 {
             self.vesa_altura = dim[1];
             self.vesa_bpp = dim[2];
             self.video_modo = self.vesa_modo;
-            self.vesa_fb = zeros(idiv(dim[0] * dim[1] * dim[2], 8));
+            self.gpu_frente = 0;
             self.por_reg16(0, 79);
             return true;
         }
@@ -2195,15 +3407,7 @@ component MaquinaX86 {
         return true;
     }
     method vesa_pixel(x: Decimal, y: Decimal) -> Decimal {
-        let bytes_pp = idiv(self.vesa_bpp, 8);
-        let pos = (y * self.vesa_largura + x) * bytes_pp;
-        let v = 0;
-        let i = bytes_pp - 1;
-        while (i >= 0) {
-            v = v * 256 + self.vesa_fb[pos + i];
-            i = i - 1;
-        }
-        return v;
+        return self.gpu_pixel_frente(x, y);
     }
 
     // ----- EFI: firmware com Boot Services (trampolins) -----
@@ -2252,18 +3456,39 @@ component MaquinaX86 {
                             self.regs64hi[8] * 4294967296;
             let ptr_desc = self.regs64lo[9] +
                            self.regs64hi[9] * 4294967296;
-            self.escrever_dword(ptr_tam, 48);
+            // 2 descritores: 1 MiB..4 GiB e acima de 4 GiB
+            // (RAM montada ate 2 TiB, paginas de 4 KiB)
+            let paginas_baixas = self.limite_paginas - 256;
+            if (paginas_baixas > 1048320) {
+                paginas_baixas = 1048320;
+            }
+            if (paginas_baixas < 0) { paginas_baixas = 0; }
+            let paginas_altas = 0;
+            if (self.limite_paginas > 1048576) {
+                paginas_altas = self.limite_paginas - 1048576;
+            }
+            self.escrever_dword(ptr_tam, 96);
             self.escrever_dword(ptr_tam + 4, 0);
             self.escrever_dword(mapa, 7);
             self.escrever_dword(mapa + 4, 0);
-            self.escrever_dword(mapa + 8, 0);
+            self.escrever_dword(mapa + 8, 1048576);
             self.escrever_dword(mapa + 12, 0);
-            self.escrever_dword(mapa + 16, 0);
+            self.escrever_dword(mapa + 16, 1048576);
             self.escrever_dword(mapa + 20, 0);
-            self.escrever_dword(mapa + 24, self.limite_paginas);
+            self.escrever_dword(mapa + 24, paginas_baixas);
             self.escrever_dword(mapa + 28, 0);
             self.escrever_dword(mapa + 32, 15);
             self.escrever_dword(mapa + 36, 0);
+            self.escrever_dword(mapa + 48, 7);
+            self.escrever_dword(mapa + 52, 0);
+            self.escrever_dword(mapa + 56, 0);
+            self.escrever_dword(mapa + 60, 1);
+            self.escrever_dword(mapa + 64, 0);
+            self.escrever_dword(mapa + 68, 1);
+            self.escrever_dword(mapa + 72, paginas_altas);
+            self.escrever_dword(mapa + 76, 0);
+            self.escrever_dword(mapa + 80, 15);
+            self.escrever_dword(mapa + 84, 0);
             self.escrever_dword(ptr_chave, 1);
             self.escrever_dword(ptr_chave + 4, 0);
             self.escrever_dword(ptr_desc, 48);
@@ -2387,7 +3612,21 @@ component MaquinaX86 {
         self.escrever_dword(st + 92, 0);
         self.escrever_dword(st + 96, bs);
         self.escrever_dword(st + 100, 0);
-        self.escrever_dword(st + 104, 0);
+        self.instalar_acpi();
+        // ConfigurationTable: ACPI 2.0 GUID -> RSDP em E0000h
+        let cfg_tab = 50348032;
+        let guid_acpi = [113,232,104,136,241,228,211,17,
+                         188,34,0,128,199,60,136,129];
+        let gi2 = 0;
+        while (gi2 < 16) {
+            self.escrever_byte(cfg_tab + gi2, guid_acpi[gi2]);
+            gi2 = gi2 + 1;
+        }
+        self.escrever_dword(cfg_tab + 16, 917504);
+        self.escrever_dword(cfg_tab + 20, 0);
+        self.escrever_dword(st + 104, 1);
+        self.escrever_dword(st + 112, cfg_tab);
+        self.escrever_dword(st + 116, 0);
         // ConOut: Reset, OutputString(trampolim 0), TestString,
         // QueryMode, SetMode(trampolim 4), SetAttribute, ClearScreen
         let tramp = 4026531840;
@@ -2724,25 +3963,12 @@ component MaquinaX86 {
                 return true;
             }
             if (op2 == 162) {
-                // CPUID com modo longo (folha 80000001h: EDX bit 29)
-                let folha = self.regs64lo[0];
-                if (folha == 0) {
-                    self.reg64_escrever(0, 32, 2147483649, 0);
-                    self.reg64_escrever(3, 32, 1181707335, 0);
-                    self.reg64_escrever(2, 32, 2018334329, 0);
-                    self.reg64_escrever(1, 32, 774780472, 0);
-                } else if (folha >= 2147483648) {
-                    self.reg64_escrever(0, 32, 0, 0);
-                    self.reg64_escrever(3, 32, 536870912, 0);
-                    self.reg64_escrever(2, 32, 1, 0);
-                    self.reg64_escrever(1, 32, 0, 0);
-                } else {
-                    self.reg64_escrever(0, 32, 1589, 0);
-                    self.reg64_escrever(3, 32, 25165824, 0);
-                    self.reg64_escrever(2, 32, 536870912, 0);
-                    self.reg64_escrever(1, 32,
-                                        self.cpu_nucleos * 65536, 0);
-                }
+                let r_cpuid = self.cpuid_folha(self.regs64lo[0],
+                                               self.regs64lo[1]);
+                self.reg64_escrever(0, 32, r_cpuid[0], 0);
+                self.reg64_escrever(3, 32, r_cpuid[1], 0);
+                self.reg64_escrever(1, 32, r_cpuid[2], 0);
+                self.reg64_escrever(2, 32, r_cpuid[3], 0);
                 return true;
             }
             if (op2 == 32 || op2 == 34) {
@@ -2763,21 +3989,14 @@ component MaquinaX86 {
                 return true;
             }
             if (op2 == 48) {
-                // WRMSR: EFER em C0000080h
-                if (self.regs64lo[1] == 3221225600) {
-                    self.efer_lo = self.regs64lo[0];
-                    self.efer_hi = self.regs64lo[2];
-                }
+                self.msr_escrever(self.regs64lo[1], self.regs64lo[0],
+                                  self.regs64lo[2]);
                 return true;
             }
             if (op2 == 50) {
-                if (self.regs64lo[1] == 3221225600) {
-                    self.reg64_escrever(0, 32, self.efer_lo, 0);
-                    self.reg64_escrever(2, 32, self.efer_hi, 0);
-                } else {
-                    self.reg64_escrever(0, 32, 0, 0);
-                    self.reg64_escrever(2, 32, 0, 0);
-                }
+                let r_msr = self.msr_ler(self.regs64lo[1]);
+                self.reg64_escrever(0, 32, r_msr[0], 0);
+                self.reg64_escrever(2, 32, r_msr[1], 0);
                 return true;
             }
             if (op2 == 49) {
@@ -2831,6 +4050,44 @@ component MaquinaX86 {
                 self.reg64_escrever(dec[0], bits,
                     produto % 4294967296,
                     idiv(produto, 4294967296) % 4294967296);
+                return true;
+            }
+            if (op2 == 176 || op2 == 177 || op2 == 192 ||
+                op2 == 193) {
+                // CMPXCHG/XADD atomicos (spinlock SMP): a
+                // instrucao inteira executa sem outro nucleo no
+                // meio, como LOCK no hardware
+                let b_at = bits;
+                if (op2 == 176 || op2 == 192) { b_at = 8; }
+                let dec_at = self.decodificar_modrm64(rex);
+                let atual_at = self.ler_rm64(dec_at, b_at);
+                if (op2 == 176 || op2 == 177) {
+                    let acc_at = self.reg64_ler(0, b_at);
+                    if (acc_at[0] == atual_at[0] &&
+                        acc_at[1] == atual_at[1]) {
+                        self.zf = 1;
+                        let reg_at = self.reg64_ler(dec_at[0], b_at);
+                        self.escrever_rm64(dec_at, b_at,
+                                           reg_at[0], reg_at[1]);
+                    } else {
+                        self.zf = 0;
+                        self.reg64_escrever(0, b_at,
+                                            atual_at[0], atual_at[1]);
+                    }
+                } else {
+                    let reg_at2 = self.reg64_ler(dec_at[0], b_at);
+                    let soma_lo = atual_at[0] + reg_at2[0];
+                    let soma_hi = atual_at[1] + reg_at2[1] +
+                                  idiv(soma_lo, 4294967296);
+                    self.escrever_rm64(dec_at, b_at,
+                        soma_lo % 4294967296,
+                        soma_hi % 4294967296);
+                    self.reg64_escrever(dec_at[0], b_at,
+                                        atual_at[0], atual_at[1]);
+                    let b_flags = b_at;
+                    if (b_flags > 32) { b_flags = 32; }
+                    self.alu(0, atual_at[0], reg_at2[0], b_flags);
+                }
                 return true;
             }
             // SSE
@@ -3919,6 +5176,43 @@ component MaquinaX86 {
                 self.flags_sz(self.regs32[dec[0]], 32);
                 return true;
             }
+            if (op2 == 176 || op2 == 177 || op2 == 192 ||
+                op2 == 193) {
+                // CMPXCHG/XADD atomicos (spinlock SMP)
+                let b_at32 = 32;
+                if (op2 == 176 || op2 == 192) { b_at32 = 8; }
+                let dec_at32 = self.decodificar_modrm32(seg_prefixo);
+                let atual32 = self.ler_rm32(dec_at32, b_at32);
+                if (op2 == 176 || op2 == 177) {
+                    let acc32 = self.regs32[0];
+                    if (b_at32 == 8) { acc32 = acc32 % 256; }
+                    if (acc32 == atual32) {
+                        self.zf = 1;
+                        let reg32v = self.regs32[dec_at32[0]];
+                        if (b_at32 == 8) { reg32v = reg32v % 256; }
+                        self.escrever_rm32(dec_at32, b_at32, reg32v);
+                    } else {
+                        self.zf = 0;
+                        if (b_at32 == 8) {
+                            self.por_reg8(0, atual32);
+                        } else {
+                            self.por_reg32(0, atual32);
+                        }
+                    }
+                } else {
+                    let reg32v2 = self.regs32[dec_at32[0]];
+                    if (b_at32 == 8) { reg32v2 = reg32v2 % 256; }
+                    self.escrever_rm32(dec_at32, b_at32,
+                                       atual32 + reg32v2);
+                    if (b_at32 == 8) {
+                        self.por_reg8(dec_at32[0], atual32);
+                    } else {
+                        self.por_reg32(dec_at32[0], atual32);
+                    }
+                    self.alu(0, atual32, reg32v2, b_at32);
+                }
+                return true;
+            }
             if (op2 == 1) {
                 let dec = self.decodificar_modrm32(seg_prefixo);
                 if (dec[0] == 2) {
@@ -3951,18 +5245,12 @@ component MaquinaX86 {
                 return true;
             }
             if (op2 == 162) {
-                // CPUID: folha 0 vendor, folha 1 familia/modelo
-                if (self.regs32[0] == 0) {
-                    self.por_reg32(0, 1);
-                    self.por_reg32(3, 1181707335);
-                    self.por_reg32(2, 2018334329);
-                    self.por_reg32(1, 774780472);
-                } else {
-                    self.por_reg32(0, 1589);
-                    self.por_reg32(3, 0);
-                    self.por_reg32(2, 0);
-                    self.por_reg32(1, self.cpu_nucleos * 65536);
-                }
+                let r_cpuid32 = self.cpuid_folha(self.regs32[0],
+                                                 self.regs32[1]);
+                self.por_reg32(0, r_cpuid32[0]);
+                self.por_reg32(3, r_cpuid32[1]);
+                self.por_reg32(1, r_cpuid32[2]);
+                self.por_reg32(2, r_cpuid32[3]);
                 return true;
             }
             if (op2 == 49) {
@@ -3972,20 +5260,14 @@ component MaquinaX86 {
                 return true;
             }
             if (op2 == 48) {
-                if (self.regs32[1] == 3221225600) {
-                    self.efer_lo = self.regs32[0];
-                    self.efer_hi = self.regs32[2];
-                }
+                self.msr_escrever(self.regs32[1], self.regs32[0],
+                                  self.regs32[2]);
                 return true;
             }
             if (op2 == 50) {
-                if (self.regs32[1] == 3221225600) {
-                    self.por_reg32(0, self.efer_lo);
-                    self.por_reg32(2, self.efer_hi);
-                } else {
-                    self.por_reg32(0, 0);
-                    self.por_reg32(2, 0);
-                }
+                let r_msr32 = self.msr_ler(self.regs32[1]);
+                self.por_reg32(0, r_msr32[0]);
+                self.por_reg32(2, r_msr32[1]);
                 return true;
             }
             if (op2 == 40 || op2 == 41 || op2 == 16 || op2 == 17 ||
@@ -4135,6 +5417,133 @@ component MaquinaX86 {
             return true;
         }
         if (operando32 == 1 && (op == 80 || op == 88)) {
+            return true;
+        }
+        if (operando32 == 1 && op >= 64 && op < 80) {
+            // INC/DEC reg32
+            let i32 = op % 8;
+            if (op < 72) {
+                self.por_reg32(i32, self.regs32[i32] + 1);
+            } else {
+                self.por_reg32(i32, self.regs32[i32] - 1);
+            }
+            self.flags_sz(self.regs32[i32], 32);
+            return true;
+        }
+        if (operando32 == 1 &&
+            (op == 1 || op == 3 || op == 9 || op == 11 ||
+             op == 33 || op == 35 || op == 41 || op == 43 ||
+             op == 49 || op == 51 || op == 57 || op == 59 ||
+             op == 133 || op == 137 || op == 139 || op == 105 ||
+             op == 129 || op == 131 || op == 193)) {
+            // ALU/MOV/IMUL/shift com operandos de 32 bits
+            let dec32 = self.decodificar_modrm(seg_prefixo);
+            let rm32 = 0;
+            if (dec32[1] == 0) { rm32 = self.regs32[dec32[2]]; }
+            else { rm32 = self.ler_dword(dec32[2]); }
+            let reg32v = self.regs32[dec32[0]];
+            let resultado32 = rm32;
+            let escrever_rm32 = true;
+            if (op == 137) { resultado32 = reg32v; }
+            if (op == 139) {
+                self.por_reg32(dec32[0], rm32);
+                escrever_rm32 = false;
+            }
+            if (op == 1 || op == 9 || op == 33 || op == 41 ||
+                op == 49) {
+                let oper32 = 0;
+                if (op == 9) { oper32 = 1; }
+                if (op == 33) { oper32 = 4; }
+                if (op == 41) { oper32 = 5; }
+                if (op == 49) { oper32 = 6; }
+                resultado32 = self.alu(oper32, rm32, reg32v, 32);
+            }
+            if (op == 3 || op == 11 || op == 35 || op == 43 ||
+                op == 51) {
+                let oper32b = 0;
+                if (op == 11) { oper32b = 1; }
+                if (op == 35) { oper32b = 4; }
+                if (op == 43) { oper32b = 5; }
+                if (op == 51) { oper32b = 6; }
+                self.por_reg32(dec32[0],
+                               self.alu(oper32b, reg32v, rm32, 32));
+                escrever_rm32 = false;
+            }
+            if (op == 57 || op == 59) {
+                if (op == 57) { self.alu(7, rm32, reg32v, 32); }
+                else { self.alu(7, reg32v, rm32, 32); }
+                escrever_rm32 = false;
+            }
+            if (op == 133) {
+                self.alu(4, rm32, reg32v, 32);
+                escrever_rm32 = false;
+            }
+            if (op == 105) {
+                let imm32 = self.buscar_palavra() +
+                            self.buscar_palavra() * 65536;
+                if (imm32 >= 2147483648) {
+                    imm32 = imm32 - 4294967296;
+                }
+                let base32 = rm32;
+                if (base32 >= 2147483648) {
+                    base32 = base32 - 4294967296;
+                }
+                self.por_reg32(dec32[0], base32 * imm32);
+                escrever_rm32 = false;
+            }
+            if (op == 129 || op == 131) {
+                let imm32b = 0;
+                if (op == 129) {
+                    imm32b = self.buscar_palavra() +
+                             self.buscar_palavra() * 65536;
+                } else {
+                    imm32b = self.buscar_byte();
+                    if (imm32b >= 128) { imm32b = imm32b - 256; }
+                    if (imm32b < 0) {
+                        imm32b = imm32b + 4294967296;
+                    }
+                }
+                if (dec32[0] == 0) {
+                    resultado32 = self.alu(0, rm32, imm32b, 32);
+                } else if (dec32[0] == 5) {
+                    resultado32 = self.alu(5, rm32, imm32b, 32);
+                } else if (dec32[0] == 7) {
+                    self.alu(7, rm32, imm32b, 32);
+                    escrever_rm32 = false;
+                } else if (dec32[0] == 4) {
+                    resultado32 = self.alu(4, rm32, imm32b, 32);
+                } else if (dec32[0] == 1) {
+                    resultado32 = self.alu(1, rm32, imm32b, 32);
+                } else {
+                    escrever_rm32 = false;
+                }
+            }
+            if (op == 193) {
+                let n_shift = self.buscar_byte() % 32;
+                if (dec32[0] == 4) {
+                    resultado32 = shl(rm32, n_shift) % 4294967296;
+                } else if (dec32[0] == 5) {
+                    resultado32 = idiv(rm32, shl(1, n_shift));
+                } else if (dec32[0] == 7) {
+                    let sinal32 = rm32;
+                    if (sinal32 >= 2147483648) {
+                        sinal32 = sinal32 - 4294967296;
+                    }
+                    resultado32 = idiv(sinal32, shl(1, n_shift));
+                } else {
+                    escrever_rm32 = false;
+                }
+                if (escrever_rm32) {
+                    self.flags_sz(resultado32 % 4294967296, 32);
+                }
+            }
+            if (escrever_rm32) {
+                if (dec32[1] == 0) {
+                    self.por_reg32(dec32[2], resultado32);
+                } else {
+                    self.escrever_dword(dec32[2], resultado32);
+                }
+            }
             return true;
         }
 
@@ -4775,17 +6184,23 @@ component MaquinaX86 {
             }
             if (op2 == 162) {
                 self.sincronizar_regs32();
-                if (self.regs32[0] == 0) {
-                    self.por_reg32(0, 1);
-                    self.por_reg32(3, 1181707335);
-                    self.por_reg32(2, 2018334329);
-                    self.por_reg32(1, 774780472);
-                } else {
-                    self.por_reg32(0, 1589);
-                    self.por_reg32(3, 0);
-                    self.por_reg32(2, 0);
-                    self.por_reg32(1, self.cpu_nucleos * 65536);
-                }
+                let r_cpuid16 = self.cpuid_folha(self.regs32[0],
+                                                 self.regs32[1]);
+                self.por_reg32(0, r_cpuid16[0]);
+                self.por_reg32(3, r_cpuid16[1]);
+                self.por_reg32(1, r_cpuid16[2]);
+                self.por_reg32(2, r_cpuid16[3]);
+                return true;
+            }
+            if (op2 == 48) {
+                self.msr_escrever(self.regs32[1], self.regs32[0],
+                                  self.regs32[2]);
+                return true;
+            }
+            if (op2 == 50) {
+                let r_msr16 = self.msr_ler(self.regs32[1]);
+                self.por_reg32(0, r_msr16[0]);
+                self.por_reg32(2, r_msr16[1]);
                 return true;
             }
             if (op2 == 49) {
@@ -4810,6 +6225,82 @@ component MaquinaX86 {
                 if (outro >= 32768) { outro = outro - 65536; }
                 self.por_reg16(dec[0], a * outro);
                 self.flags_sz(self.regs[dec[0]], 16);
+                return true;
+            }
+            if (op2 == 176 || op2 == 177 || op2 == 192 ||
+                op2 == 193) {
+                // CMPXCHG/XADD atomicos (spinlock SMP)
+                let b_at16 = 16;
+                if (operando32 == 1) { b_at16 = 32; }
+                if (op2 == 176 || op2 == 192) { b_at16 = 8; }
+                let dec_at16 = self.decodificar_modrm(seg_prefixo);
+                let atual16 = 0;
+                if (b_at16 == 32) {
+                    if (dec_at16[1] == 0) {
+                        atual16 = self.regs32[dec_at16[2]];
+                    } else {
+                        atual16 = self.ler_dword(dec_at16[2]);
+                    }
+                } else {
+                    atual16 = self.ler_rm(dec_at16, b_at16);
+                }
+                if (b_at16 == 32) {
+                    if (op2 == 177) {
+                        if (self.regs32[0] == atual16) {
+                            self.zf = 1;
+                            if (dec_at16[1] == 0) {
+                                self.por_reg32(dec_at16[2],
+                                    self.regs32[dec_at16[0]]);
+                            } else {
+                                self.escrever_dword(dec_at16[2],
+                                    self.regs32[dec_at16[0]]);
+                            }
+                        } else {
+                            self.zf = 0;
+                            self.por_reg32(0, atual16);
+                        }
+                    } else {
+                        let reg32at = self.regs32[dec_at16[0]];
+                        if (dec_at16[1] == 0) {
+                            self.por_reg32(dec_at16[2],
+                                           atual16 + reg32at);
+                        } else {
+                            self.escrever_dword(dec_at16[2],
+                                                atual16 + reg32at);
+                        }
+                        self.por_reg32(dec_at16[0], atual16);
+                        self.alu(0, atual16, reg32at, 32);
+                    }
+                    return true;
+                }
+                if (op2 == 176 || op2 == 177) {
+                    let acc16 = self.regs[0];
+                    if (b_at16 == 8) { acc16 = acc16 % 256; }
+                    if (acc16 == atual16) {
+                        self.zf = 1;
+                        let reg16v = self.regs[dec_at16[0]];
+                        if (b_at16 == 8) { reg16v = reg16v % 256; }
+                        self.escrever_rm(dec_at16, b_at16, reg16v);
+                    } else {
+                        self.zf = 0;
+                        if (b_at16 == 8) {
+                            self.por_reg8(0, atual16);
+                        } else {
+                            self.por_reg16(0, atual16);
+                        }
+                    }
+                } else {
+                    let reg16v2 = self.regs[dec_at16[0]];
+                    if (b_at16 == 8) { reg16v2 = reg16v2 % 256; }
+                    self.escrever_rm(dec_at16, b_at16,
+                                     atual16 + reg16v2);
+                    if (b_at16 == 8) {
+                        self.por_reg8(dec_at16[0], atual16);
+                    } else {
+                        self.por_reg16(dec_at16[0], atual16);
+                    }
+                    self.alu(0, atual16, reg16v2, b_at16);
+                }
                 return true;
             }
             self.armadilha("opcode 0F nao suportado: " + hex(op2, 2) +
@@ -5182,6 +6673,9 @@ component MaquinaX86 {
             return 0;
         }
         if (porta == 196) { return self.video_mb % 256; }
+        if (porta == 200) { return 1; }
+        if (porta == 202) { return self.gpu_quantidade; }
+        if (porta == 201) { return self.gpu_params.len() % 256; }
         if (porta == 197) { return self.armazenamento; }
         if (porta == 198 && self.rede_rx_quadro.len() > 0) {
             return self.rede_rx_quadro.len();
@@ -5236,6 +6730,22 @@ component MaquinaX86 {
             self.audio_ultima = valor % 256;
         }
         if (porta == 196) { self.video_modo = valor % 256; }
+        if (porta == 202) { self.configurar_gpus(valor % 256); }
+        if (porta == 201) {
+            // byte de parametro dword little-endian
+            if (self.gpu_param_pos == 0) {
+                self.gpu_params.push(valor % 256);
+            } else {
+                let ultimo = self.gpu_params.len() - 1;
+                self.gpu_params[ultimo] = self.gpu_params[ultimo] +
+                    (valor % 256) * shl(1, self.gpu_param_pos * 8);
+            }
+            self.gpu_param_pos = (self.gpu_param_pos + 1) % 4;
+        }
+        if (porta == 200) {
+            self.gpu_param_pos = 0;
+            self.gpu_executar_comando(valor % 256);
+        }
         if (porta == 199) {
             if (self.rede_tx_quadro.len() < 1518) {
                 self.rede_tx_quadro.push(valor % 256);
@@ -5326,18 +6836,66 @@ component MaquinaX86 {
         }
     }
 
+    // Escalonador SMP: rodizio entre os nucleos executando, cada
+    // um com contexto proprio, sobre RAM/dispositivos
+    // compartilhados. Quantum de 2048 instrucoes por fatia.
+    // HLT para so aquele nucleo; trap para so aquele nucleo;
+    // a maquina so termina quando nenhum nucleo executa.
     method executar(maximo: Decimal) -> Decimal {
+        if (self.estado != "executando") { return 0; }
+        self.smp_preparar();
+        self.smp_salvar(self.smp_atual);
+        if (self.smp_estado[0] == 0) { self.smp_estado[0] = 1; }
         let feitos = 0;
-        while (feitos < maximo && self.estado == "executando") {
-            self.dispositivos_tick();
-            self.passo();
-            feitos = feitos + 1;
+        let parar = false;
+        while (feitos < maximo && !parar &&
+               self.smp_rodando() > 0) {
+            let n = 0;
+            while (n < self.cpu_nucleos && feitos < maximo && !parar) {
+                if (self.smp_estado[n] == 1) {
+                    self.smp_carregar(n);
+                    self.estado = "executando";
+                    let fatia = 0;
+                    while (fatia < 2048 && feitos < maximo &&
+                           self.estado == "executando") {
+                        self.dispositivos_tick();
+                        self.passo();
+                        fatia = fatia + 1;
+                        feitos = feitos + 1;
+                    }
+                    if (self.estado == "finalizada") {
+                        self.smp_estado[n] = 2;
+                    } else if (self.estado == "armadilha") {
+                        self.smp_estado[n] = 3;
+                    } else if (self.estado != "executando") {
+                        // precisa_setor/hd/reiniciar: hospedeiro
+                        // entrega e a maquina roda de novo
+                        parar = true;
+                    }
+                    self.smp_salvar(n);
+                }
+                n = n + 1;
+            }
         }
-        if (self.estado == "executando") {
+        let estado_final = self.estado;
+        self.smp_carregar(0);
+        if (parar) {
+            self.estado = estado_final;
+            return feitos;
+        }
+        if (self.smp_rodando() > 0) {
             self.armadilha("orcamento de instrucoes esgotado | " +
                            "instruction budget exhausted");
+            return feitos;
         }
-        // precisa_setor: para sem trap, hospedeiro entrega e reroda
+        let algum_trap = false;
+        let m = 0;
+        while (m < self.cpu_nucleos) {
+            if (self.smp_estado[m] == 3) { algum_trap = true; }
+            m = m + 1;
+        }
+        if (algum_trap) { self.estado = "armadilha"; }
+        else { self.estado = "finalizada"; }
         return feitos;
     }
 
@@ -5382,6 +6940,20 @@ component MaquinaX86 {
         self.rede_tx_quadro = [];
         self.rede_rx_quadro = [];
         self.setor_faltando = 0 - 1;
+        // SMP: BSP executando, APs parados esperando INIT+SIPI
+        self.smp_preparar();
+        let sn = 0;
+        while (sn < 60) {
+            self.smp_zerar_contexto(sn);
+            self.smp_estado[sn] = 0;
+            self.smp_instrucoes[sn] = 0;
+            self.smp_ipi[sn] = 0;
+            sn = sn + 1;
+        }
+        self.smp_estado[0] = 1;
+        self.smp_atual = 0;
+        self.x2apic_ativo = 0;
+        self.instalar_acpi();
         self.ip = 31744;
         self.cf = 0; self.zf = 0; self.sf = 0; self.of = 0;
         self.df = 0; self.intf = 1;
@@ -5398,14 +6970,28 @@ component MaquinaX86 {
 
     method grafico_texto() -> String {
         if (self.vesa_modo > 0) {
-            let bytes_pp = idiv(self.vesa_bpp, 8);
-            let total_px = self.vesa_largura * self.vesa_altura;
+            // amostra ate 1280x720 para a interface; dimensoes
+            // reais vao no cabecalho
+            let passo_x = 1;
+            while (idiv(self.vesa_largura, passo_x) > 640) {
+                passo_x = passo_x + 1;
+            }
+            let passo_y = 1;
+            while (idiv(self.vesa_altura, passo_y) > 360) {
+                passo_y = passo_y + 1;
+            }
+            let larg_a = idiv(self.vesa_largura + passo_x - 1, passo_x);
+            let alt_a = idiv(self.vesa_altura + passo_y - 1, passo_y);
+            let total_a = larg_a * alt_a;
+            let amostra_px = [];
             let nao_zero_v = 0;
             let soma_v = 0;
             let i_v = 0;
-            while (i_v < total_px) {
-                let px = self.vesa_pixel(i_v % self.vesa_largura,
-                                         idiv(i_v, self.vesa_largura));
+            while (i_v < total_a) {
+                let px = self.vesa_pixel(
+                    (i_v % larg_a) * passo_x,
+                    idiv(i_v, larg_a) * passo_y);
+                amostra_px.push(px);
                 if (px != 0) { nao_zero_v = nao_zero_v + 1; }
                 soma_v = (soma_v + px % 1000003 *
                           (i_v % 251 + 1)) % 1000000007;
@@ -5414,28 +7000,28 @@ component MaquinaX86 {
             let rle_v = "";
             let corridas_v = 0;
             i_v = 0;
-            while (i_v < total_px) {
-                let px = self.vesa_pixel(i_v % self.vesa_largura,
-                                         idiv(i_v, self.vesa_largura));
+            while (i_v < total_a) {
+                let px = amostra_px[i_v];
                 let n_v = 1;
-                while (i_v + n_v < total_px &&
-                       self.vesa_pixel((i_v + n_v) % self.vesa_largura,
-                           idiv(i_v + n_v, self.vesa_largura)) == px) {
+                while (i_v + n_v < total_a &&
+                       amostra_px[i_v + n_v] == px) {
                     n_v = n_v + 1;
                 }
                 if (corridas_v > 0) { rle_v = rle_v + ","; }
                 rle_v = rle_v + text(px) + ":" + text(n_v);
                 corridas_v = corridas_v + 1;
                 i_v = i_v + n_v;
-                if (corridas_v > 20000) { i_v = total_px; }
+                if (corridas_v > 20000) { i_v = total_a; }
             }
             return "grafico: " + text(self.vesa_largura) + "x" +
-                   text(self.vesa_altura) + " vesa modo=" +
-                   text(self.vesa_modo) + " bpp=" + text(self.vesa_bpp) +
+                   text(self.vesa_altura) + " vesa" +
                    " pixels_nao_zero=" + text(nao_zero_v) +
                    " checksum=" + text(soma_v) +
-                   " corridas=" + text(corridas_v) + "\n" +
-                   "grafico_rle: " + rle_v;
+                   " modo=" + text(self.vesa_modo) +
+                   " bpp=" + text(self.vesa_bpp) +
+                   " corridas=" + text(corridas_v) +
+                   " amostra=" + text(larg_a) + "x" + text(alt_a) +
+                   "\n" + "grafico_rle: " + rle_v;
         }
         let nao_zero = 0;
         let soma = 0;
@@ -5474,7 +7060,7 @@ component MaquinaX86 {
     method painel() {
         print("=== GloFy VM x86 (isolada) ===");
         print("estado:", self.estado,
-              "| instrucoes:", self.instrucoes,
+              "| instrucoes:", self.smp_instrucoes_total(),
               "| paginas RAM alocadas:", self.paginas.len(),
               "de", self.limite_paginas, "(RAM montada, esparsa)");
         print("AX:", hex(self.regs[0], 4), "BX:", hex(self.regs[3], 4),
@@ -5485,6 +7071,13 @@ component MaquinaX86 {
               "DS:", hex(self.segs[3], 4), "ES:", hex(self.segs[0], 4),
               "SS:", hex(self.segs[2], 4));
         print("dispositivos:", self.dispositivos_texto());
+        print(self.smp_texto());
+        print(self.gpu_texto());
+        print("acpi: RSDP E0000 MADT nucleos:",
+              self.acpi_madt_nucleos,
+              "| RAM montada GB:",
+              idiv(self.limite_paginas, 262144),
+              "(esparsa, ate 2048 GB)");
         if (self.pm_ativo == 1) {
             print("EAX:", hex(self.regs32[0], 8), "EBX:", hex(self.regs32[3], 8),
                   "ECX:", hex(self.regs32[1], 8), "EDX:", hex(self.regs32[2], 8),
@@ -6525,6 +8118,151 @@ fn gerar_iso_efi() -> List<Decimal> {
     return iso;
 }
 
+// Trampolim AP SMP: acorda em modo real CS=1000h, descobre o
+// proprio APIC ID via CPUID, pega spinlock (XCHG), soma a sua
+// faixa de 1000 numeros, grava em 8000h+id*4 e avisa com
+// LOCK XADD no contador de concluidos (0600h).
+fn montar_trampolim_ap() -> List<Decimal> {
+    return bytes_de_hex(
+        "\nFA" +                 // cli
+        "31C0" + "8ED8" +      // xor ax,ax / mov ds,ax
+        "66B801000000" +       // mov eax,1
+        "0FA2" +               // cpuid
+        "66C1EB18" +           // shr ebx,24 (APIC ID)
+        "89D8" + "89C5" +      // mov ax,bx / mov bp,ax
+        "B90001" + "F7E1" +    // mov cx,256 / mul cx
+        "89C1" + "B80090" +    // mov cx,ax / mov ax,9000h
+        "29C8" + "89C4" +      // sub ax,cx / mov sp,ax
+        "31C0" + "8ED0" +      // xor ax,ax / mov ss,ax
+        "B80100" +             // mov ax,1
+        "87060005" +           // spin: xchg [0500h],ax
+        "85C0" + "75F8" +      // test ax,ax / jne spin
+        "FF060206" +           // inc word [0602h] (reivindicacao)
+        "C70600050000" +       // mov word [0500h],0 (libera)
+        "6689E8" +             // mov eax,ebp
+        "6669C0E8030000" +     // imul eax,eax,1000
+        "6689C1" +             // mov ecx,eax
+        "6689C6" +             // mov esi,eax
+        "6681C6E8030000" +     // add esi,1000
+        "66BA00000000" +             // xor edx,edx
+        "6641" +               // loop: inc ecx
+        "6601CA" +             // add edx,ecx
+        "6639F1" +             // cmp ecx,esi
+        "75F6" +               // jne loop
+        "89EB" + "C1E302" +    // mov bx,bp / shl bx,2
+        "6689970080" +         // mov [bx+8000h],edx
+        "B80100" +             // mov ax,1
+        "F00FC1060006" +       // lock xadd [0600h],ax
+        "F4" + "EBFD");        // hlt / jmp hlt
+}
+
+// Boot BSP SMP: confere CPUID topologia (32), copia trampolim
+// para 10000h, liga x2APIC e acorda APs 1..31 com INIT+SIPI
+// pelo MSR ICR 830h; espera os 59 concluidos.
+fn montar_boot_smp() -> List<Decimal> {
+    let tramp = montar_trampolim_ap();
+    let bsp = bytes_de_hex(
+        "\nFA" + "31C0" + "8ED8" + "8EC0" + "BC007C" +
+        "66B801000000" + "0FA2" + "66C1EB10" +
+        "80FB3C" + "75FE" +    // CPUID.1 EBX[23:16] == 60
+        "66B80B000000" + "66B901000000" + "0FA2" +
+        "6683FB3C" + "75FE" +  // CPUID.B.1 EBX == 60
+        "BE0000" +             // mov si,fonte (preenchido abaixo)
+        "BF0000" +             // mov di,0
+        "B80010" + "8EC0" +    // mov ax,1000h / mov es,ax
+        "B90000" +             // mov cx,tamanho (preenchido)
+        "F3A4" +               // rep movsb
+        "31C0" + "8EC0" +      // es = 0
+        "66B91B000000" +       // mov ecx,1Bh (IA32_APIC_BASE)
+        "66BA00000000" +       // mov edx,0
+        "66B8000C00FE" +       // mov eax,FEE00C00h (EN+x2APIC)
+        "0F30" +               // wrmsr
+        "BD0100" +             // mov bp,1
+        "66B930080000" + "89EA" + "66B800C50000" + "0F30" +
+        "66B930080000" + "89EA" + "66B810C60000" + "0F30" +
+        "45" + "83FD3C" + "75DA" +  // inc bp/cmp 60/jne loop
+        "833E00063B" + "F390" + "75F7" + // espera concluidos==59
+        "833E02063B" + "75FE" +          // reivindicacoes==59
+        "F4" + "EBFD");
+    let fonte = 31744 + bsp.len();
+    // posicoes: mov si em 47, mov cx em 58 (conferido no teste)
+    bsp[48] = fonte % 256;
+    bsp[49] = idiv(fonte, 256);
+    bsp[59] = tramp.len() % 256;
+    bsp[60] = idiv(tramp.len(), 256);
+    let setor = zeros(512);
+    let i = 0;
+    while (i < bsp.len()) { setor[i] = bsp[i]; i = i + 1; }
+    i = 0;
+    while (i < tramp.len()) {
+        setor[bsp.len() + i] = tramp[i];
+        i = i + 1;
+    }
+    setor[510] = 85;
+    setor[511] = 170;
+    return setor;
+}
+
+// Boot GPU: modo VESA 3840x2160x32 e comandos ao motor da
+// GPU GloFy pelas portas C9h (parametros) e C8h (comando).
+fn gpu_cmd_setor(setor: List<Decimal>, pos: Decimal,
+                 cmd: Decimal, params: List<Decimal>) -> Decimal {
+    // mov si,params / mov cx,nbytes / loop lodsb,out C9 / cmd
+    let fonte = 31744 + pos + 22;
+    let codigo = [190, fonte % 256, idiv(fonte, 256),
+                  185, params.len() * 4, 0,
+                  172, 186, 201, 0, 238, 226, 249,
+                  176, cmd, 186, 200, 0, 238,
+                  233, 0, 0];
+    let i = 0;
+    while (i < codigo.len()) {
+        setor[pos + i] = codigo[i];
+        i = i + 1;
+    }
+    let salto = params.len() * 4;
+    setor[pos + 20] = salto % 256;
+    setor[pos + 21] = idiv(salto, 256);
+    i = 0;
+    while (i < params.len()) {
+        let v = params[i];
+        setor[pos + 22 + i * 4] = v % 256;
+        setor[pos + 23 + i * 4] = idiv(v, 256) % 256;
+        setor[pos + 24 + i * 4] = idiv(v, 65536) % 256;
+        setor[pos + 25 + i * 4] = idiv(v, 16777216) % 256;
+        i = i + 1;
+    }
+    return pos + 22 + params.len() * 4;
+}
+fn montar_boot_gpu() -> List<Decimal> {
+    let setor = zeros(512);
+    // cli, ds=0, VESA 4F02h BX=450|4000h (3840x2160x32 LFB)
+    let cab = bytes_de_hex(
+        "\nFA31C08ED8B8024FBBC241CD10");
+    let i = 0;
+    while (i < cab.len()) { setor[i] = cab[i]; i = i + 1; }
+    let pos = cab.len();
+    pos = gpu_cmd_setor(setor, pos, 10, [1]);
+    pos = gpu_cmd_setor(setor, pos, 2,
+                        [0, 0, 3840, 108, 1193046]);
+    pos = gpu_cmd_setor(setor, pos, 6,
+                        [0, 108, 960, 108, 16711680, 255]);
+    pos = gpu_cmd_setor(setor, pos, 5,
+                        [100, 300, 500, 300, 300, 500, 65280]);
+    pos = gpu_cmd_setor(setor, pos, 4,
+                        [0, 600, 3839, 600, 16777215]);
+    pos = gpu_cmd_setor(setor, pos, 3,
+                        [0, 0, 2000, 300, 100, 100]);
+    pos = gpu_cmd_setor(setor, pos, 8,
+                        [3221225472, 79, 4096, 305419896]);
+    pos = gpu_cmd_setor(setor, pos, 9, [0]);
+    setor[pos] = 244;
+    setor[pos + 1] = 235;
+    setor[pos + 2] = 253;
+    setor[510] = 85;
+    setor[511] = 170;
+    return setor;
+}
+
 fn aplicar_config(vm: MaquinaX86, cabecalho: String) -> Decimal {
     let tokens = cabecalho.split(" ");
     let orcamento = 2000000;
@@ -6557,6 +8295,9 @@ fn aplicar_config(vm: MaquinaX86, cabecalho: String) -> Decimal {
         }
         if (par.len() == 2 && par[0] == "nucleos") {
             vm.configurar_sistema(number(par[1]), 1);
+        }
+        if (par.len() == 2 && par[0] == "gpus") {
+            vm.configurar_gpus(number(par[1]));
         }
         ti = ti + 1;
     }
@@ -7331,5 +9072,162 @@ main {
             "tela EFI nao mostrou");
     print("PASS EFI El Torito + ESP FAT + BOOTX64.EFI PE32+ ConOut");
     print("");
-    print("GloFy VM x86: todas as provas passaram (14 PASS)");
+
+    // 15. SMP: 60 nucleos internos, INIT+SIPI, spinlock, trabalho
+    // particionado nos 31 APs + RAM montada de 2 TiB esparsa
+    let vm_padrao = MaquinaX86::instantiate();
+    require(vm_padrao.nucleos_montados() == 60,
+            "padrao nao e 60 nucleos");
+    let setor_smp = montar_boot_smp();
+    let vm15 = MaquinaX86::instantiate();
+    vm15.configurar_sistema(60, 1);
+    vm15.configurar_ram(536870912);
+    require(vm15.ram_bytes_montados() == 2199023255552,
+            "RAM montada nao e 2 TiB");
+    vm15.escrever_byte(2199023255552 - 4096, 165);
+    vm15.escrever_byte(1649267441664, 90);
+    require(vm15.ler_byte(2199023255552 - 4096) == 165,
+            "ultima pagina de 2 TiB nao guardou");
+    require(vm15.ler_byte(1649267441664) == 90,
+            "pagina de 1,5 TiB nao guardou");
+    let e820_alta = vm15.e820_entrada(5);
+    require(e820_alta[0] == 4294967296 &&
+            e820_alta[1] == 2194728288256 && e820_alta[2] == 1,
+            "E820 nao anuncia RAM acima de 4 GiB ate 2 TiB");
+    vm15.anexar_disco(setor_smp, 512);
+    require(vm15.ligar_boot(setor_smp, 0, 128),
+            "BIOS recusou boot SMP");
+    vm15.executar(5000000);
+    vm15.painel();
+    require(vm15.estado_atual() == "finalizada",
+            "SMP nao finalizou: " + vm15.estado_atual() + " " +
+            vm15.armadilha_atual());
+    require(vm15.ler_palavra(1536) == 59,
+            "APs concluidos != 59: " + text(vm15.ler_palavra(1536)));
+    require(vm15.ler_palavra(1538) == 59,
+            "reivindicacoes spinlock != 59");
+    let ap = 1;
+    while (ap < 60) {
+        let esperado = 500 * (2000 * ap + 1001);
+        require(vm15.ler_dword(32768 + ap * 4) == esperado,
+                "resultado AP " + text(ap) + " errado: " +
+                text(vm15.ler_dword(32768 + ap * 4)) +
+                " esperado " + text(esperado));
+        require(vm15.smp_instrucoes_nucleo(ap) > 0,
+                "AP " + text(ap) + " nao executou");
+        require(vm15.smp_estado_nucleo(ap) == 2,
+                "AP " + text(ap) + " nao esta em HLT");
+        ap = ap + 1;
+    }
+    require(vm15.smp_ipi_total() == 118,
+            "IPI INIT+SIPI != 118: " + text(vm15.smp_ipi_total()));
+    require(vm15.acpi_madt_nucleos_atual() == 60,
+            "MADT nao lista 60 nucleos");
+    require(vm15.ler_byte(925696) == 65 &&
+            vm15.ler_byte(925697) == 80 &&
+            vm15.ler_byte(925698) == 73 &&
+            vm15.ler_byte(925699) == 67,
+            "assinatura MADT APIC ausente");
+    let madt_len = vm15.ler_dword(925696 + 4);
+    let soma_madt = 0;
+    let mi = 0;
+    while (mi < madt_len) {
+        soma_madt = soma_madt + vm15.ler_byte(925696 + mi);
+        mi = mi + 1;
+    }
+    require(soma_madt % 256 == 0, "checksum MADT invalido");
+    let lapics = 0;
+    mi = 0;
+    while (mi < 60) {
+        if (vm15.ler_byte(925696 + 44 + mi * 8) == 0 &&
+            vm15.ler_byte(925696 + 44 + mi * 8 + 3) == mi) {
+            lapics = lapics + 1;
+        }
+        mi = mi + 1;
+    }
+    require(lapics == 60, "MADT sem 60 entradas LAPIC");
+    require(vm15.paginas_alocadas() < 200,
+            "RAM 2 TiB nao ficou esparsa: " +
+            text(vm15.paginas_alocadas()) + " paginas");
+    print("PASS SMP 60 nucleos (INIT+SIPI x2APIC, spinlock,",
+          "59 APs somaram faixas, MADT 60 LAPIC)");
+    print("leveza SMP+2TiB: paginas alocadas:",
+          vm15.paginas_alocadas(),
+          "para 2048 GB montados | instrucoes totais:",
+          vm15.smp_instrucoes_total());
+    print("");
+
+    // 16. Limite de 2 TiB: alem da RAM montada vira trap
+    let vm16 = MaquinaX86::instantiate();
+    vm16.configurar_ram(536870912);
+    vm16.escrever_byte(2199023255552, 1);
+    require(vm16.estado_atual() == "armadilha",
+            "escrita alem de 2 TiB nao virou trap");
+    print("PASS limite RAM 2 TiB (alem do montado = trap,",
+          "E820 anuncia ate 2 TiB)");
+    print("");
+
+    // 17. GPU GloFy: 4K, 10 placas juntas, VRAM total 320 GB
+    // esparsa, motor de comandos dividido entre as placas
+    let setor_gpu = montar_boot_gpu();
+    let vm17 = MaquinaX86::instantiate();
+    require(vm17.gpu_quantidade_atual() == 4,
+            "padrao nao e 4 placas");
+    require(vm17.gpu_vram_mb() == 32768,
+            "VRAM por placa nao e 32 GB");
+    vm17.configurar_gpus(10);
+    require(vm17.gpu_vram_total_mb() == 327680,
+            "VRAM total 10 placas nao e 320 GB");
+    vm17.configurar_ram(262144);
+    vm17.anexar_disco(setor_gpu, 512);
+    require(vm17.ligar_boot(setor_gpu, 0, 128),
+            "BIOS recusou boot GPU");
+    vm17.executar(1000000);
+    vm17.painel();
+    require(vm17.estado_atual() == "finalizada",
+            "GPU nao finalizou: " + vm17.estado_atual() + " " +
+            vm17.armadilha_atual());
+    require(vm17.vesa_pixel(0, 0) == 1193046,
+            "fill rect 4K errado: " + text(vm17.vesa_pixel(0, 0)));
+    require(vm17.vesa_pixel(3839, 107) == 1193046,
+            "fill rect nao alcancou canto 4K: " +
+            text(vm17.vesa_pixel(3839, 107)));
+    require(vm17.vesa_pixel(0, 108) == 16711680,
+            "gradiente inicio errado");
+    require(vm17.vesa_pixel(959, 108) == 255,
+            "gradiente fim errado: " +
+            text(vm17.vesa_pixel(959, 108)));
+    require(vm17.vesa_pixel(300, 350) == 65280,
+            "triangulo cheio errado");
+    require(vm17.vesa_pixel(2000, 600) == 16777215,
+            "linha errada");
+    require(vm17.vesa_pixel(2000, 300) == 1193046,
+            "blit errado");
+    require(vm17.gpu_quadros_total() == 1,
+            "present nao contou quadro");
+    require(vm17.gpu_comandos_total() >= 8,
+            "motor GPU nao executou comandos");
+    require(vm17.gpu_pixels_total() > 500000,
+            "motor GPU desenhou poucos pixels: " +
+            text(vm17.gpu_pixels_total()));
+    require(vm17.gpu_ler_byte(342523641856) == 120,
+            "fill VRAM em 319 GiB errado: " +
+            text(vm17.gpu_ler_byte(342523641856)));
+    let placa_i = 0;
+    while (placa_i < 10) {
+        require(vm17.gpu_pixels_da_placa(placa_i) > 0,
+                "placa " + text(placa_i) + " nao desenhou");
+        placa_i = placa_i + 1;
+    }
+    require(vm17.gpu_vram_paginas() < 4000,
+            "VRAM nao ficou esparsa: " +
+            text(vm17.gpu_vram_paginas()) + " paginas");
+    print("PASS GPU GloFy 3840x2160 x10 placas (fill/gradiente/",
+          "triangulo/linha/blit/present, VRAM 320 GB esparsa)");
+    print("leveza GPU: paginas VRAM alocadas:",
+          vm17.gpu_vram_paginas(),
+          "para 327680 MB montados | pixels do motor:",
+          vm17.gpu_pixels_total());
+    print("");
+    print("GloFy VM x86: todas as provas passaram (17 PASS)");
 }

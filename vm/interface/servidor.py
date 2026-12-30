@@ -38,7 +38,7 @@ REDE_MAX_RESPOSTAS = 256
 HD_MAX_SETORES_FORNECIDOS = 2048
 HD_SETOR_BYTES = 512
 DISCO_PERSISTENTE_BYTES = 1024 * 1024 * 1024       # 1 GiB esparso
-DISCO_PERSISTENTE_MAX = 8 * 1024 * 1024 * 1024     # teto de extensão
+DISCO_PERSISTENTE_MAX = 2 * 1024 ** 4              # ate 2 TiB esparso
 AUDIO_PCM_MAX = 2 * 1024 * 1024
 
 MAQUINAS = [
@@ -169,8 +169,9 @@ def _tokens_cfg(cfg):
             f"audio={1 if cfg.get('audio', True) else 0} "
             f"volume={int(cfg.get('audio_volume', 80))} "
             f"usb={1 if cfg.get('usb', True) else 0} "
-            f"video_mb={int(cfg.get('video_mb', 128))} "
-            f"nucleos={int(cfg.get('nucleos', 4))}")
+            f"video_mb={max(16, min(32768, int(cfg.get('video_mb', 32768))))} "
+            f"gpus={max(1, min(10, int(cfg.get('gpus', 4))))} "
+            f"nucleos={max(1, min(60, int(cfg.get('nucleos', 60))))}")
 
 
 # ------------------------------------------------------------------
@@ -713,7 +714,7 @@ def garantir_disco_persistente(nome, gb=1, crescer=False):
     caminho = os.path.join(pasta, seguro + ".img")
     alvo = DISCO_PERSISTENTE_BYTES
     if crescer:
-        alvo = max(alvo, min(200, int(gb or 1)) * 1024 ** 3)
+        alvo = max(alvo, min(2048, int(gb or 1)) * 1024 ** 3)
     if not os.path.exists(caminho):
         with open(caminho, "wb") as f:
             f.truncate(alvo)            # esparso: não pesa no disco
@@ -766,6 +767,28 @@ def _analisar_painel_extra(saida, estado):
                       grafico_modo=modo or "vesa",
                       grafico_pixels=int(pixels),
                       grafico_checksum=int(soma))
+    amostras = re.findall(r"amostra=(\d+)x(\d+)", saida)
+    if amostras:
+        estado.update(grafico_amostra_largura=int(amostras[-1][0]),
+                      grafico_amostra_altura=int(amostras[-1][1]))
+    smps = re.findall(
+        r"^smp: nucleos=(\d+) rodando=(\d+) wait_sipi=(\d+) "
+        r"hlt=(\d+) ipi=(\d+)", saida, re.M)
+    if smps:
+        n_, rod_, wait_, hlt_, ipi_ = smps[-1]
+        estado.update(smp_nucleos=int(n_), smp_rodando=int(rod_),
+                      smp_wait_sipi=int(wait_), smp_hlt=int(hlt_),
+                      smp_ipi=int(ipi_))
+    gpus = re.findall(
+        r"^gpu: GloFy GPU placas=(\d+) vram_mb_por_placa=(\d+) "
+        r"vram_total_mb=(\d+) vram_paginas=(\d+).*?"
+        r"comandos=(\d+) pixels_motor=(\d+)", saida, re.M)
+    if gpus:
+        pl_, vpp_, vt_, vp_, cmd_, px_ = gpus[-1]
+        estado.update(gpu_placas=int(pl_), gpu_vram_mb=int(vpp_),
+                      gpu_vram_total_mb=int(vt_),
+                      gpu_vram_paginas=int(vp_),
+                      gpu_comandos=int(cmd_), gpu_pixels=int(px_))
     rles = re.findall(r"^grafico_rle: ([0-9A-Fa-fx:,]+)$", saida, re.M)
     if rles:
         estado["grafico_rle"] = rles[-1]
@@ -802,9 +825,9 @@ def bootar_iso_arquivo(caminho, nome, ram_paginas=256, maquina=None,
         return {"erro": "arquivo vazio"}
     if total > ISO_MAX:
         return {"erro": "ISO maior que 8 GiB (teto atual da interface)"}
-    ram_gb = max(1, min(64, int(ram_gb or 16)))
+    ram_gb = max(1, min(2048, int(ram_gb or 2048)))
     # RAM montada em GB vira limite de paginas esparsas de 4 KiB
-    ram_paginas = min(16777216, ram_gb * 262144)
+    ram_paginas = min(536870912, ram_gb * 262144)
     setor = 2048
     fornecidos = {}
     with open(caminho, "rb") as f:
@@ -1121,7 +1144,7 @@ def testar_rede(modo, cabo):
 
 
 def criar_disco(nome, gb):
-    gb = max(1, min(200, int(gb or 20)))
+    gb = max(1, min(2048, int(gb or 2048)))
     seguro = re.sub(r"[^A-Za-z0-9_-]", "_", nome or "disco")[:40]
     pasta = os.path.join(BASE, "discos")
     os.makedirs(pasta, exist_ok=True)

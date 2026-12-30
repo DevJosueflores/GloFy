@@ -85,7 +85,7 @@ binário nativo real da VM (modo de sessão `// GLOFYVM-SESSION` no
 `main` do `glofy-vm.glofy`, com orçamento de ciclos, pausa e
 snapshot/restaurar reais) e mostra o painel que ela imprime.
 Card **Criar máquina · montar computador** (topo da interface):
-nome, tipo, RAM do convidado (1–64 GB montados, páginas esparsas
+nome, tipo, RAM do convidado (1 GB–2 TB montados, páginas esparsas
 sob demanda na camada x86) e disco/ISO (ISO de teste ou arquivo
 do computador, até 8 GiB, setores sob demanda); botão **Criar máquina e ligar**, máquina
 criada fica salva na lista. A ISO sobe para
@@ -206,9 +206,37 @@ bridge L2 crua/TAP), **disco persistente** esparso de 1 GiB
 **áudio PCM SoundBlaster** (DMA, WAV tocável na interface) e
 **USB virtual** enumerável (descritores + bulk do HD).
 
+Avanço 2026-12-30 (terceira parte, bateria **17 PASS** no
+binário nativo): **60 núcleos internos por máquina** (SMP de
+verdade: 60 contextos de vCPU completos escalonados em
+rodízio sobre a mesma RAM/dispositivos, AP nasce
+wait-for-SIPI e acorda com INIT+SIPI pelo LAPIC ICR/x2APIC,
+IPI fixa/NMI acorda HLT, CPUID topologia folhas 1/4/B/
+80000008h, ACPI RSDP/RSDT/XSDT/MADT com 60 LAPICs + FADT/
+DSDT, CMPXCHG/XADD atômicos para spinlock; prova: BSP
+acordou 59 APs, cada um somou sua faixa de 1000 números com
+spinlock e LOCK XADD), **RAM montada até 2 TiB** esparsa
+(E820 e EFI GetMemoryMap anunciam até 2 TiB; última página
+gravada com 11 páginas reais alocadas; além do montado =
+trap), **disco até 2 TB** esparso e **GPU GloFy potente**:
+**4 a 10 placas juntas** classe RTX 5090 (32 GB de VRAM
+esparsa por placa, até 320 GB no total), modos VESA até
+**3840x2160x32** (e 2560x1440/3440x1440), motor de comandos
+pelas portas C8h/C9h (fill rect, gradiente, triângulo cheio,
+linha, blit, DMA RAM→VRAM, fill VRAM, double buffer +
+present), renderização dividida entre as placas por linha
+(prova: 10 placas desenharam, 572.640 pixels do motor,
+1.044 páginas de VRAM reais para 320 GB montados).
+Limite físico honesto: núcleos e placas são virtuais e
+dividem a força do processador real do hospedeiro (um fio
+de emulação em software) — não multiplicam o hardware nem
+fazem jogo/programa pesado rodar leve por mágica; RAM/VRAM/
+disco montados são teto esparso, não memória física.
+
 Limites honestos da camada x86: subconjuntos de CPU/FPU/SSE
 (sem AVX), EFI Boot Services parcial (sem protocolos de
-disco/rede/gráficos GOP completos), VESA sem aceleração 3D,
+disco/rede/gráficos GOP completos), GPU é rasterização em
+software (sem shaders/ray tracing de hardware),
 USB é dispositivo virtual (sem passthrough do hospedeiro),
 áudio é SoundBlaster PCM (sem codec HD Audio completo),
 disco persistente é loja de setores (sem controlador
@@ -234,11 +262,11 @@ compartilhadas. Tudo funcional, nada decorativo:
   "Detectar" lista o áudio do hospedeiro.
 - **USB**: OHCI/EHCI/xHCI e detecção dos dispositivos USB
   reais do hospedeiro (`lsusb`).
-- **Monitor**: memória de vídeo 1–256 MB, monitores, resolução
-  (muda a tela da interface) e aceleração 3D (próximo degrau).
+- **Monitor**: 4–10 placas GPU juntas, VRAM 8/16/32 GB por
+  placa, monitores, resolução até 3840x2160 e motor GPU.
 - **Armazenamento**: IDE/SATA/NVMe/SCSI e criação de disco
-  virtual esparso real (tamanho montado em GB, ~0 MB reais).
-- **Sistema/Geral/Pastas**: núcleos 1–32, chipset, ordem de
+  virtual esparso real até 2 TB (~0 MB reais ao criar).
+- **Sistema/Geral/Pastas**: núcleos 1–60 (padrão 60), chipset, ordem de
   boot, área de transferência (copia a tela), pasta
   compartilhada verificada no hospedeiro.
 
