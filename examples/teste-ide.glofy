@@ -1,0 +1,13 @@
+// Programa de teste criado na GloFy IDE
+fn soma(a: Decimal, b: Decimal) -> Decimal {
+    return a + b;
+}
+main {
+    print("Ola, GloFy IDE!");
+    print("2 + 3 =", soma(2, 3));
+    let total = 0;
+    for i in range(11) {
+        total = total + i;
+    }
+    print("soma de 1 a 10:", total);
+}
