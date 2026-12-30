@@ -1,0 +1,37 @@
+// glofy::carbonfiber — fibra de carbono e modulo elastico, proprio GloFy, do zero.
+component GloFyStdCarbonfiber {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_gigapascals(gigapascals_per_unit: Decimal, unit_count: Decimal) -> Decimal { return gigapascals_per_unit * unit_count; }
+    method average_gigapascals(gigapascals_readings: List<Decimal>) -> Decimal { require(gigapascals_readings.len() > 0, "list must not be empty"); let total = 0; for entry in gigapascals_readings { total = total + entry; } return total / gigapascals_readings.len(); }
+    method gigapascals_percent_of_target(current_gigapascals: Decimal, target_gigapascals: Decimal) -> Decimal { require(target_gigapascals != 0, "target must not be zero"); return current_gigapascals / target_gigapascals * 100; }
+    method gigapascals_label(value: Decimal) -> String { if (value >= 500) { return "alta"; } if (value >= 250) { return "moderada"; } if (value >= 100) { return "baixa"; } return "minima"; }
+    method gigapascals_loss_estimate(gigapascals_value: Decimal) -> Decimal { return gigapascals_value * 0.01; }
+}
+component GloFyStdCarbonfiberRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method gigapascals_per_hour(total_gigapascals: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_gigapascals / hours; }
+    method gigapascals_change_percent(previous_gigapascals: Decimal, current_gigapascals: Decimal) -> Decimal { require(previous_gigapascals != 0, "previous must not be zero"); return (current_gigapascals - previous_gigapascals) / previous_gigapascals * 100; }
+    method average_daily_gigapascals(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method gigapascals_rate_label(rate: Decimal) -> String { if (rate >= 50) { return "alta"; } if (rate >= 25) { return "moderada"; } if (rate >= 10) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdCarbonfiberGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_gigapascals: Decimal, goal_gigapascals: Decimal) -> Decimal { require(goal_gigapascals != 0, "goal must not be zero"); return current_gigapascals / goal_gigapascals * 100; }
+    method remaining_gigapascals(goal_gigapascals: Decimal, current_gigapascals: Decimal) -> Decimal { return goal_gigapascals - current_gigapascals; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_gigapascals: Decimal, goal_gigapascals: Decimal) -> Bool { return current_gigapascals >= goal_gigapascals; }
+}
+component GloFyStdCarbonfiberReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_gigapascals(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method gigapascals_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method gigapascals_range(highest_gigapascals: Decimal, lowest_gigapascals: Decimal) -> Decimal { return highest_gigapascals - lowest_gigapascals; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 500) { return "alta"; } if (average_value >= 250) { return "moderada"; } if (average_value >= 100) { return "baixa"; } return "minima"; }
+    method matches_unit(unit_name: String, expected_name: String) -> Bool { return unit_name.trim().lower() == expected_name.trim().lower(); }
+}

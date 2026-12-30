@@ -1,0 +1,40 @@
+// glofy::casting — fundicao em moldes e pecas, proprio GloFy, do zero.
+component GloFyStdCasting {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_castings(molds: Decimal, castings_per_mold: Decimal) -> Decimal { return molds * castings_per_mold; }
+    method kg_per_casting(total_kg: Decimal, castings: Decimal) -> Decimal { require(castings > 0, "castings must be positive"); return total_kg / castings; }
+    method good_castings_percent(good_castings: Decimal, total_castings: Decimal) -> Decimal { require(total_castings != 0, "total_castings must not be zero"); return good_castings / total_castings * 100; }
+    method average_cooling_minutes(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method temperature_label(celsius: Decimal) -> String { if (celsius >= 1500) { return "extrema"; } if (celsius >= 1000) { return "alta"; } if (celsius >= 600) { return "media"; } return "baixa"; }
+}
+
+component GloFyStdCastingRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method casting_per_hour(amount: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return amount / hours; }
+    method casting_per_day(amount: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return amount / days; }
+    method casting_capacity_percent(used: Decimal, capacity: Decimal) -> Decimal { require(capacity != 0, "capacity must not be zero"); return used / capacity * 100; }
+    method average_casting_per_shift(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method casting_capacity_label(percent: Decimal) -> String { if (percent >= 90) { return "critica"; } if (percent >= 70) { return "alta"; } if (percent >= 40) { return "moderada"; } return "baixa"; }
+}
+
+component GloFyStdCastingGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method casting_goal_progress_percent(current: Decimal, goal: Decimal) -> Decimal { require(goal != 0, "goal must not be zero"); return current / goal * 100; }
+    method casting_remaining_to_goal(goal: Decimal, current: Decimal) -> Decimal { return goal - current; }
+    method casting_needed_per_day(remaining: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return remaining / days; }
+    method average_casting_daily_progress(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method casting_goal_reached(current: Decimal, goal: Decimal) -> Bool { return current >= goal; }
+}
+
+component GloFyStdCastingReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method average_casting_score(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method best_casting_score(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for item in values { if (item > best) { best = item; } } return best; }
+    method casting_pass_percent(passed: Decimal, total: Decimal) -> Decimal { require(total != 0, "total must not be zero"); return passed / total * 100; }
+    method casting_review_label(score: Decimal) -> String { if (score >= 90) { return "excelente"; } if (score >= 75) { return "bom"; } if (score >= 60) { return "regular"; } return "fraco"; }
+    method casting_approved(score: Decimal) -> Bool { return score >= 60; }
+}

@@ -1,0 +1,37 @@
+// glofy::blackholes — buracos negros supermassivos, proprio GloFy, do zero.
+component GloFyStdBlackholes {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_mass_million_suns(mass_million_suns_per_unit: Decimal, unit_count: Decimal) -> Decimal { return mass_million_suns_per_unit * unit_count; }
+    method average_mass_million_suns(mass_million_suns_readings: List<Decimal>) -> Decimal { require(mass_million_suns_readings.len() > 0, "list must not be empty"); let total = 0; for entry in mass_million_suns_readings { total = total + entry; } return total / mass_million_suns_readings.len(); }
+    method mass_million_suns_percent_of_reference(current_mass_million_suns: Decimal, reference_mass_million_suns: Decimal) -> Decimal { require(reference_mass_million_suns != 0, "reference must not be zero"); return current_mass_million_suns / reference_mass_million_suns * 100; }
+    method mass_million_suns_label(value: Decimal) -> String { if (value >= 1000) { return "alta"; } if (value >= 100) { return "moderada"; } if (value >= 10) { return "baixa"; } return "minima"; }
+    method suns_from_million_suns(value: Decimal) -> Decimal { return value * 1000000; }
+}
+component GloFyStdBlackholesRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method mass_million_suns_per_day(total_mass_million_suns: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return total_mass_million_suns / days; }
+    method mass_million_suns_change_percent(previous_mass_million_suns: Decimal, current_mass_million_suns: Decimal) -> Decimal { require(previous_mass_million_suns != 0, "previous must not be zero"); return (current_mass_million_suns - previous_mass_million_suns) / previous_mass_million_suns * 100; }
+    method average_daily_mass_million_suns(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method mass_million_suns_rate_label(rate: Decimal) -> String { if (rate >= 100) { return "alta"; } if (rate >= 10) { return "moderada"; } if (rate >= 1) { return "baixa"; } return "minima"; }
+    method rate_meets_reference(rate: Decimal, reference_rate: Decimal) -> Bool { return rate >= reference_rate; }
+}
+component GloFyStdBlackholesGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_mass_million_suns: Decimal, goal_mass_million_suns: Decimal) -> Decimal { require(goal_mass_million_suns != 0, "goal must not be zero"); return current_mass_million_suns / goal_mass_million_suns * 100; }
+    method remaining_mass_million_suns(goal_mass_million_suns: Decimal, current_mass_million_suns: Decimal) -> Decimal { return goal_mass_million_suns - current_mass_million_suns; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_mass_million_suns: Decimal, goal_mass_million_suns: Decimal) -> Bool { return current_mass_million_suns >= goal_mass_million_suns; }
+}
+component GloFyStdBlackholesReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_mass_million_suns(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method mass_million_suns_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method mass_million_suns_range(highest_mass_million_suns: Decimal, lowest_mass_million_suns: Decimal) -> Decimal { return highest_mass_million_suns - lowest_mass_million_suns; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 1000) { return "alta"; } if (average_value >= 100) { return "moderada"; } if (average_value >= 10) { return "baixa"; } return "minima"; }
+    method matches_place(place_name: String, expected_name: String) -> Bool { return place_name.trim().lower() == expected_name.trim().lower(); }
+}

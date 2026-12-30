@@ -1,0 +1,37 @@
+// glofy::butcheries — acougues, cortes e quilos vendidos, proprio GloFy, do zero.
+component GloFyStdButcheries {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method meat_revenue(kg_sold: Decimal, price_per_kg: Decimal) -> Decimal { return kg_sold * price_per_kg; }
+    method meat_left_kg(kg_received: Decimal, kg_sold: Decimal) -> Decimal { return kg_received - kg_sold; }
+    method waste_percent(kg_wasted: Decimal, kg_received: Decimal) -> Decimal { require(kg_received != 0, "kg_received must not be zero"); return kg_wasted / kg_received * 100; }
+    method average_cut_weight_kg(cut_weights_kg: List<Decimal>) -> Decimal { let total = 0; let count = 0; for item in cut_weights_kg { total = total + item; count = count + 1; } require(count > 0, "cut_weights_kg must not be empty"); return total / count; }
+    method butchery_label(kg_per_day: Decimal) -> String { if (kg_per_day >= 800) { return "grande"; } if (kg_per_day >= 250) { return "medio"; } return "pequeno"; }
+}
+component GloFyStdButcheriesRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method butchery_rate_percent(part_amount: Decimal, total_amount: Decimal) -> Decimal { require(total_amount != 0, "total_amount must not be zero"); return part_amount / total_amount * 100; }
+    method butchery_fee_amount(base_amount: Decimal, rate_percent: Decimal) -> Decimal { return base_amount * rate_percent / 100; }
+    method butchery_net_after_fee(base_amount: Decimal, rate_percent: Decimal) -> Decimal { return base_amount - base_amount * rate_percent / 100; }
+    method butchery_per_unit(total_amount: Decimal, units: Decimal) -> Decimal { require(units > 0, "units must be positive"); return total_amount / units; }
+    method butchery_rate_is_fair(rate_percent: Decimal) -> Bool { return rate_percent <= 12; }
+}
+component GloFyStdButcheriesGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method butchery_goal_progress(current_amount: Decimal, goal_amount: Decimal) -> Decimal { require(goal_amount != 0, "goal_amount must not be zero"); return current_amount / goal_amount * 100; }
+    method butchery_goal_remaining(goal_amount: Decimal, current_amount: Decimal) -> Decimal { return goal_amount - current_amount; }
+    method butchery_months_to_goal(goal_amount: Decimal, monthly_amount: Decimal) -> Decimal { require(monthly_amount > 0, "monthly_amount must be positive"); let periods = 0; let reached = 0; while (reached < goal_amount) { reached = reached + monthly_amount; periods = periods + 1; } return periods; }
+    method butchery_average_goal(monthly_goals: List<Decimal>) -> Decimal { let total = 0; let count = 0; for item in monthly_goals { total = total + item; count = count + 1; } require(count > 0, "monthly_goals must not be empty"); return total / count; }
+    method butchery_goal_label(progress_percent: Decimal) -> String { if (progress_percent >= 100) { return "atingida"; } if (progress_percent >= 75) { return "perto"; } if (progress_percent >= 50) { return "metade"; } return "inicio"; }
+}
+component GloFyStdButcheriesReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method butchery_review_average(scores: List<Decimal>) -> Decimal { let total = 0; let count = 0; for item in scores { total = total + item; count = count + 1; } require(count > 0, "scores must not be empty"); return total / count; }
+    method butchery_approval_percent(approved_reviews: Decimal, total_reviews: Decimal) -> Decimal { require(total_reviews != 0, "total_reviews must not be zero"); return approved_reviews / total_reviews * 100; }
+    method butchery_reviews_above(scores: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for item in scores { if (item >= threshold) { total = total + 1; } } return total; }
+    method butchery_review_label(average_score: Decimal) -> String { if (average_score >= 4.5) { return "excelente"; } if (average_score >= 3.5) { return "bom"; } if (average_score >= 2.5) { return "regular"; } return "fraco"; }
+    method butchery_is_recommended(average_score: Decimal) -> Bool { return average_score >= 4; }
+}

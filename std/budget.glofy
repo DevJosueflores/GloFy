@@ -1,0 +1,13 @@
+// glofy::budget — orcamento pessoal e familiar, proprio GloFy, do zero.
+component GloFyStdBudget {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method monthly_left(income: Decimal, expenses: Decimal) -> Decimal { return income - expenses; }
+    method savings_rate(saved: Decimal, income: Decimal) -> Decimal { require(income != 0, "income must not be zero"); return saved / income * 100; }
+    method daily_budget(monthly: Decimal) -> Decimal { return monthly / 30; }
+    method category_share(category: Decimal, total: Decimal) -> Decimal { require(total != 0, "total must not be zero"); return category * 100 / total; }
+    method emergency_months(savings: Decimal, monthly_expenses: Decimal) -> Decimal { require(monthly_expenses != 0, "monthly_expenses must not be zero"); return savings / monthly_expenses; }
+    method goal_months(goal: Decimal, monthly_saving: Decimal) -> Decimal { require(monthly_saving > 0, "monthly_saving must be positive"); let periods = 0; let reached = 0; while (reached < goal) { reached = reached + monthly_saving; periods = periods + 1; } return periods; }
+    method overspend(expenses: Decimal, limit: Decimal) -> Decimal { return expenses - limit; }
+    method budget_label(rate: Decimal) -> String { if (rate >= 30) { return "excelente"; } if (rate >= 20) { return "bom"; } if (rate >= 10) { return "regular"; } return "apertado"; }
+}

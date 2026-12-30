@@ -1,0 +1,37 @@
+// glofy::carnivals — carnavais, blocos e fantasias, proprio GloFy, do zero.
+component GloFyStdCarnivals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method costume_revenue(costumes_sold: Decimal, average_costume_price: Decimal) -> Decimal { return costumes_sold * average_costume_price; }
+    method total_paraders(street_paraders: Decimal, school_paraders: Decimal) -> Decimal { return street_paraders + school_paraders; }
+    method costumed_percent(costumed_people: Decimal, crowd_size: Decimal) -> Decimal { require(crowd_size != 0, "crowd_size must not be zero"); return costumed_people / crowd_size * 100; }
+    method average_block_size(block_sizes: List<Decimal>) -> Decimal { let total = 0; let count = 0; for item in block_sizes { total = total + item; count = count + 1; } require(count > 0, "block_sizes must not be empty"); return total / count; }
+    method carnival_label(crowd_size: Decimal) -> String { if (crowd_size >= 500000) { return "enorme"; } if (crowd_size >= 50000) { return "grande"; } return "pequeno"; }
+}
+component GloFyStdCarnivalsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method carnival_rate_percent(part_amount: Decimal, total_amount: Decimal) -> Decimal { require(total_amount != 0, "total_amount must not be zero"); return part_amount / total_amount * 100; }
+    method carnival_fee_amount(base_amount: Decimal, rate_percent: Decimal) -> Decimal { return base_amount * rate_percent / 100; }
+    method carnival_net_after_fee(base_amount: Decimal, rate_percent: Decimal) -> Decimal { return base_amount - base_amount * rate_percent / 100; }
+    method carnival_per_unit(total_amount: Decimal, units: Decimal) -> Decimal { require(units > 0, "units must be positive"); return total_amount / units; }
+    method carnival_rate_is_fair(rate_percent: Decimal) -> Bool { return rate_percent <= 15; }
+}
+component GloFyStdCarnivalsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method carnival_goal_progress(current_amount: Decimal, goal_amount: Decimal) -> Decimal { require(goal_amount != 0, "goal_amount must not be zero"); return current_amount / goal_amount * 100; }
+    method carnival_goal_remaining(goal_amount: Decimal, current_amount: Decimal) -> Decimal { return goal_amount - current_amount; }
+    method carnival_months_to_goal(goal_amount: Decimal, monthly_amount: Decimal) -> Decimal { require(monthly_amount > 0, "monthly_amount must be positive"); let periods = 0; let reached = 0; while (reached < goal_amount) { reached = reached + monthly_amount; periods = periods + 1; } return periods; }
+    method carnival_average_goal(monthly_goals: List<Decimal>) -> Decimal { let total = 0; let count = 0; for item in monthly_goals { total = total + item; count = count + 1; } require(count > 0, "monthly_goals must not be empty"); return total / count; }
+    method carnival_goal_label(progress_percent: Decimal) -> String { if (progress_percent >= 100) { return "atingida"; } if (progress_percent >= 75) { return "perto"; } if (progress_percent >= 50) { return "metade"; } return "inicio"; }
+}
+component GloFyStdCarnivalsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method carnival_review_average(scores: List<Decimal>) -> Decimal { let total = 0; let count = 0; for item in scores { total = total + item; count = count + 1; } require(count > 0, "scores must not be empty"); return total / count; }
+    method carnival_approval_percent(approved_reviews: Decimal, total_reviews: Decimal) -> Decimal { require(total_reviews != 0, "total_reviews must not be zero"); return approved_reviews / total_reviews * 100; }
+    method carnival_reviews_above(scores: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for item in scores { if (item >= threshold) { total = total + 1; } } return total; }
+    method carnival_review_label(average_score: Decimal) -> String { if (average_score >= 4.5) { return "excelente"; } if (average_score >= 3.5) { return "bom"; } if (average_score >= 2.5) { return "regular"; } return "fraco"; }
+    method carnival_is_recommended(average_score: Decimal) -> Bool { return average_score >= 4; }
+}

@@ -1,0 +1,37 @@
+// glofy::beekeeping — apicultura e colmeias, proprio GloFy, do zero.
+component GloFyStdBeekeeping {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_honey_kg(honey_kg_per_hive: Decimal, hive_count: Decimal) -> Decimal { return honey_kg_per_hive * hive_count; }
+    method average_honey_kg(honey_kg_readings: List<Decimal>) -> Decimal { require(honey_kg_readings.len() > 0, "list must not be empty"); let total = 0; for entry in honey_kg_readings { total = total + entry; } return total / honey_kg_readings.len(); }
+    method honey_kg_percent_of_target(current_honey_kg: Decimal, target_honey_kg: Decimal) -> Decimal { require(target_honey_kg != 0, "target must not be zero"); return current_honey_kg / target_honey_kg * 100; }
+    method honey_kg_label(value: Decimal) -> String { if (value >= 30) { return "alta"; } if (value >= 15) { return "moderada"; } if (value >= 5) { return "baixa"; } return "minima"; }
+    method honey_jars_500g(honey_kg_value: Decimal) -> Decimal { return honey_kg_value * 2; }
+}
+component GloFyStdBeekeepingRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method honey_kg_per_hour(total_honey_kg: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_honey_kg / hours; }
+    method honey_kg_change_percent(previous_honey_kg: Decimal, current_honey_kg: Decimal) -> Decimal { require(previous_honey_kg != 0, "previous must not be zero"); return (current_honey_kg - previous_honey_kg) / previous_honey_kg * 100; }
+    method average_daily_honey_kg(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method honey_kg_rate_label(rate: Decimal) -> String { if (rate >= 3) { return "alta"; } if (rate >= 1.5) { return "moderada"; } if (rate >= 0.5) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdBeekeepingGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_honey_kg: Decimal, goal_honey_kg: Decimal) -> Decimal { require(goal_honey_kg != 0, "goal must not be zero"); return current_honey_kg / goal_honey_kg * 100; }
+    method remaining_honey_kg(goal_honey_kg: Decimal, current_honey_kg: Decimal) -> Decimal { return goal_honey_kg - current_honey_kg; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_honey_kg: Decimal, goal_honey_kg: Decimal) -> Bool { return current_honey_kg >= goal_honey_kg; }
+}
+component GloFyStdBeekeepingReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_honey_kg(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method honey_kg_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method honey_kg_range(highest_honey_kg: Decimal, lowest_honey_kg: Decimal) -> Decimal { return highest_honey_kg - lowest_honey_kg; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 30) { return "alta"; } if (average_value >= 15) { return "moderada"; } if (average_value >= 5) { return "baixa"; } return "minima"; }
+    method matches_site(site_name: String, expected_name: String) -> Bool { return site_name.trim().lower() == expected_name.trim().lower(); }
+}

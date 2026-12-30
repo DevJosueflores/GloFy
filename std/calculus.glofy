@@ -1,0 +1,14 @@
+// glofy::calculus — cálculo numérico, próprio GloFy, do zero.
+component GloFyStdCalculus {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+
+    method derivative_square(x: Decimal) -> Decimal { return 2 * x; }
+    method derivative_cube(x: Decimal) -> Decimal { return 3 * x * x; }
+    method integral_square(a: Decimal, b: Decimal) -> Decimal { return (b * b * b - a * a * a) / 3; }
+    method integral_linear(m: Decimal, c: Decimal, a: Decimal, b: Decimal) -> Decimal { return m * (b * b - a * a) / 2 + c * (b - a); }
+    method trapezoid(fa: Decimal, fb: Decimal, width: Decimal) -> Decimal { return (fa + fb) / 2 * width; }
+    method slope(x1: Decimal, y1: Decimal, x2: Decimal, y2: Decimal) -> Decimal { require(x2 != x1, "vertical line"); return (y2 - y1) / (x2 - x1); }
+    method midpoint(a: Decimal, b: Decimal) -> Decimal { return (a + b) / 2; }
+    method tangent_square(x: Decimal, at: Decimal) -> Decimal { return at * at + 2 * at * (x - at); }
+}

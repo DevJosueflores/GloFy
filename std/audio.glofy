@@ -1,0 +1,13 @@
+// glofy::audio — audio, volume e canais, proprio GloFy, do zero.
+component GloFyStdAudio {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method sample_rate_khz(hz: Decimal) -> Decimal { return hz / 1000; }
+    method file_size_mb(minutes: Decimal, mb_per_minute: Decimal) -> Decimal { return minutes * mb_per_minute; }
+    method volume_label(decibels: Decimal) -> String { if (decibels >= 90) { return "muito alto"; } if (decibels >= 70) { return "alto"; } if (decibels >= 50) { return "moderado"; } return "baixo"; }
+    method track_done_percent(elapsed_seconds: Decimal, total_seconds: Decimal) -> Decimal { require(total_seconds != 0, "total_seconds must not be zero"); return elapsed_seconds / total_seconds * 100; }
+    method seconds_left(total_seconds: Decimal, elapsed_seconds: Decimal) -> Decimal { return total_seconds - elapsed_seconds; }
+    method average_volume_db(readings: List<Decimal>) -> Decimal { require(readings.len() > 0, "list must not be empty"); let total = 0; for item in readings { total = total + item; } return total / readings.len(); }
+    method safe_volume(decibels: Decimal) -> Bool { return decibels <= 85; }
+    method minutes_to_seconds(minutes: Decimal) -> Decimal { return minutes * 60; }
+}

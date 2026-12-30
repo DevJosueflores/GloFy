@@ -1,0 +1,13 @@
+// glofy::camera — camera, sensor e exposicao, proprio GloFy, do zero.
+component GloFyStdCamera {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method megapixels(width_px: Decimal, height_px: Decimal) -> Decimal { return width_px * height_px * 0.000001; }
+    method exposure_value(aperture: Decimal, shutter_denominator: Decimal) -> Decimal { return aperture * aperture * shutter_denominator / 100; }
+    method iso_label(iso: Decimal) -> String { if (iso >= 6400) { return "muito alto"; } if (iso >= 1600) { return "alto"; } if (iso >= 400) { return "medio"; } return "baixo"; }
+    method storage_gb(photos: Decimal, mb_per_photo: Decimal) -> Decimal { return photos * mb_per_photo * 0.001; }
+    method battery_shots_percent(shots_taken: Decimal, shots_capacity: Decimal) -> Decimal { require(shots_capacity != 0, "shots_capacity must not be zero"); return shots_taken / shots_capacity * 100; }
+    method shots_left(shots_capacity: Decimal, shots_taken: Decimal) -> Decimal { return shots_capacity - shots_taken; }
+    method portrait_focal_mm(focal_mm: Decimal) -> Bool { return focal_mm >= 50 && focal_mm <= 135; }
+    method mb_per_photo(total_mb: Decimal, photos: Decimal) -> Decimal { require(photos > 0, "photos must be positive"); return total_mb / photos; }
+}

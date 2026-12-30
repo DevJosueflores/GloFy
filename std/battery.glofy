@@ -1,0 +1,13 @@
+// glofy::battery — bateria, carga e autonomia, proprio GloFy, do zero.
+component GloFyStdBattery {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method charge_percent(charge_mah: Decimal, capacity_mah: Decimal) -> Decimal { require(capacity_mah != 0, "capacity_mah must not be zero"); return charge_mah / capacity_mah * 100; }
+    method hours_left(charge_mah: Decimal, drain_ma: Decimal) -> Decimal { require(drain_ma > 0, "drain_ma must be positive"); return charge_mah / drain_ma; }
+    method energy_wh(voltage: Decimal, amp_hours: Decimal) -> Decimal { return voltage * amp_hours; }
+    method capacity_loss_percent(original_percent: Decimal, current_percent: Decimal) -> Decimal { return original_percent - current_percent; }
+    method health_label(health_percent: Decimal) -> String { if (health_percent >= 95) { return "excelente"; } if (health_percent >= 85) { return "boa"; } if (health_percent >= 75) { return "regular"; } return "fraca"; }
+    method charge_minutes_estimate(missing_percent: Decimal, percent_per_minute: Decimal) -> Decimal { require(percent_per_minute > 0, "rate must be positive"); return missing_percent / percent_per_minute; }
+    method average_daily_drain_percent(daily_drain: List<Decimal>) -> Decimal { require(daily_drain.len() > 0, "list must not be empty"); let total = 0; for item in daily_drain { total = total + item; } return total / daily_drain.len(); }
+    method low_battery(charge_percent: Decimal) -> Bool { return charge_percent <= 20; }
+}

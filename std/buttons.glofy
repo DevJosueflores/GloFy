@@ -1,0 +1,13 @@
+// glofy::buttons — botoes, cliques e areas de toque, proprio GloFy, do zero.
+component GloFyStdButtons {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method button_area_px(width_px: Decimal, height_px: Decimal) -> Decimal { return width_px * height_px; }
+    method click_rate_percent(clicks: Decimal, views: Decimal) -> Decimal { require(views != 0, "views must not be zero"); return clicks / views * 100; }
+    method button_label(height_px: Decimal) -> String { if (height_px >= 56) { return "grande"; } if (height_px >= 44) { return "padrao"; } if (height_px >= 32) { return "pequeno"; } return "minimo"; }
+    method touch_friendly(height_px: Decimal) -> Bool { return height_px >= 44; }
+    method row_width_px(first_button_px: Decimal, second_button_px: Decimal) -> Decimal { return first_button_px + second_button_px; }
+    method width_gap_px(wide_px: Decimal, narrow_px: Decimal) -> Decimal { return wide_px - narrow_px; }
+    method clicks_this_week(daily_clicks: List<Decimal>) -> Decimal { let total = 0; for item in daily_clicks { total = total + item; } return total; }
+    method average_daily_clicks(weekly_clicks: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return weekly_clicks / days; }
+}

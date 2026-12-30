@@ -1,0 +1,13 @@
+// glofy::aviation — aviação, próprio GloFy, do zero.
+component GloFyStdAviation {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+
+    method knots_to_kmh(knots: Decimal) -> Decimal { return knots * 1.852; }
+    method feet_to_meters(feet: Decimal) -> Decimal { return feet * 0.3048; }
+    method flight_hours(distance_km: Decimal, speed_kmh: Decimal) -> Decimal { require(speed_kmh > 0, "speed positive"); return distance_km / speed_kmh; }
+    method fuel_needed(hours: Decimal, consumption_per_hour: Decimal, reserve_percent: Decimal) -> Decimal { return hours * consumption_per_hour * (1 + reserve_percent / 100); }
+    method glide_distance_km(altitude_m: Decimal, glide_ratio: Decimal) -> Decimal { return altitude_m * glide_ratio / 1000; }
+    method mach(speed_kmh: Decimal) -> Decimal { return speed_kmh / 1234.8; }
+    method runway_margin(runway_m: Decimal, needed_m: Decimal) -> Decimal { return runway_m - needed_m; }
+}

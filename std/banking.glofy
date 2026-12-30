@@ -1,0 +1,13 @@
+// glofy::banking — conta, saldo e extrato, proprio GloFy, do zero.
+component GloFyStdBanking {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method balance_after_deposit(balance: Decimal, deposit: Decimal) -> Decimal { return balance + deposit; }
+    method balance_after_withdraw(balance: Decimal, withdrawal: Decimal) -> Decimal { require(balance >= withdrawal, "balance must cover withdrawal"); return balance - withdrawal; }
+    method yearly_fees(monthly_fee: Decimal) -> Decimal { return monthly_fee * 12; }
+    method interest_earned(balance: Decimal, rate_percent: Decimal, years: Decimal) -> Decimal { return balance * rate_percent / 100 * years; }
+    method average_balance(balances: List<Decimal>) -> Decimal { require(balances.len() > 0, "list must not be empty"); let total = 0; for item in balances { total = total + item; } return total / balances.len(); }
+    method highest_balance(balances: List<Decimal>) -> Decimal { require(balances.len() > 0, "list must not be empty"); let best = balances.get(0); for item in balances { if (item > best) { best = item; } } return best; }
+    method movements_total(movements: List<Decimal>) -> Decimal { let total = 0; let i = 0; while (i < movements.len()) { total = total + movements.get(i); i = i + 1; } return total; }
+    method account_label(balance: Decimal) -> String { if (balance >= 50000) { return "prime"; } if (balance >= 10000) { return "plus"; } if (balance >= 1000) { return "standard"; } return "basica"; }
+}

@@ -1,0 +1,37 @@
+// glofy::bookclubs — clubes de leitura e membros, proprio GloFy, do zero.
+component GloFyStdBookclubs {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_members(members_per_work: Decimal, work_count: Decimal) -> Decimal { return members_per_work * work_count; }
+    method average_members(members_readings: List<Decimal>) -> Decimal { require(members_readings.len() > 0, "list must not be empty"); let total = 0; for entry in members_readings { total = total + entry; } return total / members_readings.len(); }
+    method members_percent_of_target(current_members: Decimal, target_members: Decimal) -> Decimal { require(target_members != 0, "target must not be zero"); return current_members / target_members * 100; }
+    method members_label(value: Decimal) -> String { if (value >= 40) { return "alta"; } if (value >= 20) { return "moderada"; } if (value >= 10) { return "baixa"; } return "minima"; }
+    method monthly_members(members_value: Decimal) -> Decimal { return members_value * 30; }
+}
+component GloFyStdBookclubsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method members_per_hour(total_members: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_members / hours; }
+    method members_change_percent(previous_members: Decimal, current_members: Decimal) -> Decimal { require(previous_members != 0, "previous must not be zero"); return (current_members - previous_members) / previous_members * 100; }
+    method average_daily_members(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method members_rate_label(rate: Decimal) -> String { if (rate >= 10) { return "alta"; } if (rate >= 5) { return "moderada"; } if (rate >= 2) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdBookclubsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_members: Decimal, goal_members: Decimal) -> Decimal { require(goal_members != 0, "goal must not be zero"); return current_members / goal_members * 100; }
+    method remaining_members(goal_members: Decimal, current_members: Decimal) -> Decimal { return goal_members - current_members; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_members: Decimal, goal_members: Decimal) -> Bool { return current_members >= goal_members; }
+}
+component GloFyStdBookclubsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_members(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method members_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method members_range(highest_members: Decimal, lowest_members: Decimal) -> Decimal { return highest_members - lowest_members; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 40) { return "alta"; } if (average_value >= 20) { return "moderada"; } if (average_value >= 10) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

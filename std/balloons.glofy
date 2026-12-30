@@ -1,0 +1,40 @@
+// glofy::balloons — baloes e voo livre, proprio GloFy, do zero.
+component GloFyStdBalloons {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_passengers(balloons: Decimal, passengers_per_balloon: Decimal) -> Decimal { return balloons * passengers_per_balloon; }
+    method meters_per_minute(height_meters: Decimal, minutes: Decimal) -> Decimal { require(minutes > 0, "minutes must be positive"); return height_meters / minutes; }
+    method fuel_left_percent(fuel_left_kg: Decimal, fuel_start_kg: Decimal) -> Decimal { require(fuel_start_kg != 0, "fuel_start_kg must not be zero"); return fuel_left_kg / fuel_start_kg * 100; }
+    method average_altitude_meters(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method size_label(m3: Decimal) -> String { if (m3 >= 10000) { return "gigante"; } if (m3 >= 5000) { return "grande"; } if (m3 >= 2000) { return "medio"; } return "pequeno"; }
+}
+
+component GloFyStdBalloonsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method balloon_per_hour(amount: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return amount / hours; }
+    method balloon_per_day(amount: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return amount / days; }
+    method balloon_capacity_percent(used: Decimal, capacity: Decimal) -> Decimal { require(capacity != 0, "capacity must not be zero"); return used / capacity * 100; }
+    method average_balloon_per_shift(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method balloon_capacity_label(percent: Decimal) -> String { if (percent >= 90) { return "critica"; } if (percent >= 70) { return "alta"; } if (percent >= 40) { return "moderada"; } return "baixa"; }
+}
+
+component GloFyStdBalloonsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method balloon_goal_progress_percent(current: Decimal, goal: Decimal) -> Decimal { require(goal != 0, "goal must not be zero"); return current / goal * 100; }
+    method balloon_remaining_to_goal(goal: Decimal, current: Decimal) -> Decimal { return goal - current; }
+    method balloon_needed_per_day(remaining: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return remaining / days; }
+    method average_balloon_daily_progress(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method balloon_goal_reached(current: Decimal, goal: Decimal) -> Bool { return current >= goal; }
+}
+
+component GloFyStdBalloonsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method average_balloon_score(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method best_balloon_score(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for item in values { if (item > best) { best = item; } } return best; }
+    method balloon_pass_percent(passed: Decimal, total: Decimal) -> Decimal { require(total != 0, "total must not be zero"); return passed / total * 100; }
+    method balloon_review_label(score: Decimal) -> String { if (score >= 90) { return "excelente"; } if (score >= 75) { return "bom"; } if (score >= 60) { return "regular"; } return "fraco"; }
+    method balloon_approved(score: Decimal) -> Bool { return score >= 60; }
+}

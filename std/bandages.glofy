@@ -1,0 +1,37 @@
+// glofy::bandages — curativos e bandagens, proprio GloFy, do zero.
+component GloFyStdBandages {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method bandage_area_cm2(length_cm: Decimal, width_cm: Decimal) -> Decimal { return length_cm * width_cm; }
+    method bandages_per_nurses(bandages: Decimal, nurses: Decimal) -> Decimal { require(nurses > 0, "nurses must be positive"); return bandages / nurses; }
+    method storage_boxes_use_percent(used_storage_boxes: Decimal, total_storage_boxes: Decimal) -> Decimal { require(total_storage_boxes != 0, "total_storage_boxes must not be zero"); return used_storage_boxes / total_storage_boxes * 100; }
+    method average_bandage_length_cm(bandage_length_cm_readings: List<Decimal>) -> Decimal { require(bandage_length_cm_readings.len() > 0, "list must not be empty"); let total = 0; for entry in bandage_length_cm_readings { total = total + entry; } return total / bandage_length_cm_readings.len(); }
+    method bandage_length_cm_label(value: Decimal) -> String { if (value >= 200) { return "alto"; } if (value >= 100) { return "medio"; } if (value >= 40) { return "baixo"; } return "minimo"; }
+}
+component GloFyStdBandagesRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method bandages_per_1000_people(bandages: Decimal, population: Decimal) -> Decimal { require(population > 0, "population must be positive"); return bandages / population * 1000; }
+    method daily_bandages(total_bandages: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return total_bandages / days; }
+    method completion_rate_percent(completed_bandages: Decimal, total_bandages: Decimal) -> Decimal { require(total_bandages != 0, "total_bandages must not be zero"); return completed_bandages / total_bandages * 100; }
+    method change_percent(current_bandages: Decimal, previous_bandages: Decimal) -> Decimal { require(previous_bandages != 0, "previous_bandages must not be zero"); return (current_bandages - previous_bandages) / previous_bandages * 100; }
+    method rate_meets_target(rate_percent: Decimal, target_percent: Decimal) -> Bool { return rate_percent >= target_percent; }
+}
+component GloFyStdBandagesGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method goal_progress_percent(current_bandages: Decimal, goal_bandages: Decimal) -> Decimal { require(goal_bandages != 0, "goal_bandages must not be zero"); return current_bandages / goal_bandages * 100; }
+    method bandages_left_to_goal(goal_bandages: Decimal, current_bandages: Decimal) -> Decimal { return goal_bandages - current_bandages; }
+    method bandages_needed_per_day(remaining_bandages: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return remaining_bandages / days; }
+    method projected_bandages(current_bandages: Decimal, bandages_per_day: Decimal, days: Decimal) -> Decimal { return current_bandages + bandages_per_day * days; }
+    method goal_reached(current_bandages: Decimal, goal_bandages: Decimal) -> Bool { return current_bandages >= goal_bandages; }
+}
+component GloFyStdBandagesReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method average_review_score(scores: List<Decimal>) -> Decimal { require(scores.len() > 0, "list must not be empty"); let total = 0; for entry in scores { total = total + entry; } return total / scores.len(); }
+    method highest_review_score(scores: List<Decimal>) -> Decimal { require(scores.len() > 0, "list must not be empty"); let best = scores.get(0); for entry in scores { if (entry > best) { best = entry; } } return best; }
+    method scores_at_least(scores: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in scores { if (entry >= threshold) { total = total + 1; } } return total; }
+    method approval_percent(approved_reviews: Decimal, total_reviews: Decimal) -> Decimal { require(total_reviews != 0, "total_reviews must not be zero"); return approved_reviews / total_reviews * 100; }
+    method review_label(score: Decimal) -> String { if (score >= 90) { return "excelente"; } if (score >= 75) { return "bom"; } if (score >= 60) { return "regular"; } return "fraco"; }
+}

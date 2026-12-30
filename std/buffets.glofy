@@ -1,0 +1,37 @@
+// glofy::buffets — buffets, proprio GloFy, do zero.
+component GloFyStdBuffets {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_guests(per_item_guests: Decimal, item_count: Decimal) -> Decimal { return per_item_guests * item_count; }
+    method average_guests(guests_readings: List<Decimal>) -> Decimal { require(guests_readings.len() > 0, "list must not be empty"); let total = 0; for entry in guests_readings { total = total + entry; } return total / guests_readings.len(); }
+    method guests_percent_of_target(current_guests: Decimal, target_guests: Decimal) -> Decimal { require(target_guests != 0, "target must not be zero"); return current_guests / target_guests * 100; }
+    method guests_label(value: Decimal) -> String { if (value >= 400) { return "alta"; } if (value >= 200) { return "moderada"; } if (value >= 80) { return "baixa"; } return "minima"; }
+    method plate_count_needed(guests_value: Decimal) -> Decimal { return guests_value * 1.6; }
+}
+component GloFyStdBuffetsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method guests_per_hour(total_guests: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_guests / hours; }
+    method guests_change_percent(previous_guests: Decimal, current_guests: Decimal) -> Decimal { require(previous_guests != 0, "previous must not be zero"); return (current_guests - previous_guests) / previous_guests * 100; }
+    method average_daily_guests(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method guests_rate_label(rate: Decimal) -> String { if (rate >= 40) { return "alta"; } if (rate >= 20) { return "moderada"; } if (rate >= 8) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdBuffetsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_guests: Decimal, goal_guests: Decimal) -> Decimal { require(goal_guests != 0, "goal must not be zero"); return current_guests / goal_guests * 100; }
+    method remaining_guests(goal_guests: Decimal, current_guests: Decimal) -> Decimal { return goal_guests - current_guests; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_guests: Decimal, goal_guests: Decimal) -> Bool { return current_guests >= goal_guests; }
+}
+component GloFyStdBuffetsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_guests(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method guests_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method guests_range(highest_guests: Decimal, lowest_guests: Decimal) -> Decimal { return highest_guests - lowest_guests; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 400) { return "alta"; } if (average_value >= 200) { return "moderada"; } if (average_value >= 80) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

@@ -1,0 +1,13 @@
+// glofy::camping — acampamento e vida ao ar livre, proprio GloFy, do zero.
+component GloFyStdCamping {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method tent_area_m2(length_m: Decimal, width_m: Decimal) -> Decimal { return length_m * width_m; }
+    method food_per_person_kg(total_food_kg: Decimal, people: Decimal) -> Decimal { require(people > 0, "people must be positive"); return total_food_kg / people; }
+    method water_total_liters(people: Decimal, liters_each: Decimal) -> Decimal { return people * liters_each; }
+    method tents_needed(people: Decimal, people_per_tent: Decimal) -> Decimal { require(people_per_tent > 0, "people_per_tent must be positive"); let full = (people - people % people_per_tent) / people_per_tent; if (people % people_per_tent > 0) { return full + 1; } return full; }
+    method night_temperature_drop(evening_c: Decimal, morning_c: Decimal) -> Decimal { return evening_c - morning_c; }
+    method weather_label(rain_mm: Decimal) -> String { if (rain_mm >= 20) { return "chuva forte"; } if (rain_mm >= 5) { return "chuva leve"; } if (rain_mm >= 1) { return "garoa"; } return "seco"; }
+    method pack_weight_kg(gear_kg: Decimal, food_kg: Decimal) -> Decimal { return gear_kg + food_kg; }
+    method pack_is_light(pack_weight_kg: Decimal) -> Bool { return pack_weight_kg <= 12; }
+}

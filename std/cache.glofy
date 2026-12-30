@@ -1,0 +1,13 @@
+// glofy::cache — cache chave-valor, próprio GloFy, do zero.
+component GloFyStdCache {
+    state { keys: List<String>, vals: List<Decimal>, owner: String, }
+    init() -> Component { return instantiate(Self { keys: [], vals: [], owner: caller() }); }
+
+    method put(key: String, value: Decimal) { if (self.has(key)) { self.vals.remove(self.get(key)); self.keys.remove(key); } self.keys.push(key); self.vals.push(value); }
+    method get(key: String) -> Decimal { let i = 0; while (i < self.keys.len()) { if (self.keys.get(i) == key) { return self.vals.get(i); } i = i + 1; } return 0 - 1; }
+    method has(key: String) -> Bool { return self.keys.contains(key); }
+    method size() -> Decimal { return self.keys.len(); }
+    method evict_oldest() -> String { require(self.keys.len() > 0, "empty cache"); let key = self.keys.get(0); let value = self.vals.get(0); self.keys.remove(key); self.vals.remove(value); return key; }
+    method clear() { self.keys = []; self.vals = []; }
+    method hit_rate(hits: Decimal, misses: Decimal) -> Decimal { require(hits + misses > 0, "no accesses"); return hits / (hits + misses) * 100; }
+}

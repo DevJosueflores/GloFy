@@ -1,0 +1,37 @@
+// glofy::candles — velas decorativas, proprio GloFy, do zero.
+component GloFyStdCandles {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_candles(per_item_candles: Decimal, item_count: Decimal) -> Decimal { return per_item_candles * item_count; }
+    method average_candles(candles_readings: List<Decimal>) -> Decimal { require(candles_readings.len() > 0, "list must not be empty"); let total = 0; for entry in candles_readings { total = total + entry; } return total / candles_readings.len(); }
+    method candles_percent_of_target(current_candles: Decimal, target_candles: Decimal) -> Decimal { require(target_candles != 0, "target must not be zero"); return current_candles / target_candles * 100; }
+    method candles_label(value: Decimal) -> String { if (value >= 60) { return "alta"; } if (value >= 30) { return "moderada"; } if (value >= 12) { return "baixa"; } return "minima"; }
+    method wax_kg_needed(candles_value: Decimal) -> Decimal { return candles_value * 0.25; }
+}
+component GloFyStdCandlesRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method candles_per_hour(total_candles: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_candles / hours; }
+    method candles_change_percent(previous_candles: Decimal, current_candles: Decimal) -> Decimal { require(previous_candles != 0, "previous must not be zero"); return (current_candles - previous_candles) / previous_candles * 100; }
+    method average_daily_candles(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method candles_rate_label(rate: Decimal) -> String { if (rate >= 6) { return "alta"; } if (rate >= 3) { return "moderada"; } if (rate >= 1.2) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdCandlesGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_candles: Decimal, goal_candles: Decimal) -> Decimal { require(goal_candles != 0, "goal must not be zero"); return current_candles / goal_candles * 100; }
+    method remaining_candles(goal_candles: Decimal, current_candles: Decimal) -> Decimal { return goal_candles - current_candles; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_candles: Decimal, goal_candles: Decimal) -> Bool { return current_candles >= goal_candles; }
+}
+component GloFyStdCandlesReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_candles(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method candles_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method candles_range(highest_candles: Decimal, lowest_candles: Decimal) -> Decimal { return highest_candles - lowest_candles; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 60) { return "alta"; } if (average_value >= 30) { return "moderada"; } if (average_value >= 12) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

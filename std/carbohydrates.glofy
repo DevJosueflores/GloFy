@@ -1,0 +1,37 @@
+// glofy::carbohydrates — carboidratos e gramas diarias, proprio GloFy, do zero.
+component GloFyStdCarbohydrates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_carb_grams(carb_grams_per_day: Decimal, day_count: Decimal) -> Decimal { return carb_grams_per_day * day_count; }
+    method average_carb_grams(carb_grams_readings: List<Decimal>) -> Decimal { require(carb_grams_readings.len() > 0, "list must not be empty"); let total = 0; for entry in carb_grams_readings { total = total + entry; } return total / carb_grams_readings.len(); }
+    method carb_grams_percent_of_target(current_carb_grams: Decimal, target_carb_grams: Decimal) -> Decimal { require(target_carb_grams != 0, "target must not be zero"); return current_carb_grams / target_carb_grams * 100; }
+    method carb_grams_label(value: Decimal) -> String { if (value >= 500) { return "alta"; } if (value >= 250) { return "moderada"; } if (value >= 125) { return "baixa"; } return "minima"; }
+    method weekly_carb_grams(carb_grams_value: Decimal) -> Decimal { return carb_grams_value * 7; }
+}
+component GloFyStdCarbohydratesRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method carb_grams_per_hour(total_carb_grams: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_carb_grams / hours; }
+    method carb_grams_change_percent(previous_carb_grams: Decimal, current_carb_grams: Decimal) -> Decimal { require(previous_carb_grams != 0, "previous must not be zero"); return (current_carb_grams - previous_carb_grams) / previous_carb_grams * 100; }
+    method average_daily_carb_grams(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method carb_grams_rate_label(rate: Decimal) -> String { if (rate >= 125) { return "alta"; } if (rate >= 62.5) { return "moderada"; } if (rate >= 25) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdCarbohydratesGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_carb_grams: Decimal, goal_carb_grams: Decimal) -> Decimal { require(goal_carb_grams != 0, "goal must not be zero"); return current_carb_grams / goal_carb_grams * 100; }
+    method remaining_carb_grams(goal_carb_grams: Decimal, current_carb_grams: Decimal) -> Decimal { return goal_carb_grams - current_carb_grams; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_carb_grams: Decimal, goal_carb_grams: Decimal) -> Bool { return current_carb_grams >= goal_carb_grams; }
+}
+component GloFyStdCarbohydratesReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_carb_grams(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method carb_grams_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method carb_grams_range(highest_carb_grams: Decimal, lowest_carb_grams: Decimal) -> Decimal { return highest_carb_grams - lowest_carb_grams; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 500) { return "alta"; } if (average_value >= 250) { return "moderada"; } if (average_value >= 125) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

@@ -1,0 +1,40 @@
+// glofy::boilers — caldeiras e vapor, proprio GloFy, do zero.
+component GloFyStdBoilers {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_steam_tons_per_hour(boilers: Decimal, tons_per_hour_per_boiler: Decimal) -> Decimal { return boilers * tons_per_hour_per_boiler; }
+    method kg_steam_per_kg_fuel(steam_kg: Decimal, fuel_kg: Decimal) -> Decimal { require(fuel_kg > 0, "fuel_kg must be positive"); return steam_kg / fuel_kg; }
+    method efficiency_percent(useful_heat_kw: Decimal, fuel_heat_kw: Decimal) -> Decimal { require(fuel_heat_kw != 0, "fuel_heat_kw must not be zero"); return useful_heat_kw / fuel_heat_kw * 100; }
+    method average_pressure_bar(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method pressure_label(bar: Decimal) -> String { if (bar >= 100) { return "extrema"; } if (bar >= 40) { return "alta"; } if (bar >= 10) { return "media"; } return "baixa"; }
+}
+
+component GloFyStdBoilersRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method boiler_per_hour(amount: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return amount / hours; }
+    method boiler_per_day(amount: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return amount / days; }
+    method boiler_capacity_percent(used: Decimal, capacity: Decimal) -> Decimal { require(capacity != 0, "capacity must not be zero"); return used / capacity * 100; }
+    method average_boiler_per_shift(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method boiler_capacity_label(percent: Decimal) -> String { if (percent >= 90) { return "critica"; } if (percent >= 70) { return "alta"; } if (percent >= 40) { return "moderada"; } return "baixa"; }
+}
+
+component GloFyStdBoilersGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method boiler_goal_progress_percent(current: Decimal, goal: Decimal) -> Decimal { require(goal != 0, "goal must not be zero"); return current / goal * 100; }
+    method boiler_remaining_to_goal(goal: Decimal, current: Decimal) -> Decimal { return goal - current; }
+    method boiler_needed_per_day(remaining: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return remaining / days; }
+    method average_boiler_daily_progress(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method boiler_goal_reached(current: Decimal, goal: Decimal) -> Bool { return current >= goal; }
+}
+
+component GloFyStdBoilersReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method average_boiler_score(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method best_boiler_score(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for item in values { if (item > best) { best = item; } } return best; }
+    method boiler_pass_percent(passed: Decimal, total: Decimal) -> Decimal { require(total != 0, "total must not be zero"); return passed / total * 100; }
+    method boiler_review_label(score: Decimal) -> String { if (score >= 90) { return "excelente"; } if (score >= 75) { return "bom"; } if (score >= 60) { return "regular"; } return "fraco"; }
+    method boiler_approved(score: Decimal) -> Bool { return score >= 60; }
+}

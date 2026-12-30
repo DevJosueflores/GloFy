@@ -1,0 +1,13 @@
+// glofy::bridges — pontes, vaos e cargas, proprio GloFy, do zero.
+component GloFyStdBridges {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method deck_area_m2(length_m: Decimal, width_m: Decimal) -> Decimal { return length_m * width_m; }
+    method load_per_meter_tons(total_load_tons: Decimal, length_m: Decimal) -> Decimal { require(length_m > 0, "length_m must be positive"); return total_load_tons / length_m; }
+    method bridge_label(span_m: Decimal) -> String { if (span_m >= 500) { return "enorme"; } if (span_m >= 200) { return "grande"; } if (span_m >= 60) { return "media"; } return "pequena"; }
+    method load_usage_percent(current_load_tons: Decimal, max_load_tons: Decimal) -> Decimal { require(max_load_tons != 0, "max_load_tons must not be zero"); return current_load_tons / max_load_tons * 100; }
+    method load_margin_tons(max_load_tons: Decimal, current_load_tons: Decimal) -> Decimal { return max_load_tons - current_load_tons; }
+    method pillars_needed(length_m: Decimal, spacing_m: Decimal) -> Decimal { require(spacing_m > 0, "spacing_m must be positive"); let full = (length_m - length_m % spacing_m) / spacing_m; if (length_m % spacing_m > 0) { return full + 1; } return full; }
+    method total_length_m(main_span_m: Decimal, approach_m: Decimal) -> Decimal { return main_span_m + approach_m; }
+    method long_span(span_m: Decimal) -> Bool { return span_m >= 200; }
+}

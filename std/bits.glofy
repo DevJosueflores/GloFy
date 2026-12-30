@@ -1,0 +1,16 @@
+// glofy::bits — bits e máscaras, próprio GloFy, do zero.
+component GloFyStdBits {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+
+    method is_even(n: Decimal) -> Bool { return n % 2 == 0; }
+    method popcount(n: Decimal) -> Decimal { let v = n; let t = 0; while (v > 0) { t = t + v % 2; v = (v - v % 2) / 2; } return t; }
+    method bit_at(n: Decimal, pos: Decimal) -> Decimal { let v = n; let i = 0; while (i < pos) { v = (v - v % 2) / 2; i = i + 1; } return v % 2; }
+    method set_bit(n: Decimal, pos: Decimal) -> Decimal { if (self.bit_at(n, pos) == 1) { return n; } let p = 1; let i = 0; while (i < pos) { p = p * 2; i = i + 1; } return n + p; }
+    method clear_bit(n: Decimal, pos: Decimal) -> Decimal { if (self.bit_at(n, pos) == 0) { return n; } let p = 1; let i = 0; while (i < pos) { p = p * 2; i = i + 1; } return n - p; }
+    method toggle_bit(n: Decimal, pos: Decimal) -> Decimal { if (self.bit_at(n, pos) == 1) { return self.clear_bit(n, pos); } return self.set_bit(n, pos); }
+    method shift_left(n: Decimal, pos: Decimal) -> Decimal { let v = n; let i = 0; while (i < pos) { v = v * 2; i = i + 1; } return v; }
+    method shift_right(n: Decimal, pos: Decimal) -> Decimal { let v = n; let i = 0; while (i < pos) { v = (v - v % 2) / 2; i = i + 1; } return v; }
+    method is_power_of_two(n: Decimal) -> Bool { return n > 0 && self.popcount(n) == 1; }
+    method byte_at(n: Decimal, index: Decimal) -> Decimal { return self.shift_right(n, index * 8) % 256; }
+}

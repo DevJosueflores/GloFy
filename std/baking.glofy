@@ -1,0 +1,13 @@
+// glofy::baking — panificacao, massas e forno, proprio GloFy, do zero.
+component GloFyStdBaking {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method hydration_percent(water_grams: Decimal, flour_grams: Decimal) -> Decimal { require(flour_grams != 0, "flour_grams must not be zero"); return water_grams / flour_grams * 100; }
+    method salt_grams(flour_grams: Decimal, percent: Decimal) -> Decimal { return flour_grams * percent / 100; }
+    method yeast_grams(flour_grams: Decimal, percent: Decimal) -> Decimal { let part = flour_grams / 100 * percent; return part; }
+    method dough_weight_grams(flour_grams: Decimal, water_grams: Decimal) -> Decimal { return flour_grams + water_grams; }
+    method loaf_weight_grams(dough_grams: Decimal, loaves: Decimal) -> Decimal { require(loaves > 0, "loaves must be positive"); return dough_grams / loaves; }
+    method bake_label(oven_celsius: Decimal) -> String { if (oven_celsius >= 250) { return "muito quente"; } if (oven_celsius >= 220) { return "quente"; } if (oven_celsius >= 180) { return "medio"; } return "baixo"; }
+    method oven_fahrenheit(celsius: Decimal) -> Decimal { return celsius * 9 / 5 + 32; }
+    method proof_minutes_left(proof_minutes: Decimal, elapsed_minutes: Decimal) -> Decimal { return proof_minutes - elapsed_minutes; }
+}

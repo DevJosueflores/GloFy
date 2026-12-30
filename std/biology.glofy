@@ -1,0 +1,12 @@
+// glofy::biology — biologia, próprio GloFy, do zero.
+component GloFyStdBiology {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+
+    method dna_complement(base: String) -> String { if (base == "A") { return "T"; } if (base == "T") { return "A"; } if (base == "C") { return "G"; } if (base == "G") { return "C"; } return ""; }
+    method gc_content(dna: String) -> Decimal { require(dna.len() > 0, "empty dna"); let count = 0; let i = 0; let upper = dna.upper(); while (i < upper.len()) { let ch = upper.char_at(i); if (ch == "G" || ch == "C") { count = count + 1; } i = i + 1; } return count / upper.len() * 100; }
+    method population_growth(start: Decimal, rate_percent: Decimal, periods: Decimal) -> Decimal { let pop = start; let i = 0; while (i < periods) { pop = pop + pop * rate_percent / 100; i = i + 1; } return pop; }
+    method doubling_time(rate_percent: Decimal) -> Decimal { require(rate_percent > 0, "rate positive"); return 70 / rate_percent; }
+    method heart_bpm(beats: Decimal, seconds: Decimal) -> Decimal { require(seconds > 0, "seconds positive"); return beats / seconds * 60; }
+    method codons(bases: Decimal) -> Decimal { return (bases - bases % 3) / 3; }
+}

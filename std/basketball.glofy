@@ -1,0 +1,13 @@
+// glofy::basketball — basquete, cestas e aproveitamento, proprio GloFy, do zero.
+component GloFyStdBasketball {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method points(two_pointers: Decimal, three_pointers: Decimal, free_throws: Decimal) -> Decimal { return two_pointers * 2 + three_pointers * 3 + free_throws; }
+    method shooting_percent(made_shots: Decimal, attempted_shots: Decimal) -> Decimal { require(attempted_shots != 0, "attempted_shots must not be zero"); return made_shots / attempted_shots * 100; }
+    method points_per_game(total_points: Decimal, games: Decimal) -> Decimal { require(games > 0, "games must be positive"); return total_points / games; }
+    method score_margin(team_points: Decimal, opponent_points: Decimal) -> Decimal { if (team_points >= opponent_points) { return team_points - opponent_points; } return opponent_points - team_points; }
+    method player_label(points_per_game: Decimal) -> String { if (points_per_game >= 28) { return "estrela"; } if (points_per_game >= 18) { return "titular forte"; } if (points_per_game >= 10) { return "rotacao"; } return "banco"; }
+    method average_rebounds(game_rebounds: List<Decimal>) -> Decimal { require(game_rebounds.len() > 0, "list must not be empty"); let total = 0; for item in game_rebounds { total = total + item; } return total / game_rebounds.len(); }
+    method big_games(game_points: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for item in game_points { if (item >= threshold) { total = total + 1; } } return total; }
+    method free_throw_percent(made: Decimal, attempted: Decimal) -> Decimal { require(attempted != 0, "attempted must not be zero"); return made * 100 / attempted; }
+}

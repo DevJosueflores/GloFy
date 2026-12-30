@@ -1,0 +1,14 @@
+// glofy::astronomy — astronomia, próprio GloFy, do zero.
+component GloFyStdAstronomy {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+
+    method au_km() -> Decimal { return 149597870.7; }
+    method light_minutes(distance_km: Decimal) -> Decimal { return distance_km / 299792.458 / 60; }
+    method planet_period_years(period_days: Decimal) -> Decimal { return period_days / 365.25; }
+    method magnitude_ratio(diff: Decimal) -> Decimal { let t = 1; let i = 0; while (i < diff) { t = t * 2.512; i = i + 1; } return t; }
+    method moon_phase_name(age_days: Decimal) -> String { let age = age_days % 29.53; if (age < 3.7) { return "nova"; } if (age < 11.1) { return "crescente"; } if (age < 18.4) { return "cheia"; } if (age < 25.8) { return "minguante"; } return "nova"; }
+    method star_color(temp_k: Decimal) -> String { if (temp_k < 3700) { return "vermelha"; } if (temp_k < 6000) { return "amarela"; } if (temp_k < 10000) { return "branca"; } return "azul"; }
+    method parsec_light_years() -> Decimal { return 3.262; }
+    method orbital_speed_kmh(radius_km: Decimal, period_hours: Decimal) -> Decimal { return 2 * 3.141593 * radius_km / period_hours; }
+}

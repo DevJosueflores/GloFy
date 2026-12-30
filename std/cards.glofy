@@ -1,0 +1,13 @@
+// glofy::cards — cartas, baralho e maos, proprio GloFy, do zero.
+component GloFyStdCards {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method hand_value(cards: List<Decimal>) -> Decimal { let total = 0; for card in cards { total = total + card; } return total; }
+    method win_rate_percent(hands_won: Decimal, hands_played: Decimal) -> Decimal { require(hands_played != 0, "hands_played must not be zero"); return hands_won / hands_played * 100; }
+    method cards_left(deck_size: Decimal, cards_dealt: Decimal) -> Decimal { return deck_size - cards_dealt; }
+    method cards_per_player(deck_size: Decimal, players: Decimal) -> Decimal { require(players > 0, "players must be positive"); return deck_size / players; }
+    method hand_label(value: Decimal) -> String { if (value >= 21) { return "maxima"; } if (value >= 18) { return "forte"; } if (value >= 14) { return "media"; } return "fraca"; }
+    method is_bust(value: Decimal) -> Bool { return value > 21; }
+    method highest_card(cards: List<Decimal>) -> Decimal { require(cards.len() > 0, "list must not be empty"); let best = cards.get(0); for item in cards { if (item > best) { best = item; } } return best; }
+    method face_cards(cards: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for item in cards { if (item >= threshold) { total = total + 1; } } return total; }
+}

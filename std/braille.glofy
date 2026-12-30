@@ -1,0 +1,37 @@
+// glofy::braille — braille e paginas transcritas, proprio GloFy, do zero.
+component GloFyStdBraille {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_pages_transcribed(pages_transcribed_per_period: Decimal, period_count: Decimal) -> Decimal { return pages_transcribed_per_period * period_count; }
+    method average_pages_transcribed(pages_transcribed_readings: List<Decimal>) -> Decimal { require(pages_transcribed_readings.len() > 0, "list must not be empty"); let total = 0; for entry in pages_transcribed_readings { total = total + entry; } return total / pages_transcribed_readings.len(); }
+    method pages_transcribed_percent_of_target(current_pages_transcribed: Decimal, target_pages_transcribed: Decimal) -> Decimal { require(target_pages_transcribed != 0, "target must not be zero"); return current_pages_transcribed / target_pages_transcribed * 100; }
+    method pages_transcribed_label(value: Decimal) -> String { if (value >= 120) { return "alta"; } if (value >= 60) { return "moderada"; } if (value >= 30) { return "baixa"; } return "minima"; }
+    method monthly_pages_transcribed(pages_transcribed_value: Decimal) -> Decimal { return pages_transcribed_value * 30; }
+}
+component GloFyStdBrailleRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method pages_transcribed_per_hour(total_pages_transcribed: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_pages_transcribed / hours; }
+    method pages_transcribed_change_percent(previous_pages_transcribed: Decimal, current_pages_transcribed: Decimal) -> Decimal { require(previous_pages_transcribed != 0, "previous must not be zero"); return (current_pages_transcribed - previous_pages_transcribed) / previous_pages_transcribed * 100; }
+    method average_daily_pages_transcribed(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method pages_transcribed_rate_label(rate: Decimal) -> String { if (rate >= 30) { return "alta"; } if (rate >= 15) { return "moderada"; } if (rate >= 6) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdBrailleGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_pages_transcribed: Decimal, goal_pages_transcribed: Decimal) -> Decimal { require(goal_pages_transcribed != 0, "goal must not be zero"); return current_pages_transcribed / goal_pages_transcribed * 100; }
+    method remaining_pages_transcribed(goal_pages_transcribed: Decimal, current_pages_transcribed: Decimal) -> Decimal { return goal_pages_transcribed - current_pages_transcribed; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_pages_transcribed: Decimal, goal_pages_transcribed: Decimal) -> Bool { return current_pages_transcribed >= goal_pages_transcribed; }
+}
+component GloFyStdBrailleReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_pages_transcribed(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method pages_transcribed_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method pages_transcribed_range(highest_pages_transcribed: Decimal, lowest_pages_transcribed: Decimal) -> Decimal { return highest_pages_transcribed - lowest_pages_transcribed; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 120) { return "alta"; } if (average_value >= 60) { return "moderada"; } if (average_value >= 30) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

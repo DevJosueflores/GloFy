@@ -1,0 +1,37 @@
+// glofy::catenary — rede aerea e tensao de alimentacao, proprio GloFy, do zero.
+component GloFyStdCatenary {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_volts(volts_per_unit: Decimal, unit_count: Decimal) -> Decimal { return volts_per_unit * unit_count; }
+    method average_volts(volts_readings: List<Decimal>) -> Decimal { require(volts_readings.len() > 0, "list must not be empty"); let total = 0; for entry in volts_readings { total = total + entry; } return total / volts_readings.len(); }
+    method volts_percent_of_target(current_volts: Decimal, target_volts: Decimal) -> Decimal { require(target_volts != 0, "target must not be zero"); return current_volts / target_volts * 100; }
+    method volts_label(value: Decimal) -> String { if (value >= 10000) { return "alta"; } if (value >= 5000) { return "moderada"; } if (value >= 2000) { return "baixa"; } return "minima"; }
+    method volts_loss_estimate(volts_value: Decimal) -> Decimal { return volts_value * 0.02; }
+}
+component GloFyStdCatenaryRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method volts_per_hour(total_volts: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_volts / hours; }
+    method volts_change_percent(previous_volts: Decimal, current_volts: Decimal) -> Decimal { require(previous_volts != 0, "previous must not be zero"); return (current_volts - previous_volts) / previous_volts * 100; }
+    method average_daily_volts(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method volts_rate_label(rate: Decimal) -> String { if (rate >= 1000) { return "alta"; } if (rate >= 500) { return "moderada"; } if (rate >= 200) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdCatenaryGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_volts: Decimal, goal_volts: Decimal) -> Decimal { require(goal_volts != 0, "goal must not be zero"); return current_volts / goal_volts * 100; }
+    method remaining_volts(goal_volts: Decimal, current_volts: Decimal) -> Decimal { return goal_volts - current_volts; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_volts: Decimal, goal_volts: Decimal) -> Bool { return current_volts >= goal_volts; }
+}
+component GloFyStdCatenaryReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_volts(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method volts_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method volts_range(highest_volts: Decimal, lowest_volts: Decimal) -> Decimal { return highest_volts - lowest_volts; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 10000) { return "alta"; } if (average_value >= 5000) { return "moderada"; } if (average_value >= 2000) { return "baixa"; } return "minima"; }
+    method matches_unit(unit_name: String, expected_name: String) -> Bool { return unit_name.trim().lower() == expected_name.trim().lower(); }
+}

@@ -1,0 +1,13 @@
+// glofy::calendar — calendario, meses e semanas, proprio GloFy, do zero.
+component GloFyStdCalendar {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method month_name(month: Decimal) -> String { let names = ["janeiro", "fevereiro", "marco", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"]; require(month >= 0 && month < 12, "index out of range"); return names.get(month); }
+    method weekday_name(weekday: Decimal) -> String { let names = ["domingo", "segunda", "terca", "quarta", "quinta", "sexta", "sabado"]; require(weekday >= 0 && weekday < 7, "index out of range"); return names.get(weekday); }
+    method is_leap_year(year: Decimal) -> Bool { if (year % 400 == 0) { return true; } if (year % 100 == 0) { return false; } return year % 4 == 0; }
+    method quarter_of_month(month: Decimal) -> Decimal { require(month >= 1 && month <= 12, "month out of range"); return (month - 1 - (month - 1) % 3) / 3 + 1; }
+    method weeks_in_days(days: Decimal) -> Decimal { return days / 7; }
+    method days_in_weeks(weeks: Decimal) -> Decimal { return weeks * 7; }
+    method days_until(target_day: Decimal, today_day: Decimal) -> Decimal { return target_day - today_day; }
+    method season_label(month: Decimal) -> String { if (month >= 12) { return "verao"; } if (month >= 9) { return "primavera"; } if (month >= 6) { return "inverno"; } if (month >= 3) { return "outono"; } return "verao"; }
+}

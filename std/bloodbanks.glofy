@@ -1,0 +1,37 @@
+// glofy::bloodbanks — bancos de sangue e doacao, proprio GloFy, do zero.
+component GloFyStdBloodbanks {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method units_available(units_collected: Decimal, units_used: Decimal) -> Decimal { return units_collected - units_used; }
+    method blood_units_per_technicians(blood_units: Decimal, technicians: Decimal) -> Decimal { require(technicians > 0, "technicians must be positive"); return blood_units / technicians; }
+    method refrigerators_use_percent(used_refrigerators: Decimal, total_refrigerators: Decimal) -> Decimal { require(total_refrigerators != 0, "total_refrigerators must not be zero"); return used_refrigerators / total_refrigerators * 100; }
+    method average_units_per_day(units_per_day_readings: List<Decimal>) -> Decimal { require(units_per_day_readings.len() > 0, "list must not be empty"); let total = 0; for entry in units_per_day_readings { total = total + entry; } return total / units_per_day_readings.len(); }
+    method units_per_day_label(value: Decimal) -> String { if (value >= 300) { return "alto"; } if (value >= 150) { return "medio"; } if (value >= 60) { return "baixo"; } return "minimo"; }
+}
+component GloFyStdBloodbanksRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method blood_units_per_1000_people(blood_units: Decimal, population: Decimal) -> Decimal { require(population > 0, "population must be positive"); return blood_units / population * 1000; }
+    method daily_blood_units(total_blood_units: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return total_blood_units / days; }
+    method completion_rate_percent(completed_blood_units: Decimal, total_blood_units: Decimal) -> Decimal { require(total_blood_units != 0, "total_blood_units must not be zero"); return completed_blood_units / total_blood_units * 100; }
+    method change_percent(current_blood_units: Decimal, previous_blood_units: Decimal) -> Decimal { require(previous_blood_units != 0, "previous_blood_units must not be zero"); return (current_blood_units - previous_blood_units) / previous_blood_units * 100; }
+    method rate_meets_target(rate_percent: Decimal, target_percent: Decimal) -> Bool { return rate_percent >= target_percent; }
+}
+component GloFyStdBloodbanksGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method goal_progress_percent(current_blood_units: Decimal, goal_blood_units: Decimal) -> Decimal { require(goal_blood_units != 0, "goal_blood_units must not be zero"); return current_blood_units / goal_blood_units * 100; }
+    method blood_units_left_to_goal(goal_blood_units: Decimal, current_blood_units: Decimal) -> Decimal { return goal_blood_units - current_blood_units; }
+    method blood_units_needed_per_day(remaining_blood_units: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return remaining_blood_units / days; }
+    method projected_blood_units(current_blood_units: Decimal, blood_units_per_day: Decimal, days: Decimal) -> Decimal { return current_blood_units + blood_units_per_day * days; }
+    method goal_reached(current_blood_units: Decimal, goal_blood_units: Decimal) -> Bool { return current_blood_units >= goal_blood_units; }
+}
+component GloFyStdBloodbanksReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method average_review_score(scores: List<Decimal>) -> Decimal { require(scores.len() > 0, "list must not be empty"); let total = 0; for entry in scores { total = total + entry; } return total / scores.len(); }
+    method highest_review_score(scores: List<Decimal>) -> Decimal { require(scores.len() > 0, "list must not be empty"); let best = scores.get(0); for entry in scores { if (entry > best) { best = entry; } } return best; }
+    method scores_at_least(scores: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in scores { if (entry >= threshold) { total = total + 1; } } return total; }
+    method approval_percent(approved_reviews: Decimal, total_reviews: Decimal) -> Decimal { require(total_reviews != 0, "total_reviews must not be zero"); return approved_reviews / total_reviews * 100; }
+    method review_label(score: Decimal) -> String { if (score >= 90) { return "excelente"; } if (score >= 75) { return "bom"; } if (score >= 60) { return "regular"; } return "fraco"; }
+}

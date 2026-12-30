@@ -1,0 +1,37 @@
+// glofy::bouldering — boulder, proprio GloFy, do zero.
+component GloFyStdBouldering {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_problems(per_item_problems: Decimal, item_count: Decimal) -> Decimal { return per_item_problems * item_count; }
+    method average_problems(problems_readings: List<Decimal>) -> Decimal { require(problems_readings.len() > 0, "list must not be empty"); let total = 0; for entry in problems_readings { total = total + entry; } return total / problems_readings.len(); }
+    method problems_percent_of_target(current_problems: Decimal, target_problems: Decimal) -> Decimal { require(target_problems != 0, "target must not be zero"); return current_problems / target_problems * 100; }
+    method problems_label(value: Decimal) -> String { if (value >= 125) { return "alta"; } if (value >= 62.5) { return "moderada"; } if (value >= 25) { return "baixa"; } return "minima"; }
+    method chalk_grams_needed(problems_value: Decimal) -> Decimal { return problems_value * 8; }
+}
+component GloFyStdBoulderingRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method problems_per_hour(total_problems: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_problems / hours; }
+    method problems_change_percent(previous_problems: Decimal, current_problems: Decimal) -> Decimal { require(previous_problems != 0, "previous must not be zero"); return (current_problems - previous_problems) / previous_problems * 100; }
+    method average_daily_problems(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method problems_rate_label(rate: Decimal) -> String { if (rate >= 12.5) { return "alta"; } if (rate >= 6.25) { return "moderada"; } if (rate >= 2.5) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdBoulderingGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_problems: Decimal, goal_problems: Decimal) -> Decimal { require(goal_problems != 0, "goal must not be zero"); return current_problems / goal_problems * 100; }
+    method remaining_problems(goal_problems: Decimal, current_problems: Decimal) -> Decimal { return goal_problems - current_problems; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_problems: Decimal, goal_problems: Decimal) -> Bool { return current_problems >= goal_problems; }
+}
+component GloFyStdBoulderingReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_problems(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method problems_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method problems_range(highest_problems: Decimal, lowest_problems: Decimal) -> Decimal { return highest_problems - lowest_problems; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 125) { return "alta"; } if (average_value >= 62.5) { return "moderada"; } if (average_value >= 25) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

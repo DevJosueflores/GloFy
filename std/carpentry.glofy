@@ -1,0 +1,13 @@
+// glofy::carpentry — carpintaria, madeira e cortes, proprio GloFy, do zero.
+component GloFyStdCarpentry {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method board_area_m2(length_m: Decimal, width_m: Decimal) -> Decimal { return length_m * width_m; }
+    method board_volume_m3(length_m: Decimal, width_m: Decimal, thickness_m: Decimal) -> Decimal { return length_m * width_m * thickness_m; }
+    method boards_needed(area_needed_m2: Decimal, board_area_m2: Decimal) -> Decimal { require(board_area_m2 > 0, "board_area_m2 must be positive"); let units = 0; let covered = 0; while (covered < area_needed_m2) { covered = covered + board_area_m2; units = units + 1; } return units; }
+    method waste_percent(waste_m2: Decimal, total_m2: Decimal) -> Decimal { require(total_m2 != 0, "total_m2 must not be zero"); return waste_m2 / total_m2 * 100; }
+    method usable_length_m(board_length_m: Decimal, cut_off_m: Decimal) -> Decimal { return board_length_m - cut_off_m; }
+    method project_label(boards: Decimal) -> String { if (boards >= 60) { return "grande"; } if (boards >= 25) { return "medio"; } if (boards >= 8) { return "pequeno"; } return "minimo"; }
+    method total_length_m(first_board_m: Decimal, second_board_m: Decimal) -> Decimal { return first_board_m + second_board_m; }
+    method thick_board(thickness_mm: Decimal) -> Bool { return thickness_mm >= 25; }
+}

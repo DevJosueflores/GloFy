@@ -1,0 +1,37 @@
+// glofy::cardgames — jogos de cartas, proprio GloFy, do zero.
+component GloFyStdCardgames {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_hands(per_item_hands: Decimal, item_count: Decimal) -> Decimal { return per_item_hands * item_count; }
+    method average_hands(hands_readings: List<Decimal>) -> Decimal { require(hands_readings.len() > 0, "list must not be empty"); let total = 0; for entry in hands_readings { total = total + entry; } return total / hands_readings.len(); }
+    method hands_percent_of_target(current_hands: Decimal, target_hands: Decimal) -> Decimal { require(target_hands != 0, "target must not be zero"); return current_hands / target_hands * 100; }
+    method hands_label(value: Decimal) -> String { if (value >= 150) { return "alta"; } if (value >= 75) { return "moderada"; } if (value >= 30) { return "baixa"; } return "minima"; }
+    method shuffle_minutes_estimate(hands_value: Decimal) -> Decimal { return hands_value * 0.2; }
+}
+component GloFyStdCardgamesRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method hands_per_hour(total_hands: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_hands / hours; }
+    method hands_change_percent(previous_hands: Decimal, current_hands: Decimal) -> Decimal { require(previous_hands != 0, "previous must not be zero"); return (current_hands - previous_hands) / previous_hands * 100; }
+    method average_daily_hands(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method hands_rate_label(rate: Decimal) -> String { if (rate >= 15) { return "alta"; } if (rate >= 7.5) { return "moderada"; } if (rate >= 3) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdCardgamesGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_hands: Decimal, goal_hands: Decimal) -> Decimal { require(goal_hands != 0, "goal must not be zero"); return current_hands / goal_hands * 100; }
+    method remaining_hands(goal_hands: Decimal, current_hands: Decimal) -> Decimal { return goal_hands - current_hands; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_hands: Decimal, goal_hands: Decimal) -> Bool { return current_hands >= goal_hands; }
+}
+component GloFyStdCardgamesReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_hands(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method hands_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method hands_range(highest_hands: Decimal, lowest_hands: Decimal) -> Decimal { return highest_hands - lowest_hands; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 150) { return "alta"; } if (average_value >= 75) { return "moderada"; } if (average_value >= 30) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}
