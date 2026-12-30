@@ -1,0 +1,37 @@
+// glofy::landslides — deslizamentos de terra, proprio GloFy, do zero.
+component GloFyStdLandslides {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_volume_m3(volume_m3_per_unit: Decimal, unit_count: Decimal) -> Decimal { return volume_m3_per_unit * unit_count; }
+    method average_volume_m3(volume_m3_readings: List<Decimal>) -> Decimal { require(volume_m3_readings.len() > 0, "list must not be empty"); let total = 0; for entry in volume_m3_readings { total = total + entry; } return total / volume_m3_readings.len(); }
+    method volume_m3_percent_of_reference(current_volume_m3: Decimal, reference_volume_m3: Decimal) -> Decimal { require(reference_volume_m3 != 0, "reference must not be zero"); return current_volume_m3 / reference_volume_m3 * 100; }
+    method volume_m3_label(value: Decimal) -> String { if (value >= 50000) { return "alta"; } if (value >= 20000) { return "moderada"; } if (value >= 5000) { return "baixa"; } return "minima"; }
+    method liters_from_m3(value: Decimal) -> Decimal { return value * 1000; }
+}
+component GloFyStdLandslidesRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method volume_m3_per_day(total_volume_m3: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return total_volume_m3 / days; }
+    method volume_m3_change_percent(previous_volume_m3: Decimal, current_volume_m3: Decimal) -> Decimal { require(previous_volume_m3 != 0, "previous must not be zero"); return (current_volume_m3 - previous_volume_m3) / previous_volume_m3 * 100; }
+    method average_daily_volume_m3(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method volume_m3_rate_label(rate: Decimal) -> String { if (rate >= 5000) { return "alta"; } if (rate >= 2000) { return "moderada"; } if (rate >= 500) { return "baixa"; } return "minima"; }
+    method rate_meets_reference(rate: Decimal, reference_rate: Decimal) -> Bool { return rate >= reference_rate; }
+}
+component GloFyStdLandslidesGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_volume_m3: Decimal, goal_volume_m3: Decimal) -> Decimal { require(goal_volume_m3 != 0, "goal must not be zero"); return current_volume_m3 / goal_volume_m3 * 100; }
+    method remaining_volume_m3(goal_volume_m3: Decimal, current_volume_m3: Decimal) -> Decimal { return goal_volume_m3 - current_volume_m3; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_volume_m3: Decimal, goal_volume_m3: Decimal) -> Bool { return current_volume_m3 >= goal_volume_m3; }
+}
+component GloFyStdLandslidesReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_volume_m3(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method volume_m3_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method volume_m3_range(highest_volume_m3: Decimal, lowest_volume_m3: Decimal) -> Decimal { return highest_volume_m3 - lowest_volume_m3; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 50000) { return "alta"; } if (average_value >= 20000) { return "moderada"; } if (average_value >= 5000) { return "baixa"; } return "minima"; }
+    method matches_place(place_name: String, expected_name: String) -> Bool { return place_name.trim().lower() == expected_name.trim().lower(); }
+}

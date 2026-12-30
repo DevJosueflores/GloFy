@@ -1,0 +1,37 @@
+// glofy::lava — lava, rocha fundida em superficie, proprio GloFy, do zero.
+component GloFyStdLava {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_flow_m_day(flow_m_day_per_unit: Decimal, unit_count: Decimal) -> Decimal { return flow_m_day_per_unit * unit_count; }
+    method average_flow_m_day(flow_m_day_readings: List<Decimal>) -> Decimal { require(flow_m_day_readings.len() > 0, "list must not be empty"); let total = 0; for entry in flow_m_day_readings { total = total + entry; } return total / flow_m_day_readings.len(); }
+    method flow_m_day_percent_of_reference(current_flow_m_day: Decimal, reference_flow_m_day: Decimal) -> Decimal { require(reference_flow_m_day != 0, "reference must not be zero"); return current_flow_m_day / reference_flow_m_day * 100; }
+    method flow_m_day_label(value: Decimal) -> String { if (value >= 1000) { return "alta"; } if (value >= 400) { return "moderada"; } if (value >= 100) { return "baixa"; } return "minima"; }
+    method m_per_hour_from_m_per_day(value: Decimal) -> Decimal { return value * 0.0417; }
+}
+component GloFyStdLavaRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method flow_m_day_per_day(total_flow_m_day: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return total_flow_m_day / days; }
+    method flow_m_day_change_percent(previous_flow_m_day: Decimal, current_flow_m_day: Decimal) -> Decimal { require(previous_flow_m_day != 0, "previous must not be zero"); return (current_flow_m_day - previous_flow_m_day) / previous_flow_m_day * 100; }
+    method average_daily_flow_m_day(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method flow_m_day_rate_label(rate: Decimal) -> String { if (rate >= 100) { return "alta"; } if (rate >= 40) { return "moderada"; } if (rate >= 10) { return "baixa"; } return "minima"; }
+    method rate_meets_reference(rate: Decimal, reference_rate: Decimal) -> Bool { return rate >= reference_rate; }
+}
+component GloFyStdLavaGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_flow_m_day: Decimal, goal_flow_m_day: Decimal) -> Decimal { require(goal_flow_m_day != 0, "goal must not be zero"); return current_flow_m_day / goal_flow_m_day * 100; }
+    method remaining_flow_m_day(goal_flow_m_day: Decimal, current_flow_m_day: Decimal) -> Decimal { return goal_flow_m_day - current_flow_m_day; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_flow_m_day: Decimal, goal_flow_m_day: Decimal) -> Bool { return current_flow_m_day >= goal_flow_m_day; }
+}
+component GloFyStdLavaReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_flow_m_day(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method flow_m_day_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method flow_m_day_range(highest_flow_m_day: Decimal, lowest_flow_m_day: Decimal) -> Decimal { return highest_flow_m_day - lowest_flow_m_day; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 1000) { return "alta"; } if (average_value >= 400) { return "moderada"; } if (average_value >= 100) { return "baixa"; } return "minima"; }
+    method matches_place(place_name: String, expected_name: String) -> Bool { return place_name.trim().lower() == expected_name.trim().lower(); }
+}

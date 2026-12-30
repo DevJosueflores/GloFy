@@ -1,0 +1,40 @@
+// glofy::lasers — lasers, feixes e pulsos, proprio GloFy, do zero.
+component GloFyStdLasers {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_pulse_energy_mj(pulses: Decimal, mj_per_pulse: Decimal) -> Decimal { return pulses * mj_per_pulse; }
+    method power_watts(energy_joules: Decimal, seconds: Decimal) -> Decimal { require(seconds > 0, "seconds must be positive"); return energy_joules / seconds; }
+    method beam_efficiency_percent(output_watts: Decimal, input_watts: Decimal) -> Decimal { require(input_watts != 0, "input_watts must not be zero"); return output_watts / input_watts * 100; }
+    method average_pulse_mj(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method power_label(watts: Decimal) -> String { if (watts >= 100) { return "industrial"; } if (watts >= 10) { return "forte"; } if (watts >= 1) { return "medio"; } return "fraco"; }
+}
+
+component GloFyStdLasersRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method laser_per_hour(amount: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return amount / hours; }
+    method laser_per_day(amount: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return amount / days; }
+    method laser_capacity_percent(used: Decimal, capacity: Decimal) -> Decimal { require(capacity != 0, "capacity must not be zero"); return used / capacity * 100; }
+    method average_laser_per_shift(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method laser_capacity_label(percent: Decimal) -> String { if (percent >= 90) { return "critica"; } if (percent >= 70) { return "alta"; } if (percent >= 40) { return "moderada"; } return "baixa"; }
+}
+
+component GloFyStdLasersGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method laser_goal_progress_percent(current: Decimal, goal: Decimal) -> Decimal { require(goal != 0, "goal must not be zero"); return current / goal * 100; }
+    method laser_remaining_to_goal(goal: Decimal, current: Decimal) -> Decimal { return goal - current; }
+    method laser_needed_per_day(remaining: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return remaining / days; }
+    method average_laser_daily_progress(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method laser_goal_reached(current: Decimal, goal: Decimal) -> Bool { return current >= goal; }
+}
+
+component GloFyStdLasersReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method average_laser_score(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method best_laser_score(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for item in values { if (item > best) { best = item; } } return best; }
+    method laser_pass_percent(passed: Decimal, total: Decimal) -> Decimal { require(total != 0, "total must not be zero"); return passed / total * 100; }
+    method laser_review_label(score: Decimal) -> String { if (score >= 90) { return "excelente"; } if (score >= 75) { return "bom"; } if (score >= 60) { return "regular"; } return "fraco"; }
+    method laser_approved(score: Decimal) -> Bool { return score >= 60; }
+}

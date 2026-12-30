@@ -1,0 +1,13 @@
+// glofy::journal — diario, registros e habitos, proprio GloFy, do zero.
+component GloFyStdJournal {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method entry_words(entry: String) -> Decimal { let clean = entry.trim(); if (clean.len() == 0) { return 0; } return clean.split(" ").len(); }
+    method words_this_week(daily_words: List<Decimal>) -> Decimal { let total = 0; for item in daily_words { total = total + item; } return total; }
+    method average_daily_words(daily_words: List<Decimal>) -> Decimal { require(daily_words.len() > 0, "list must not be empty"); let total = 0; for item in daily_words { total = total + item; } return total / daily_words.len(); }
+    method active_days(daily_words: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for item in daily_words { if (item >= threshold) { total = total + 1; } } return total; }
+    method streak_percent(active_days: Decimal, total_days: Decimal) -> Decimal { require(total_days != 0, "total_days must not be zero"); return active_days / total_days * 100; }
+    method mood_label(mood_score: Decimal) -> String { if (mood_score >= 8) { return "otimo"; } if (mood_score >= 6) { return "bom"; } if (mood_score >= 4) { return "neutro"; } return "dificil"; }
+    method entry_header(date_text: String) -> String { return "Dia " + date_text + ""; }
+    method days_since_start(today_day: Decimal, start_day: Decimal) -> Decimal { return today_day - start_day; }
+}

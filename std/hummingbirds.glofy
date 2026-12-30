@@ -1,0 +1,37 @@
+// glofy::hummingbirds — beija-flores pairantes, proprio GloFy, do zero.
+component GloFyStdHummingbirds {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_wingbeats_second(wingbeats_second_per_unit: Decimal, unit_count: Decimal) -> Decimal { return wingbeats_second_per_unit * unit_count; }
+    method average_wingbeats_second(wingbeats_second_readings: List<Decimal>) -> Decimal { require(wingbeats_second_readings.len() > 0, "list must not be empty"); let total = 0; for entry in wingbeats_second_readings { total = total + entry; } return total / wingbeats_second_readings.len(); }
+    method wingbeats_second_percent_of_reference(current_wingbeats_second: Decimal, reference_wingbeats_second: Decimal) -> Decimal { require(reference_wingbeats_second != 0, "reference must not be zero"); return current_wingbeats_second / reference_wingbeats_second * 100; }
+    method wingbeats_second_label(value: Decimal) -> String { if (value >= 80) { return "alta"; } if (value >= 50) { return "moderada"; } if (value >= 25) { return "baixa"; } return "minima"; }
+    method wingbeats_minute_from_second(value: Decimal) -> Decimal { return value * 60; }
+}
+component GloFyStdHummingbirdsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method wingbeats_second_per_day(total_wingbeats_second: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return total_wingbeats_second / days; }
+    method wingbeats_second_change_percent(previous_wingbeats_second: Decimal, current_wingbeats_second: Decimal) -> Decimal { require(previous_wingbeats_second != 0, "previous must not be zero"); return (current_wingbeats_second - previous_wingbeats_second) / previous_wingbeats_second * 100; }
+    method average_daily_wingbeats_second(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method wingbeats_second_rate_label(rate: Decimal) -> String { if (rate >= 8) { return "alta"; } if (rate >= 5) { return "moderada"; } if (rate >= 2.5) { return "baixa"; } return "minima"; }
+    method rate_meets_reference(rate: Decimal, reference_rate: Decimal) -> Bool { return rate >= reference_rate; }
+}
+component GloFyStdHummingbirdsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_wingbeats_second: Decimal, goal_wingbeats_second: Decimal) -> Decimal { require(goal_wingbeats_second != 0, "goal must not be zero"); return current_wingbeats_second / goal_wingbeats_second * 100; }
+    method remaining_wingbeats_second(goal_wingbeats_second: Decimal, current_wingbeats_second: Decimal) -> Decimal { return goal_wingbeats_second - current_wingbeats_second; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_wingbeats_second: Decimal, goal_wingbeats_second: Decimal) -> Bool { return current_wingbeats_second >= goal_wingbeats_second; }
+}
+component GloFyStdHummingbirdsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_wingbeats_second(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method wingbeats_second_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method wingbeats_second_range(highest_wingbeats_second: Decimal, lowest_wingbeats_second: Decimal) -> Decimal { return highest_wingbeats_second - lowest_wingbeats_second; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 80) { return "alta"; } if (average_value >= 50) { return "moderada"; } if (average_value >= 25) { return "baixa"; } return "minima"; }
+    method matches_place(place_name: String, expected_name: String) -> Bool { return place_name.trim().lower() == expected_name.trim().lower(); }
+}

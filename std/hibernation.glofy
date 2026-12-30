@@ -1,0 +1,37 @@
+// glofy::hibernation — hibernacao e dormencia invernal, proprio GloFy, do zero.
+component GloFyStdHibernation {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_duration_days(duration_days_per_unit: Decimal, unit_count: Decimal) -> Decimal { return duration_days_per_unit * unit_count; }
+    method average_duration_days(duration_days_readings: List<Decimal>) -> Decimal { require(duration_days_readings.len() > 0, "list must not be empty"); let total = 0; for entry in duration_days_readings { total = total + entry; } return total / duration_days_readings.len(); }
+    method duration_days_percent_of_reference(current_duration_days: Decimal, reference_duration_days: Decimal) -> Decimal { require(reference_duration_days != 0, "reference must not be zero"); return current_duration_days / reference_duration_days * 100; }
+    method duration_days_label(value: Decimal) -> String { if (value >= 240) { return "alta"; } if (value >= 120) { return "moderada"; } if (value >= 30) { return "baixa"; } return "minima"; }
+    method weeks_from_days(value: Decimal) -> Decimal { return value * 0.143; }
+}
+component GloFyStdHibernationRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method duration_days_per_day(total_duration_days: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return total_duration_days / days; }
+    method duration_days_change_percent(previous_duration_days: Decimal, current_duration_days: Decimal) -> Decimal { require(previous_duration_days != 0, "previous must not be zero"); return (current_duration_days - previous_duration_days) / previous_duration_days * 100; }
+    method average_daily_duration_days(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method duration_days_rate_label(rate: Decimal) -> String { if (rate >= 24) { return "alta"; } if (rate >= 12) { return "moderada"; } if (rate >= 3) { return "baixa"; } return "minima"; }
+    method rate_meets_reference(rate: Decimal, reference_rate: Decimal) -> Bool { return rate >= reference_rate; }
+}
+component GloFyStdHibernationGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_duration_days: Decimal, goal_duration_days: Decimal) -> Decimal { require(goal_duration_days != 0, "goal must not be zero"); return current_duration_days / goal_duration_days * 100; }
+    method remaining_duration_days(goal_duration_days: Decimal, current_duration_days: Decimal) -> Decimal { return goal_duration_days - current_duration_days; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_duration_days: Decimal, goal_duration_days: Decimal) -> Bool { return current_duration_days >= goal_duration_days; }
+}
+component GloFyStdHibernationReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_duration_days(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method duration_days_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method duration_days_range(highest_duration_days: Decimal, lowest_duration_days: Decimal) -> Decimal { return highest_duration_days - lowest_duration_days; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 240) { return "alta"; } if (average_value >= 120) { return "moderada"; } if (average_value >= 30) { return "baixa"; } return "minima"; }
+    method matches_place(place_name: String, expected_name: String) -> Bool { return place_name.trim().lower() == expected_name.trim().lower(); }
+}

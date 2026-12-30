@@ -1,0 +1,37 @@
+// glofy::hippotherapy — equoterapia e minutos a cavalo, proprio GloFy, do zero.
+component GloFyStdHippotherapy {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_riding_minutes(riding_minutes_per_session: Decimal, session_count: Decimal) -> Decimal { return riding_minutes_per_session * session_count; }
+    method average_riding_minutes(riding_minutes_readings: List<Decimal>) -> Decimal { require(riding_minutes_readings.len() > 0, "list must not be empty"); let total = 0; for entry in riding_minutes_readings { total = total + entry; } return total / riding_minutes_readings.len(); }
+    method riding_minutes_percent_of_target(current_riding_minutes: Decimal, target_riding_minutes: Decimal) -> Decimal { require(target_riding_minutes != 0, "target must not be zero"); return current_riding_minutes / target_riding_minutes * 100; }
+    method riding_minutes_label(value: Decimal) -> String { if (value >= 60) { return "alta"; } if (value >= 30) { return "moderada"; } if (value >= 15) { return "baixa"; } return "minima"; }
+    method weekly_riding_minutes(riding_minutes_value: Decimal) -> Decimal { return riding_minutes_value * 7; }
+}
+component GloFyStdHippotherapyRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method riding_minutes_per_hour(total_riding_minutes: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_riding_minutes / hours; }
+    method riding_minutes_change_percent(previous_riding_minutes: Decimal, current_riding_minutes: Decimal) -> Decimal { require(previous_riding_minutes != 0, "previous must not be zero"); return (current_riding_minutes - previous_riding_minutes) / previous_riding_minutes * 100; }
+    method average_daily_riding_minutes(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method riding_minutes_rate_label(rate: Decimal) -> String { if (rate >= 15) { return "alta"; } if (rate >= 7.5) { return "moderada"; } if (rate >= 3) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdHippotherapyGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_riding_minutes: Decimal, goal_riding_minutes: Decimal) -> Decimal { require(goal_riding_minutes != 0, "goal must not be zero"); return current_riding_minutes / goal_riding_minutes * 100; }
+    method remaining_riding_minutes(goal_riding_minutes: Decimal, current_riding_minutes: Decimal) -> Decimal { return goal_riding_minutes - current_riding_minutes; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_riding_minutes: Decimal, goal_riding_minutes: Decimal) -> Bool { return current_riding_minutes >= goal_riding_minutes; }
+}
+component GloFyStdHippotherapyReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_riding_minutes(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method riding_minutes_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method riding_minutes_range(highest_riding_minutes: Decimal, lowest_riding_minutes: Decimal) -> Decimal { return highest_riding_minutes - lowest_riding_minutes; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 60) { return "alta"; } if (average_value >= 30) { return "moderada"; } if (average_value >= 15) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

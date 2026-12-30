@@ -1,0 +1,37 @@
+// glofy::homeopathy — homeopatia e doses globulos, proprio GloFy, do zero.
+component GloFyStdHomeopathy {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_globule_doses(globule_doses_per_session: Decimal, session_count: Decimal) -> Decimal { return globule_doses_per_session * session_count; }
+    method average_globule_doses(globule_doses_readings: List<Decimal>) -> Decimal { require(globule_doses_readings.len() > 0, "list must not be empty"); let total = 0; for entry in globule_doses_readings { total = total + entry; } return total / globule_doses_readings.len(); }
+    method globule_doses_percent_of_target(current_globule_doses: Decimal, target_globule_doses: Decimal) -> Decimal { require(target_globule_doses != 0, "target must not be zero"); return current_globule_doses / target_globule_doses * 100; }
+    method globule_doses_label(value: Decimal) -> String { if (value >= 10) { return "alta"; } if (value >= 5) { return "moderada"; } if (value >= 2.5) { return "baixa"; } return "minima"; }
+    method monthly_globule_doses(globule_doses_value: Decimal) -> Decimal { return globule_doses_value * 30; }
+}
+component GloFyStdHomeopathyRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method globule_doses_per_hour(total_globule_doses: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_globule_doses / hours; }
+    method globule_doses_change_percent(previous_globule_doses: Decimal, current_globule_doses: Decimal) -> Decimal { require(previous_globule_doses != 0, "previous must not be zero"); return (current_globule_doses - previous_globule_doses) / previous_globule_doses * 100; }
+    method average_daily_globule_doses(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method globule_doses_rate_label(rate: Decimal) -> String { if (rate >= 2.5) { return "alta"; } if (rate >= 1.25) { return "moderada"; } if (rate >= 0.5) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdHomeopathyGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_globule_doses: Decimal, goal_globule_doses: Decimal) -> Decimal { require(goal_globule_doses != 0, "goal must not be zero"); return current_globule_doses / goal_globule_doses * 100; }
+    method remaining_globule_doses(goal_globule_doses: Decimal, current_globule_doses: Decimal) -> Decimal { return goal_globule_doses - current_globule_doses; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_globule_doses: Decimal, goal_globule_doses: Decimal) -> Bool { return current_globule_doses >= goal_globule_doses; }
+}
+component GloFyStdHomeopathyReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_globule_doses(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method globule_doses_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method globule_doses_range(highest_globule_doses: Decimal, lowest_globule_doses: Decimal) -> Decimal { return highest_globule_doses - lowest_globule_doses; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 10) { return "alta"; } if (average_value >= 5) { return "moderada"; } if (average_value >= 2.5) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

@@ -1,0 +1,37 @@
+// glofy::inductors — indutores e indutancia, proprio GloFy, do zero.
+component GloFyStdInductors {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_millihenries(millihenries_per_unit: Decimal, unit_count: Decimal) -> Decimal { return millihenries_per_unit * unit_count; }
+    method average_millihenries(millihenries_readings: List<Decimal>) -> Decimal { require(millihenries_readings.len() > 0, "list must not be empty"); let total = 0; for entry in millihenries_readings { total = total + entry; } return total / millihenries_readings.len(); }
+    method millihenries_percent_of_target(current_millihenries: Decimal, target_millihenries: Decimal) -> Decimal { require(target_millihenries != 0, "target must not be zero"); return current_millihenries / target_millihenries * 100; }
+    method millihenries_label(value: Decimal) -> String { if (value >= 500) { return "alta"; } if (value >= 250) { return "moderada"; } if (value >= 100) { return "baixa"; } return "minima"; }
+    method millihenries_loss_estimate(millihenries_value: Decimal) -> Decimal { return millihenries_value * 0.03; }
+}
+component GloFyStdInductorsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method millihenries_per_hour(total_millihenries: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_millihenries / hours; }
+    method millihenries_change_percent(previous_millihenries: Decimal, current_millihenries: Decimal) -> Decimal { require(previous_millihenries != 0, "previous must not be zero"); return (current_millihenries - previous_millihenries) / previous_millihenries * 100; }
+    method average_daily_millihenries(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method millihenries_rate_label(rate: Decimal) -> String { if (rate >= 50) { return "alta"; } if (rate >= 25) { return "moderada"; } if (rate >= 10) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdInductorsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_millihenries: Decimal, goal_millihenries: Decimal) -> Decimal { require(goal_millihenries != 0, "goal must not be zero"); return current_millihenries / goal_millihenries * 100; }
+    method remaining_millihenries(goal_millihenries: Decimal, current_millihenries: Decimal) -> Decimal { return goal_millihenries - current_millihenries; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_millihenries: Decimal, goal_millihenries: Decimal) -> Bool { return current_millihenries >= goal_millihenries; }
+}
+component GloFyStdInductorsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_millihenries(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method millihenries_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method millihenries_range(highest_millihenries: Decimal, lowest_millihenries: Decimal) -> Decimal { return highest_millihenries - lowest_millihenries; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 500) { return "alta"; } if (average_value >= 250) { return "moderada"; } if (average_value >= 100) { return "baixa"; } return "minima"; }
+    method matches_unit(unit_name: String, expected_name: String) -> Bool { return unit_name.trim().lower() == expected_name.trim().lower(); }
+}

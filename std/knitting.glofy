@@ -1,0 +1,37 @@
+// glofy::knitting — trico e carreiras tecidas, proprio GloFy, do zero.
+component GloFyStdKnitting {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_rows_knitted(rows_knitted_per_work: Decimal, work_count: Decimal) -> Decimal { return rows_knitted_per_work * work_count; }
+    method average_rows_knitted(rows_knitted_readings: List<Decimal>) -> Decimal { require(rows_knitted_readings.len() > 0, "list must not be empty"); let total = 0; for entry in rows_knitted_readings { total = total + entry; } return total / rows_knitted_readings.len(); }
+    method rows_knitted_percent_of_target(current_rows_knitted: Decimal, target_rows_knitted: Decimal) -> Decimal { require(target_rows_knitted != 0, "target must not be zero"); return current_rows_knitted / target_rows_knitted * 100; }
+    method rows_knitted_label(value: Decimal) -> String { if (value >= 120) { return "alta"; } if (value >= 60) { return "moderada"; } if (value >= 30) { return "baixa"; } return "minima"; }
+    method weekly_rows_knitted(rows_knitted_value: Decimal) -> Decimal { return rows_knitted_value * 7; }
+}
+component GloFyStdKnittingRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method rows_knitted_per_hour(total_rows_knitted: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_rows_knitted / hours; }
+    method rows_knitted_change_percent(previous_rows_knitted: Decimal, current_rows_knitted: Decimal) -> Decimal { require(previous_rows_knitted != 0, "previous must not be zero"); return (current_rows_knitted - previous_rows_knitted) / previous_rows_knitted * 100; }
+    method average_daily_rows_knitted(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method rows_knitted_rate_label(rate: Decimal) -> String { if (rate >= 30) { return "alta"; } if (rate >= 15) { return "moderada"; } if (rate >= 6) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdKnittingGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_rows_knitted: Decimal, goal_rows_knitted: Decimal) -> Decimal { require(goal_rows_knitted != 0, "goal must not be zero"); return current_rows_knitted / goal_rows_knitted * 100; }
+    method remaining_rows_knitted(goal_rows_knitted: Decimal, current_rows_knitted: Decimal) -> Decimal { return goal_rows_knitted - current_rows_knitted; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_rows_knitted: Decimal, goal_rows_knitted: Decimal) -> Bool { return current_rows_knitted >= goal_rows_knitted; }
+}
+component GloFyStdKnittingReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_rows_knitted(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method rows_knitted_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method rows_knitted_range(highest_rows_knitted: Decimal, lowest_rows_knitted: Decimal) -> Decimal { return highest_rows_knitted - lowest_rows_knitted; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 120) { return "alta"; } if (average_value >= 60) { return "moderada"; } if (average_value >= 30) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

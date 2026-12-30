@@ -1,0 +1,37 @@
+// glofy::graphicscards — placas graficas e nucleos de sombreamento, proprio GloFy, do zero.
+component GloFyStdGraphicscards {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_cores(cores_per_unit: Decimal, unit_count: Decimal) -> Decimal { return cores_per_unit * unit_count; }
+    method average_cores(cores_readings: List<Decimal>) -> Decimal { require(cores_readings.len() > 0, "list must not be empty"); let total = 0; for entry in cores_readings { total = total + entry; } return total / cores_readings.len(); }
+    method cores_percent_of_target(current_cores: Decimal, target_cores: Decimal) -> Decimal { require(target_cores != 0, "target must not be zero"); return current_cores / target_cores * 100; }
+    method cores_label(value: Decimal) -> String { if (value >= 10000) { return "alta"; } if (value >= 5000) { return "moderada"; } if (value >= 2000) { return "baixa"; } return "minima"; }
+    method cores_loss_estimate(cores_value: Decimal) -> Decimal { return cores_value * 0.02; }
+}
+component GloFyStdGraphicscardsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method cores_per_hour(total_cores: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_cores / hours; }
+    method cores_change_percent(previous_cores: Decimal, current_cores: Decimal) -> Decimal { require(previous_cores != 0, "previous must not be zero"); return (current_cores - previous_cores) / previous_cores * 100; }
+    method average_daily_cores(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method cores_rate_label(rate: Decimal) -> String { if (rate >= 1000) { return "alta"; } if (rate >= 500) { return "moderada"; } if (rate >= 200) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdGraphicscardsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_cores: Decimal, goal_cores: Decimal) -> Decimal { require(goal_cores != 0, "goal must not be zero"); return current_cores / goal_cores * 100; }
+    method remaining_cores(goal_cores: Decimal, current_cores: Decimal) -> Decimal { return goal_cores - current_cores; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_cores: Decimal, goal_cores: Decimal) -> Bool { return current_cores >= goal_cores; }
+}
+component GloFyStdGraphicscardsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_cores(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method cores_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method cores_range(highest_cores: Decimal, lowest_cores: Decimal) -> Decimal { return highest_cores - lowest_cores; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 10000) { return "alta"; } if (average_value >= 5000) { return "moderada"; } if (average_value >= 2000) { return "baixa"; } return "minima"; }
+    method matches_unit(unit_name: String, expected_name: String) -> Bool { return unit_name.trim().lower() == expected_name.trim().lower(); }
+}

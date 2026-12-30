@@ -1,0 +1,48 @@
+// glofy::graphs — grafos próprios GloFy, do zero.
+component GloFyStdGraph {
+    state { nodes: List<String>, from_list: List<String>, to_list: List<String>, owner: String, }
+    init() -> Component {
+        return instantiate(Self { nodes: [], from_list: [], to_list: [], owner: caller() });
+    }
+    method add_node(name: String) {
+        if (self.nodes.contains(name) == false) { self.nodes.push(name); }
+    }
+    method add_edge(a: String, b: String) {
+        self.add_node(a); self.add_node(b);
+        self.from_list.push(a); self.to_list.push(b);
+        self.from_list.push(b); self.to_list.push(a);
+    }
+    method node_count() -> Decimal { return self.nodes.len(); }
+    method edge_count() -> Decimal { return self.from_list.len() / 2; }
+    method degree(name: String) -> Decimal {
+        let total = 0; let i = 0;
+        while (i < self.from_list.len()) { if (self.from_list.get(i) == name) { total = total + 1; } i = i + 1; }
+        return total;
+    }
+    method has_edge(a: String, b: String) -> Bool {
+        let i = 0;
+        while (i < self.from_list.len()) {
+            if (self.from_list.get(i) == a && self.to_list.get(i) == b) { return true; }
+            i = i + 1;
+        }
+        return false;
+    }
+    method reachable_count(start: String) -> Decimal {
+        let visited = [start]; let queue = [start]; let head = 0;
+        while (head < queue.len()) {
+            let current = queue.get(head); head = head + 1;
+            let i = 0;
+            while (i < self.from_list.len()) {
+                if (self.from_list.get(i) == current && visited.contains(self.to_list.get(i)) == false) {
+                    visited.push(self.to_list.get(i)); queue.push(self.to_list.get(i));
+                }
+                i = i + 1;
+            }
+        }
+        return visited.len();
+    }
+    method is_connected() -> Bool {
+        if (self.nodes.len() == 0) { return true; }
+        return self.reachable_count(self.nodes.get(0)) == self.nodes.len();
+    }
+}

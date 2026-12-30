@@ -1,0 +1,37 @@
+// glofy::lamps — luminarias, proprio GloFy, do zero.
+component GloFyStdLamps {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_lamps(per_item_lamps: Decimal, item_count: Decimal) -> Decimal { return per_item_lamps * item_count; }
+    method average_lamps(lamps_readings: List<Decimal>) -> Decimal { require(lamps_readings.len() > 0, "list must not be empty"); let total = 0; for entry in lamps_readings { total = total + entry; } return total / lamps_readings.len(); }
+    method lamps_percent_of_target(current_lamps: Decimal, target_lamps: Decimal) -> Decimal { require(target_lamps != 0, "target must not be zero"); return current_lamps / target_lamps * 100; }
+    method lamps_label(value: Decimal) -> String { if (value >= 35) { return "alta"; } if (value >= 17.5) { return "moderada"; } if (value >= 7) { return "baixa"; } return "minima"; }
+    method bulb_count_needed(lamps_value: Decimal) -> Decimal { return lamps_value * 1; }
+}
+component GloFyStdLampsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method lamps_per_hour(total_lamps: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_lamps / hours; }
+    method lamps_change_percent(previous_lamps: Decimal, current_lamps: Decimal) -> Decimal { require(previous_lamps != 0, "previous must not be zero"); return (current_lamps - previous_lamps) / previous_lamps * 100; }
+    method average_daily_lamps(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method lamps_rate_label(rate: Decimal) -> String { if (rate >= 3.5) { return "alta"; } if (rate >= 1.75) { return "moderada"; } if (rate >= 0.7) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdLampsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_lamps: Decimal, goal_lamps: Decimal) -> Decimal { require(goal_lamps != 0, "goal must not be zero"); return current_lamps / goal_lamps * 100; }
+    method remaining_lamps(goal_lamps: Decimal, current_lamps: Decimal) -> Decimal { return goal_lamps - current_lamps; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_lamps: Decimal, goal_lamps: Decimal) -> Bool { return current_lamps >= goal_lamps; }
+}
+component GloFyStdLampsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_lamps(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method lamps_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method lamps_range(highest_lamps: Decimal, lowest_lamps: Decimal) -> Decimal { return highest_lamps - lowest_lamps; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 35) { return "alta"; } if (average_value >= 17.5) { return "moderada"; } if (average_value >= 7) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

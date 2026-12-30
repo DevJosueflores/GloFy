@@ -1,0 +1,37 @@
+// glofy::grocerybudgets — orcamentos de mercado, proprio GloFy, do zero.
+component GloFyStdGrocerybudgets {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_weeks(per_item_weeks: Decimal, item_count: Decimal) -> Decimal { return per_item_weeks * item_count; }
+    method average_weeks(weeks_readings: List<Decimal>) -> Decimal { require(weeks_readings.len() > 0, "list must not be empty"); let total = 0; for entry in weeks_readings { total = total + entry; } return total / weeks_readings.len(); }
+    method weeks_percent_of_target(current_weeks: Decimal, target_weeks: Decimal) -> Decimal { require(target_weeks != 0, "target must not be zero"); return current_weeks / target_weeks * 100; }
+    method weeks_label(value: Decimal) -> String { if (value >= 20) { return "alta"; } if (value >= 10) { return "moderada"; } if (value >= 4) { return "baixa"; } return "minima"; }
+    method meal_count_estimate(weeks_value: Decimal) -> Decimal { return weeks_value * 16; }
+}
+component GloFyStdGrocerybudgetsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method weeks_per_hour(total_weeks: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_weeks / hours; }
+    method weeks_change_percent(previous_weeks: Decimal, current_weeks: Decimal) -> Decimal { require(previous_weeks != 0, "previous must not be zero"); return (current_weeks - previous_weeks) / previous_weeks * 100; }
+    method average_daily_weeks(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method weeks_rate_label(rate: Decimal) -> String { if (rate >= 2) { return "alta"; } if (rate >= 1) { return "moderada"; } if (rate >= 0.4) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdGrocerybudgetsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_weeks: Decimal, goal_weeks: Decimal) -> Decimal { require(goal_weeks != 0, "goal must not be zero"); return current_weeks / goal_weeks * 100; }
+    method remaining_weeks(goal_weeks: Decimal, current_weeks: Decimal) -> Decimal { return goal_weeks - current_weeks; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_weeks: Decimal, goal_weeks: Decimal) -> Bool { return current_weeks >= goal_weeks; }
+}
+component GloFyStdGrocerybudgetsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_weeks(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method weeks_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method weeks_range(highest_weeks: Decimal, lowest_weeks: Decimal) -> Decimal { return highest_weeks - lowest_weeks; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 20) { return "alta"; } if (average_value >= 10) { return "moderada"; } if (average_value >= 4) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

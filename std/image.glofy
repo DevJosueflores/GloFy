@@ -1,0 +1,13 @@
+// glofy::image — imagem, pixels e proporcoes, proprio GloFy, do zero.
+component GloFyStdImage {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_pixels(width_px: Decimal, height_px: Decimal) -> Decimal { return width_px * height_px; }
+    method aspect_ratio(width: Decimal, height: Decimal) -> Decimal { require(height != 0, "height must not be zero"); return width / height; }
+    method scaled_height(width_px: Decimal, target_width_px: Decimal, height_px: Decimal) -> Decimal { require(width_px > 0, "width must be positive"); return height_px * target_width_px / width_px; }
+    method size_reduction_percent(saved_kb: Decimal, original_kb: Decimal) -> Decimal { require(original_kb != 0, "original_kb must not be zero"); return saved_kb / original_kb * 100; }
+    method saved_kb(original_kb: Decimal, new_kb: Decimal) -> Decimal { return original_kb - new_kb; }
+    method image_label(megapixels: Decimal) -> String { if (megapixels >= 24) { return "enorme"; } if (megapixels >= 12) { return "grande"; } if (megapixels >= 4) { return "media"; } return "pequena"; }
+    method print_width_cm(width_px: Decimal, cm_per_pixel: Decimal) -> Decimal { return width_px * cm_per_pixel; }
+    method print_ready(dpi: Decimal) -> Bool { return dpi >= 300; }
+}

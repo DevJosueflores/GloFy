@@ -1,0 +1,37 @@
+// glofy::hormones — hormonios mensageiros quimicos, proprio GloFy, do zero.
+component GloFyStdHormones {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_concentration_ng_ml(concentration_ng_ml_per_unit: Decimal, unit_count: Decimal) -> Decimal { return concentration_ng_ml_per_unit * unit_count; }
+    method average_concentration_ng_ml(concentration_ng_ml_readings: List<Decimal>) -> Decimal { require(concentration_ng_ml_readings.len() > 0, "list must not be empty"); let total = 0; for entry in concentration_ng_ml_readings { total = total + entry; } return total / concentration_ng_ml_readings.len(); }
+    method concentration_ng_ml_percent_of_reference(current_concentration_ng_ml: Decimal, reference_concentration_ng_ml: Decimal) -> Decimal { require(reference_concentration_ng_ml != 0, "reference must not be zero"); return current_concentration_ng_ml / reference_concentration_ng_ml * 100; }
+    method concentration_ng_ml_label(value: Decimal) -> String { if (value >= 500) { return "alta"; } if (value >= 100) { return "moderada"; } if (value >= 10) { return "baixa"; } return "minima"; }
+    method micrograms_liter_from_ng_ml(value: Decimal) -> Decimal { return value * 1; }
+}
+component GloFyStdHormonesRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method concentration_ng_ml_per_day(total_concentration_ng_ml: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return total_concentration_ng_ml / days; }
+    method concentration_ng_ml_change_percent(previous_concentration_ng_ml: Decimal, current_concentration_ng_ml: Decimal) -> Decimal { require(previous_concentration_ng_ml != 0, "previous must not be zero"); return (current_concentration_ng_ml - previous_concentration_ng_ml) / previous_concentration_ng_ml * 100; }
+    method average_daily_concentration_ng_ml(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method concentration_ng_ml_rate_label(rate: Decimal) -> String { if (rate >= 50) { return "alta"; } if (rate >= 10) { return "moderada"; } if (rate >= 1) { return "baixa"; } return "minima"; }
+    method rate_meets_reference(rate: Decimal, reference_rate: Decimal) -> Bool { return rate >= reference_rate; }
+}
+component GloFyStdHormonesGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_concentration_ng_ml: Decimal, goal_concentration_ng_ml: Decimal) -> Decimal { require(goal_concentration_ng_ml != 0, "goal must not be zero"); return current_concentration_ng_ml / goal_concentration_ng_ml * 100; }
+    method remaining_concentration_ng_ml(goal_concentration_ng_ml: Decimal, current_concentration_ng_ml: Decimal) -> Decimal { return goal_concentration_ng_ml - current_concentration_ng_ml; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_concentration_ng_ml: Decimal, goal_concentration_ng_ml: Decimal) -> Bool { return current_concentration_ng_ml >= goal_concentration_ng_ml; }
+}
+component GloFyStdHormonesReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_concentration_ng_ml(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method concentration_ng_ml_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method concentration_ng_ml_range(highest_concentration_ng_ml: Decimal, lowest_concentration_ng_ml: Decimal) -> Decimal { return highest_concentration_ng_ml - lowest_concentration_ng_ml; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 500) { return "alta"; } if (average_value >= 100) { return "moderada"; } if (average_value >= 10) { return "baixa"; } return "minima"; }
+    method matches_place(place_name: String, expected_name: String) -> Bool { return place_name.trim().lower() == expected_name.trim().lower(); }
+}

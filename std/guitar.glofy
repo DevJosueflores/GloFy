@@ -1,0 +1,37 @@
+// glofy::guitar — violao e acordes praticados, proprio GloFy, do zero.
+component GloFyStdGuitar {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_chords_practiced(chords_practiced_per_work: Decimal, work_count: Decimal) -> Decimal { return chords_practiced_per_work * work_count; }
+    method average_chords_practiced(chords_practiced_readings: List<Decimal>) -> Decimal { require(chords_practiced_readings.len() > 0, "list must not be empty"); let total = 0; for entry in chords_practiced_readings { total = total + entry; } return total / chords_practiced_readings.len(); }
+    method chords_practiced_percent_of_target(current_chords_practiced: Decimal, target_chords_practiced: Decimal) -> Decimal { require(target_chords_practiced != 0, "target must not be zero"); return current_chords_practiced / target_chords_practiced * 100; }
+    method chords_practiced_label(value: Decimal) -> String { if (value >= 60) { return "alta"; } if (value >= 30) { return "moderada"; } if (value >= 15) { return "baixa"; } return "minima"; }
+    method weekly_chords_practiced(chords_practiced_value: Decimal) -> Decimal { return chords_practiced_value * 7; }
+}
+component GloFyStdGuitarRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method chords_practiced_per_hour(total_chords_practiced: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_chords_practiced / hours; }
+    method chords_practiced_change_percent(previous_chords_practiced: Decimal, current_chords_practiced: Decimal) -> Decimal { require(previous_chords_practiced != 0, "previous must not be zero"); return (current_chords_practiced - previous_chords_practiced) / previous_chords_practiced * 100; }
+    method average_daily_chords_practiced(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method chords_practiced_rate_label(rate: Decimal) -> String { if (rate >= 15) { return "alta"; } if (rate >= 7.5) { return "moderada"; } if (rate >= 3) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdGuitarGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_chords_practiced: Decimal, goal_chords_practiced: Decimal) -> Decimal { require(goal_chords_practiced != 0, "goal must not be zero"); return current_chords_practiced / goal_chords_practiced * 100; }
+    method remaining_chords_practiced(goal_chords_practiced: Decimal, current_chords_practiced: Decimal) -> Decimal { return goal_chords_practiced - current_chords_practiced; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_chords_practiced: Decimal, goal_chords_practiced: Decimal) -> Bool { return current_chords_practiced >= goal_chords_practiced; }
+}
+component GloFyStdGuitarReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_chords_practiced(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method chords_practiced_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method chords_practiced_range(highest_chords_practiced: Decimal, lowest_chords_practiced: Decimal) -> Decimal { return highest_chords_practiced - lowest_chords_practiced; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 60) { return "alta"; } if (average_value >= 30) { return "moderada"; } if (average_value >= 15) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

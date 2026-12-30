@@ -1,0 +1,37 @@
+// glofy::hypnosis — hipnose clinica e sessoes guiadas, proprio GloFy, do zero.
+component GloFyStdHypnosis {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_guided_sessions(guided_sessions_per_session: Decimal, session_count: Decimal) -> Decimal { return guided_sessions_per_session * session_count; }
+    method average_guided_sessions(guided_sessions_readings: List<Decimal>) -> Decimal { require(guided_sessions_readings.len() > 0, "list must not be empty"); let total = 0; for entry in guided_sessions_readings { total = total + entry; } return total / guided_sessions_readings.len(); }
+    method guided_sessions_percent_of_target(current_guided_sessions: Decimal, target_guided_sessions: Decimal) -> Decimal { require(target_guided_sessions != 0, "target must not be zero"); return current_guided_sessions / target_guided_sessions * 100; }
+    method guided_sessions_label(value: Decimal) -> String { if (value >= 4) { return "alta"; } if (value >= 2) { return "moderada"; } if (value >= 1) { return "baixa"; } return "minima"; }
+    method monthly_guided_sessions(guided_sessions_value: Decimal) -> Decimal { return guided_sessions_value * 30; }
+}
+component GloFyStdHypnosisRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method guided_sessions_per_hour(total_guided_sessions: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_guided_sessions / hours; }
+    method guided_sessions_change_percent(previous_guided_sessions: Decimal, current_guided_sessions: Decimal) -> Decimal { require(previous_guided_sessions != 0, "previous must not be zero"); return (current_guided_sessions - previous_guided_sessions) / previous_guided_sessions * 100; }
+    method average_daily_guided_sessions(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method guided_sessions_rate_label(rate: Decimal) -> String { if (rate >= 1) { return "alta"; } if (rate >= 0.5) { return "moderada"; } if (rate >= 0.2) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdHypnosisGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_guided_sessions: Decimal, goal_guided_sessions: Decimal) -> Decimal { require(goal_guided_sessions != 0, "goal must not be zero"); return current_guided_sessions / goal_guided_sessions * 100; }
+    method remaining_guided_sessions(goal_guided_sessions: Decimal, current_guided_sessions: Decimal) -> Decimal { return goal_guided_sessions - current_guided_sessions; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_guided_sessions: Decimal, goal_guided_sessions: Decimal) -> Bool { return current_guided_sessions >= goal_guided_sessions; }
+}
+component GloFyStdHypnosisReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_guided_sessions(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method guided_sessions_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method guided_sessions_range(highest_guided_sessions: Decimal, lowest_guided_sessions: Decimal) -> Decimal { return highest_guided_sessions - lowest_guided_sessions; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 4) { return "alta"; } if (average_value >= 2) { return "moderada"; } if (average_value >= 1) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

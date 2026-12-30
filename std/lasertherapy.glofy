@@ -1,0 +1,37 @@
+// glofy::lasertherapy — laserterapia e energia aplicada, proprio GloFy, do zero.
+component GloFyStdLasertherapy {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_energy_joules(energy_joules_per_session: Decimal, session_count: Decimal) -> Decimal { return energy_joules_per_session * session_count; }
+    method average_energy_joules(energy_joules_readings: List<Decimal>) -> Decimal { require(energy_joules_readings.len() > 0, "list must not be empty"); let total = 0; for entry in energy_joules_readings { total = total + entry; } return total / energy_joules_readings.len(); }
+    method energy_joules_percent_of_target(current_energy_joules: Decimal, target_energy_joules: Decimal) -> Decimal { require(target_energy_joules != 0, "target must not be zero"); return current_energy_joules / target_energy_joules * 100; }
+    method energy_joules_label(value: Decimal) -> String { if (value >= 20) { return "alta"; } if (value >= 10) { return "moderada"; } if (value >= 5) { return "baixa"; } return "minima"; }
+    method weekly_energy_joules(energy_joules_value: Decimal) -> Decimal { return energy_joules_value * 7; }
+}
+component GloFyStdLasertherapyRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method energy_joules_per_hour(total_energy_joules: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_energy_joules / hours; }
+    method energy_joules_change_percent(previous_energy_joules: Decimal, current_energy_joules: Decimal) -> Decimal { require(previous_energy_joules != 0, "previous must not be zero"); return (current_energy_joules - previous_energy_joules) / previous_energy_joules * 100; }
+    method average_daily_energy_joules(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method energy_joules_rate_label(rate: Decimal) -> String { if (rate >= 5) { return "alta"; } if (rate >= 2.5) { return "moderada"; } if (rate >= 1) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdLasertherapyGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_energy_joules: Decimal, goal_energy_joules: Decimal) -> Decimal { require(goal_energy_joules != 0, "goal must not be zero"); return current_energy_joules / goal_energy_joules * 100; }
+    method remaining_energy_joules(goal_energy_joules: Decimal, current_energy_joules: Decimal) -> Decimal { return goal_energy_joules - current_energy_joules; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_energy_joules: Decimal, goal_energy_joules: Decimal) -> Bool { return current_energy_joules >= goal_energy_joules; }
+}
+component GloFyStdLasertherapyReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_energy_joules(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method energy_joules_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method energy_joules_range(highest_energy_joules: Decimal, lowest_energy_joules: Decimal) -> Decimal { return highest_energy_joules - lowest_energy_joules; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 20) { return "alta"; } if (average_value >= 10) { return "moderada"; } if (average_value >= 5) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

@@ -1,0 +1,37 @@
+// glofy::housing — moradia e habitacao, proprio GloFy, do zero.
+component GloFyStdHousing {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method rent_per_m2(rent: Decimal, area_m2: Decimal) -> Decimal { require(area_m2 > 0, "area_m2 must be positive"); return rent / area_m2; }
+    method homes_per_managers(homes: Decimal, managers: Decimal) -> Decimal { require(managers > 0, "managers must be positive"); return homes / managers; }
+    method buildings_use_percent(used_buildings: Decimal, total_buildings: Decimal) -> Decimal { require(total_buildings != 0, "total_buildings must not be zero"); return used_buildings / total_buildings * 100; }
+    method average_rent_amount(rent_amount_readings: List<Decimal>) -> Decimal { require(rent_amount_readings.len() > 0, "list must not be empty"); let total = 0; for entry in rent_amount_readings { total = total + entry; } return total / rent_amount_readings.len(); }
+    method rent_amount_label(value: Decimal) -> String { if (value >= 4000) { return "alto"; } if (value >= 2500) { return "medio"; } if (value >= 1200) { return "baixo"; } return "minimo"; }
+}
+component GloFyStdHousingRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method homes_per_1000_people(homes: Decimal, population: Decimal) -> Decimal { require(population > 0, "population must be positive"); return homes / population * 1000; }
+    method daily_homes(total_homes: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return total_homes / days; }
+    method completion_rate_percent(completed_homes: Decimal, total_homes: Decimal) -> Decimal { require(total_homes != 0, "total_homes must not be zero"); return completed_homes / total_homes * 100; }
+    method change_percent(current_homes: Decimal, previous_homes: Decimal) -> Decimal { require(previous_homes != 0, "previous_homes must not be zero"); return (current_homes - previous_homes) / previous_homes * 100; }
+    method rate_meets_target(rate_percent: Decimal, target_percent: Decimal) -> Bool { return rate_percent >= target_percent; }
+}
+component GloFyStdHousingGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method goal_progress_percent(current_homes: Decimal, goal_homes: Decimal) -> Decimal { require(goal_homes != 0, "goal_homes must not be zero"); return current_homes / goal_homes * 100; }
+    method homes_left_to_goal(goal_homes: Decimal, current_homes: Decimal) -> Decimal { return goal_homes - current_homes; }
+    method homes_needed_per_day(remaining_homes: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return remaining_homes / days; }
+    method projected_homes(current_homes: Decimal, homes_per_day: Decimal, days: Decimal) -> Decimal { return current_homes + homes_per_day * days; }
+    method goal_reached(current_homes: Decimal, goal_homes: Decimal) -> Bool { return current_homes >= goal_homes; }
+}
+component GloFyStdHousingReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method average_review_score(scores: List<Decimal>) -> Decimal { require(scores.len() > 0, "list must not be empty"); let total = 0; for entry in scores { total = total + entry; } return total / scores.len(); }
+    method highest_review_score(scores: List<Decimal>) -> Decimal { require(scores.len() > 0, "list must not be empty"); let best = scores.get(0); for entry in scores { if (entry > best) { best = entry; } } return best; }
+    method scores_at_least(scores: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in scores { if (entry >= threshold) { total = total + 1; } } return total; }
+    method approval_percent(approved_reviews: Decimal, total_reviews: Decimal) -> Decimal { require(total_reviews != 0, "total_reviews must not be zero"); return approved_reviews / total_reviews * 100; }
+    method review_label(score: Decimal) -> String { if (score >= 90) { return "excelente"; } if (score >= 75) { return "bom"; } if (score >= 60) { return "regular"; } return "fraco"; }
+}

@@ -1,0 +1,13 @@
+// glofy::hotels — hospedagem, quartos e diarias, proprio GloFy, do zero.
+component GloFyStdHotels {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method stay_total(nights: Decimal, nightly_rate: Decimal) -> Decimal { return nights * nightly_rate; }
+    method total_with_fees(stay_total: Decimal, fee_percent: Decimal) -> Decimal { return stay_total + stay_total * fee_percent / 100; }
+    method occupancy_percent(occupied_rooms: Decimal, total_rooms: Decimal) -> Decimal { require(total_rooms != 0, "total_rooms must not be zero"); return occupied_rooms / total_rooms * 100; }
+    method rooms_available(total_rooms: Decimal, occupied_rooms: Decimal) -> Decimal { require(total_rooms >= occupied_rooms, "total_rooms must cover occupied_rooms"); return total_rooms - occupied_rooms; }
+    method average_rating(ratings: List<Decimal>) -> Decimal { require(ratings.len() > 0, "list must not be empty"); let total = 0; for item in ratings { total = total + item; } return total / ratings.len(); }
+    method five_star_reviews(ratings: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for item in ratings { if (item >= threshold) { total = total + 1; } } return total; }
+    method hotel_label(stars: Decimal) -> String { if (stars >= 5) { return "luxo"; } if (stars >= 4) { return "superior"; } if (stars >= 3) { return "conforto"; } return "economico"; }
+    method price_per_guest(room_price: Decimal, guests: Decimal) -> Decimal { require(guests > 0, "guests must be positive"); return room_price / guests; }
+}

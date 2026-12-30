@@ -1,0 +1,37 @@
+// glofy::landscapers — paisagistas, proprio GloFy, do zero.
+component GloFyStdLandscapers {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_yards(per_item_yards: Decimal, item_count: Decimal) -> Decimal { return per_item_yards * item_count; }
+    method average_yards(yards_readings: List<Decimal>) -> Decimal { require(yards_readings.len() > 0, "list must not be empty"); let total = 0; for entry in yards_readings { total = total + entry; } return total / yards_readings.len(); }
+    method yards_percent_of_target(current_yards: Decimal, target_yards: Decimal) -> Decimal { require(target_yards != 0, "target must not be zero"); return current_yards / target_yards * 100; }
+    method yards_label(value: Decimal) -> String { if (value >= 40) { return "alta"; } if (value >= 20) { return "moderada"; } if (value >= 8) { return "baixa"; } return "minima"; }
+    method mulch_cubic_meters(yards_value: Decimal) -> Decimal { return yards_value * 1.5; }
+}
+component GloFyStdLandscapersRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method yards_per_hour(total_yards: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_yards / hours; }
+    method yards_change_percent(previous_yards: Decimal, current_yards: Decimal) -> Decimal { require(previous_yards != 0, "previous must not be zero"); return (current_yards - previous_yards) / previous_yards * 100; }
+    method average_daily_yards(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method yards_rate_label(rate: Decimal) -> String { if (rate >= 4) { return "alta"; } if (rate >= 2) { return "moderada"; } if (rate >= 0.8) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdLandscapersGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_yards: Decimal, goal_yards: Decimal) -> Decimal { require(goal_yards != 0, "goal must not be zero"); return current_yards / goal_yards * 100; }
+    method remaining_yards(goal_yards: Decimal, current_yards: Decimal) -> Decimal { return goal_yards - current_yards; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_yards: Decimal, goal_yards: Decimal) -> Bool { return current_yards >= goal_yards; }
+}
+component GloFyStdLandscapersReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_yards(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method yards_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method yards_range(highest_yards: Decimal, lowest_yards: Decimal) -> Decimal { return highest_yards - lowest_yards; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 40) { return "alta"; } if (average_value >= 20) { return "moderada"; } if (average_value >= 8) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

@@ -1,0 +1,15 @@
+// glofy::html — HTML seguro, próprio GloFy, do zero.
+component GloFyStdHtml {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+
+    method escape(text: String) -> String { return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"); }
+    method tag(name: String, content: String) -> String { return "<" + name + ">" + self.escape(content) + "</" + name + ">"; }
+    method heading(level: Decimal, content: String) -> String { return self.tag("h" + "123456".char_at(level - 1), content); }
+    method paragraph(content: String) -> String { return self.tag("p", content); }
+    method link(href: String, content: String) -> String { return "<a href=\"" + href + "\">" + self.escape(content) + "</a>"; }
+    method list_item(content: String) -> String { return self.tag("li", content); }
+    method strong(content: String) -> String { return self.tag("strong", content); }
+    method code(content: String) -> String { return self.tag("code", content); }
+    method line_break() -> String { return "<br>"; }
+}

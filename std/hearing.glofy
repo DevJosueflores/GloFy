@@ -1,0 +1,13 @@
+// glofy::hearing — audicao, sons e protecao, proprio GloFy, do zero.
+component GloFyStdHearing {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method hearing_label(threshold_db: Decimal) -> String { if (threshold_db >= 70) { return "perda severa"; } if (threshold_db >= 40) { return "perda moderada"; } if (threshold_db >= 25) { return "perda leve"; } return "normal"; }
+    method safe_volume_db(decibels: Decimal) -> Bool { return decibels <= 85; }
+    method noise_reduction_db(outside_db: Decimal, inside_db: Decimal) -> Decimal { return outside_db - inside_db; }
+    method safe_minutes(decibels: Decimal) -> Decimal { if (decibels <= 85) { return 480; } if (decibels <= 88) { return 240; } if (decibels <= 91) { return 120; } return 60; }
+    method understood_percent(words_understood: Decimal, words_total: Decimal) -> Decimal { require(words_total != 0, "words_total must not be zero"); return words_understood / words_total * 100; }
+    method average_noise_db(readings: List<Decimal>) -> Decimal { require(readings.len() > 0, "list must not be empty"); let total = 0; for item in readings { total = total + item; } return total / readings.len(); }
+    method loud_moments(readings: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for item in readings { if (item >= threshold) { total = total + 1; } } return total; }
+    method speech_frequency_hz(hz: Decimal) -> Bool { return hz >= 300 && hz <= 3400; }
+}

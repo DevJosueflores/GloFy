@@ -1,0 +1,37 @@
+// glofy::kangaroos — cangurus saltadores australianos, proprio GloFy, do zero.
+component GloFyStdKangaroos {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_jump_m(jump_m_per_unit: Decimal, unit_count: Decimal) -> Decimal { return jump_m_per_unit * unit_count; }
+    method average_jump_m(jump_m_readings: List<Decimal>) -> Decimal { require(jump_m_readings.len() > 0, "list must not be empty"); let total = 0; for entry in jump_m_readings { total = total + entry; } return total / jump_m_readings.len(); }
+    method jump_m_percent_of_reference(current_jump_m: Decimal, reference_jump_m: Decimal) -> Decimal { require(reference_jump_m != 0, "reference must not be zero"); return current_jump_m / reference_jump_m * 100; }
+    method jump_m_label(value: Decimal) -> String { if (value >= 9) { return "alta"; } if (value >= 6) { return "moderada"; } if (value >= 3) { return "baixa"; } return "minima"; }
+    method feet_from_meters(value: Decimal) -> Decimal { return value * 3.281; }
+}
+component GloFyStdKangaroosRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method jump_m_per_day(total_jump_m: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return total_jump_m / days; }
+    method jump_m_change_percent(previous_jump_m: Decimal, current_jump_m: Decimal) -> Decimal { require(previous_jump_m != 0, "previous must not be zero"); return (current_jump_m - previous_jump_m) / previous_jump_m * 100; }
+    method average_daily_jump_m(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method jump_m_rate_label(rate: Decimal) -> String { if (rate >= 0.9) { return "alta"; } if (rate >= 0.6) { return "moderada"; } if (rate >= 0.3) { return "baixa"; } return "minima"; }
+    method rate_meets_reference(rate: Decimal, reference_rate: Decimal) -> Bool { return rate >= reference_rate; }
+}
+component GloFyStdKangaroosGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_jump_m: Decimal, goal_jump_m: Decimal) -> Decimal { require(goal_jump_m != 0, "goal must not be zero"); return current_jump_m / goal_jump_m * 100; }
+    method remaining_jump_m(goal_jump_m: Decimal, current_jump_m: Decimal) -> Decimal { return goal_jump_m - current_jump_m; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_jump_m: Decimal, goal_jump_m: Decimal) -> Bool { return current_jump_m >= goal_jump_m; }
+}
+component GloFyStdKangaroosReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_jump_m(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method jump_m_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method jump_m_range(highest_jump_m: Decimal, lowest_jump_m: Decimal) -> Decimal { return highest_jump_m - lowest_jump_m; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 9) { return "alta"; } if (average_value >= 6) { return "moderada"; } if (average_value >= 3) { return "baixa"; } return "minima"; }
+    method matches_place(place_name: String, expected_name: String) -> Bool { return place_name.trim().lower() == expected_name.trim().lower(); }
+}

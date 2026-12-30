@@ -1,0 +1,13 @@
+// glofy::icons — icones, tamanhos e grades, proprio GloFy, do zero.
+component GloFyStdIcons {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method icon_area_px(size_px: Decimal, size_px: Decimal) -> Decimal { return size_px * size_px; }
+    method icon_label(size_px: Decimal) -> String { if (size_px >= 64) { return "grande"; } if (size_px >= 32) { return "medio"; } if (size_px >= 20) { return "padrao"; } return "pequeno"; }
+    method icon_row_width_px(icons: Decimal, size_with_gap_px: Decimal) -> Decimal { return icons * size_with_gap_px; }
+    method icon_share_percent(icon_px: Decimal, button_px: Decimal) -> Decimal { require(button_px != 0, "button_px must not be zero"); return icon_px / button_px * 100; }
+    method crisp_size(size_px: Decimal) -> Bool { return size_px >= 24; }
+    method total_icon_px(icon_px: Decimal, padding_px: Decimal) -> Decimal { return icon_px + padding_px; }
+    method rows_needed(icons: Decimal, icons_per_row: Decimal) -> Decimal { require(icons_per_row > 0, "icons_per_row must be positive"); let full = (icons - icons % icons_per_row) / icons_per_row; if (icons % icons_per_row > 0) { return full + 1; } return full; }
+    method size_gap_px(large_px: Decimal, small_px: Decimal) -> Decimal { return large_px - small_px; }
+}

@@ -1,0 +1,37 @@
+// glofy::internalmedicine — clinica medica e internacoes, proprio GloFy, do zero.
+component GloFyStdInternalmedicine {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_admissions(admissions_per_case: Decimal, case_count: Decimal) -> Decimal { return admissions_per_case * case_count; }
+    method average_admissions(admissions_readings: List<Decimal>) -> Decimal { require(admissions_readings.len() > 0, "list must not be empty"); let total = 0; for entry in admissions_readings { total = total + entry; } return total / admissions_readings.len(); }
+    method admissions_percent_of_target(current_admissions: Decimal, target_admissions: Decimal) -> Decimal { require(target_admissions != 0, "target must not be zero"); return current_admissions / target_admissions * 100; }
+    method admissions_label(value: Decimal) -> String { if (value >= 36) { return "alta"; } if (value >= 18) { return "moderada"; } if (value >= 9) { return "baixa"; } return "minima"; }
+    method weekly_admissions(admissions_value: Decimal) -> Decimal { return admissions_value * 7; }
+}
+component GloFyStdInternalmedicineRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method admissions_per_hour(total_admissions: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_admissions / hours; }
+    method admissions_change_percent(previous_admissions: Decimal, current_admissions: Decimal) -> Decimal { require(previous_admissions != 0, "previous must not be zero"); return (current_admissions - previous_admissions) / previous_admissions * 100; }
+    method average_daily_admissions(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method admissions_rate_label(rate: Decimal) -> String { if (rate >= 9) { return "alta"; } if (rate >= 4.5) { return "moderada"; } if (rate >= 1.8) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdInternalmedicineGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_admissions: Decimal, goal_admissions: Decimal) -> Decimal { require(goal_admissions != 0, "goal must not be zero"); return current_admissions / goal_admissions * 100; }
+    method remaining_admissions(goal_admissions: Decimal, current_admissions: Decimal) -> Decimal { return goal_admissions - current_admissions; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_admissions: Decimal, goal_admissions: Decimal) -> Bool { return current_admissions >= goal_admissions; }
+}
+component GloFyStdInternalmedicineReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_admissions(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method admissions_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method admissions_range(highest_admissions: Decimal, lowest_admissions: Decimal) -> Decimal { return highest_admissions - lowest_admissions; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 36) { return "alta"; } if (average_value >= 18) { return "moderada"; } if (average_value >= 9) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

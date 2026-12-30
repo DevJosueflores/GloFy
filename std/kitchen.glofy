@@ -1,0 +1,13 @@
+// glofy::kitchen — cozinha, preparo e porcoes, proprio GloFy, do zero.
+component GloFyStdKitchen {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method grams_per_person(total_grams: Decimal, people: Decimal) -> Decimal { require(people > 0, "people must be positive"); return total_grams / people; }
+    method scaled_grams(grams: Decimal, factor: Decimal) -> Decimal { return grams * factor; }
+    method total_time_minutes(prep_minutes: Decimal, cook_minutes: Decimal) -> Decimal { return prep_minutes + cook_minutes; }
+    method ingredient_share(ingredient_grams: Decimal, total_grams: Decimal) -> Decimal { require(total_grams != 0, "total_grams must not be zero"); return ingredient_grams / total_grams * 100; }
+    method batches_needed(servings: Decimal, servings_per_batch: Decimal) -> Decimal { require(servings_per_batch > 0, "servings_per_batch must be positive"); let units = 0; let covered = 0; while (covered < servings) { covered = covered + servings_per_batch; units = units + 1; } return units; }
+    method recipe_label(minutes: Decimal) -> String { if (minutes >= 120) { return "elaborada"; } if (minutes >= 60) { return "completa"; } if (minutes >= 25) { return "pratica"; } return "rapida"; }
+    method cups_to_ml(cups: Decimal) -> Decimal { return cups * 240; }
+    method tablespoons_to_ml(tablespoons: Decimal) -> Decimal { let result = tablespoons * 15; return result; }
+}

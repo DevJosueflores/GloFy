@@ -1,0 +1,37 @@
+// glofy::graphene — grafeno e condutividade eletrica, proprio GloFy, do zero.
+component GloFyStdGraphene {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_siemens(siemens_per_unit: Decimal, unit_count: Decimal) -> Decimal { return siemens_per_unit * unit_count; }
+    method average_siemens(siemens_readings: List<Decimal>) -> Decimal { require(siemens_readings.len() > 0, "list must not be empty"); let total = 0; for entry in siemens_readings { total = total + entry; } return total / siemens_readings.len(); }
+    method siemens_percent_of_target(current_siemens: Decimal, target_siemens: Decimal) -> Decimal { require(target_siemens != 0, "target must not be zero"); return current_siemens / target_siemens * 100; }
+    method siemens_label(value: Decimal) -> String { if (value >= 10000) { return "alta"; } if (value >= 5000) { return "moderada"; } if (value >= 2000) { return "baixa"; } return "minima"; }
+    method siemens_loss_estimate(siemens_value: Decimal) -> Decimal { return siemens_value * 0.01; }
+}
+component GloFyStdGrapheneRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method siemens_per_hour(total_siemens: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_siemens / hours; }
+    method siemens_change_percent(previous_siemens: Decimal, current_siemens: Decimal) -> Decimal { require(previous_siemens != 0, "previous must not be zero"); return (current_siemens - previous_siemens) / previous_siemens * 100; }
+    method average_daily_siemens(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method siemens_rate_label(rate: Decimal) -> String { if (rate >= 1000) { return "alta"; } if (rate >= 500) { return "moderada"; } if (rate >= 200) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdGrapheneGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_siemens: Decimal, goal_siemens: Decimal) -> Decimal { require(goal_siemens != 0, "goal must not be zero"); return current_siemens / goal_siemens * 100; }
+    method remaining_siemens(goal_siemens: Decimal, current_siemens: Decimal) -> Decimal { return goal_siemens - current_siemens; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_siemens: Decimal, goal_siemens: Decimal) -> Bool { return current_siemens >= goal_siemens; }
+}
+component GloFyStdGrapheneReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_siemens(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method siemens_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method siemens_range(highest_siemens: Decimal, lowest_siemens: Decimal) -> Decimal { return highest_siemens - lowest_siemens; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 10000) { return "alta"; } if (average_value >= 5000) { return "moderada"; } if (average_value >= 2000) { return "baixa"; } return "minima"; }
+    method matches_unit(unit_name: String, expected_name: String) -> Bool { return unit_name.trim().lower() == expected_name.trim().lower(); }
+}

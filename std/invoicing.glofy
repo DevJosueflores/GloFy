@@ -1,0 +1,13 @@
+// glofy::invoicing — faturas, cobranca e vencimentos, proprio GloFy, do zero.
+component GloFyStdInvoicing {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method subtotal(quantity: Decimal, unit_price: Decimal) -> Decimal { return quantity * unit_price; }
+    method tax_amount(subtotal: Decimal, rate_percent: Decimal) -> Decimal { return subtotal * rate_percent / 100; }
+    method total_due(subtotal: Decimal, tax_percent: Decimal) -> Decimal { let extra = subtotal * tax_percent / 100; return subtotal + extra; }
+    method balance_due(total: Decimal, paid: Decimal) -> Decimal { require(total >= paid, "total must cover paid"); return total - paid; }
+    method paid_share(paid: Decimal, total: Decimal) -> Decimal { require(total != 0, "total must not be zero"); return paid / total * 100; }
+    method days_overdue(today_day: Decimal, due_day: Decimal) -> Decimal { if (today_day >= due_day) { return today_day - due_day; } return due_day - today_day; }
+    method invoice_label(days_overdue: Decimal) -> String { if (days_overdue >= 30) { return "critica"; } if (days_overdue >= 15) { return "atrasada"; } if (days_overdue >= 1) { return "vencida"; } return "em dia"; }
+    method late_fee(amount: Decimal, rate_percent: Decimal, days: Decimal) -> Decimal { return amount * rate_percent / 100 * days / 30; }
+}

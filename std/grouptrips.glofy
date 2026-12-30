@@ -1,0 +1,37 @@
+// glofy::grouptrips — viagens em grupo, proprio GloFy, do zero.
+component GloFyStdGrouptrips {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_travelers(per_item_travelers: Decimal, item_count: Decimal) -> Decimal { return per_item_travelers * item_count; }
+    method average_travelers(travelers_readings: List<Decimal>) -> Decimal { require(travelers_readings.len() > 0, "list must not be empty"); let total = 0; for entry in travelers_readings { total = total + entry; } return total / travelers_readings.len(); }
+    method travelers_percent_of_target(current_travelers: Decimal, target_travelers: Decimal) -> Decimal { require(target_travelers != 0, "target must not be zero"); return current_travelers / target_travelers * 100; }
+    method travelers_label(value: Decimal) -> String { if (value >= 100) { return "alta"; } if (value >= 50) { return "moderada"; } if (value >= 20) { return "baixa"; } return "minima"; }
+    method room_count_needed(travelers_value: Decimal) -> Decimal { return travelers_value * 0.5; }
+}
+component GloFyStdGrouptripsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method travelers_per_hour(total_travelers: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_travelers / hours; }
+    method travelers_change_percent(previous_travelers: Decimal, current_travelers: Decimal) -> Decimal { require(previous_travelers != 0, "previous must not be zero"); return (current_travelers - previous_travelers) / previous_travelers * 100; }
+    method average_daily_travelers(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method travelers_rate_label(rate: Decimal) -> String { if (rate >= 10) { return "alta"; } if (rate >= 5) { return "moderada"; } if (rate >= 2) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdGrouptripsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_travelers: Decimal, goal_travelers: Decimal) -> Decimal { require(goal_travelers != 0, "goal must not be zero"); return current_travelers / goal_travelers * 100; }
+    method remaining_travelers(goal_travelers: Decimal, current_travelers: Decimal) -> Decimal { return goal_travelers - current_travelers; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_travelers: Decimal, goal_travelers: Decimal) -> Bool { return current_travelers >= goal_travelers; }
+}
+component GloFyStdGrouptripsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_travelers(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method travelers_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method travelers_range(highest_travelers: Decimal, lowest_travelers: Decimal) -> Decimal { return highest_travelers - lowest_travelers; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 100) { return "alta"; } if (average_value >= 50) { return "moderada"; } if (average_value >= 20) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

@@ -1,0 +1,40 @@
+// glofy::helicopters — helicopteros e voos verticais, proprio GloFy, do zero.
+component GloFyStdHelicopters {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_passengers(flights: Decimal, passengers_per_flight: Decimal) -> Decimal { return flights * passengers_per_flight; }
+    method liters_per_hour(liters: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return liters / hours; }
+    method fuel_left_percent(fuel_left_liters: Decimal, tank_liters: Decimal) -> Decimal { require(tank_liters != 0, "tank_liters must not be zero"); return fuel_left_liters / tank_liters * 100; }
+    method average_altitude_meters(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method capacity_label(passengers: Decimal) -> String { if (passengers >= 20) { return "grande"; } if (passengers >= 10) { return "medio"; } if (passengers >= 4) { return "pequeno"; } return "mini"; }
+}
+
+component GloFyStdHelicoptersRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method helicopter_per_hour(amount: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return amount / hours; }
+    method helicopter_per_day(amount: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return amount / days; }
+    method helicopter_capacity_percent(used: Decimal, capacity: Decimal) -> Decimal { require(capacity != 0, "capacity must not be zero"); return used / capacity * 100; }
+    method average_helicopter_per_shift(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method helicopter_capacity_label(percent: Decimal) -> String { if (percent >= 90) { return "critica"; } if (percent >= 70) { return "alta"; } if (percent >= 40) { return "moderada"; } return "baixa"; }
+}
+
+component GloFyStdHelicoptersGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method helicopter_goal_progress_percent(current: Decimal, goal: Decimal) -> Decimal { require(goal != 0, "goal must not be zero"); return current / goal * 100; }
+    method helicopter_remaining_to_goal(goal: Decimal, current: Decimal) -> Decimal { return goal - current; }
+    method helicopter_needed_per_day(remaining: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return remaining / days; }
+    method average_helicopter_daily_progress(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method helicopter_goal_reached(current: Decimal, goal: Decimal) -> Bool { return current >= goal; }
+}
+
+component GloFyStdHelicoptersReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method average_helicopter_score(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method best_helicopter_score(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for item in values { if (item > best) { best = item; } } return best; }
+    method helicopter_pass_percent(passed: Decimal, total: Decimal) -> Decimal { require(total != 0, "total must not be zero"); return passed / total * 100; }
+    method helicopter_review_label(score: Decimal) -> String { if (score >= 90) { return "excelente"; } if (score >= 75) { return "bom"; } if (score >= 60) { return "regular"; } return "fraco"; }
+    method helicopter_approved(score: Decimal) -> Bool { return score >= 60; }
+}

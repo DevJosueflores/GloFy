@@ -1,0 +1,13 @@
+// glofy::layout — layout, grade e espacamento, proprio GloFy, do zero.
+component GloFyStdLayout {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method column_width_px(container_px: Decimal, columns: Decimal) -> Decimal { require(columns > 0, "columns must be positive"); return container_px / columns; }
+    method content_width_px(container_px: Decimal, padding_px: Decimal) -> Decimal { return container_px - padding_px * 2; }
+    method sidebar_share_percent(sidebar_px: Decimal, container_px: Decimal) -> Decimal { require(container_px != 0, "container_px must not be zero"); return sidebar_px / container_px * 100; }
+    method grid_cells(rows: Decimal, columns: Decimal) -> Decimal { return rows * columns; }
+    method breakpoint_label(width_px: Decimal) -> String { if (width_px >= 1200) { return "grande"; } if (width_px >= 900) { return "medio"; } if (width_px >= 600) { return "pequeno"; } return "minimo"; }
+    method total_spacing_px(margin_px: Decimal, padding_px: Decimal) -> Decimal { return margin_px + padding_px; }
+    method wide_screen(width_px: Decimal) -> Bool { return width_px >= 1024; }
+    method gap_total_px(gaps: Decimal, gap_px: Decimal) -> Decimal { return gaps * gap_px; }
+}

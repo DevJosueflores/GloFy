@@ -1,0 +1,13 @@
+// glofy::hiking — trilhas, subida e ritmo, proprio GloFy, do zero.
+component GloFyStdHiking {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method pace_min_per_km(minutes: Decimal, distance_km: Decimal) -> Decimal { require(distance_km > 0, "distance_km must be positive"); return minutes / distance_km; }
+    method estimated_hours(distance_km: Decimal, climb_m: Decimal) -> Decimal { return distance_km / 5 + climb_m / 600; }
+    method water_needed_liters(hours: Decimal, liters_per_hour: Decimal) -> Decimal { return hours * liters_per_hour; }
+    method trail_done_percent(covered_km: Decimal, total_km: Decimal) -> Decimal { require(total_km != 0, "total_km must not be zero"); return covered_km / total_km * 100; }
+    method km_remaining(total_km: Decimal, covered_km: Decimal) -> Decimal { require(total_km >= covered_km, "total_km must cover covered_km"); return total_km - covered_km; }
+    method difficulty_label(climb_m: Decimal) -> String { if (climb_m >= 1500) { return "extrema"; } if (climb_m >= 800) { return "dificil"; } if (climb_m >= 300) { return "moderada"; } return "leve"; }
+    method calories_estimate(distance_km: Decimal) -> Decimal { require(distance_km >= 0, "value must not be negative"); return distance_km * 55; }
+    method total_climb_m(first_climb_m: Decimal, second_climb_m: Decimal) -> Decimal { return first_climb_m + second_climb_m; }
+}

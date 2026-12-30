@@ -1,0 +1,37 @@
+// glofy::landmarks — marcos e monumentos, proprio GloFy, do zero.
+component GloFyStdLandmarks {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_visitors(per_item_visitors: Decimal, item_count: Decimal) -> Decimal { return per_item_visitors * item_count; }
+    method average_visitors(visitors_readings: List<Decimal>) -> Decimal { require(visitors_readings.len() > 0, "list must not be empty"); let total = 0; for entry in visitors_readings { total = total + entry; } return total / visitors_readings.len(); }
+    method visitors_percent_of_target(current_visitors: Decimal, target_visitors: Decimal) -> Decimal { require(target_visitors != 0, "target must not be zero"); return current_visitors / target_visitors * 100; }
+    method visitors_label(value: Decimal) -> String { if (value >= 2500) { return "alta"; } if (value >= 1250) { return "moderada"; } if (value >= 500) { return "baixa"; } return "minima"; }
+    method guide_count_needed(visitors_value: Decimal) -> Decimal { return visitors_value * 0.04; }
+}
+component GloFyStdLandmarksRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method visitors_per_hour(total_visitors: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_visitors / hours; }
+    method visitors_change_percent(previous_visitors: Decimal, current_visitors: Decimal) -> Decimal { require(previous_visitors != 0, "previous must not be zero"); return (current_visitors - previous_visitors) / previous_visitors * 100; }
+    method average_daily_visitors(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method visitors_rate_label(rate: Decimal) -> String { if (rate >= 250) { return "alta"; } if (rate >= 125) { return "moderada"; } if (rate >= 50) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdLandmarksGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_visitors: Decimal, goal_visitors: Decimal) -> Decimal { require(goal_visitors != 0, "goal must not be zero"); return current_visitors / goal_visitors * 100; }
+    method remaining_visitors(goal_visitors: Decimal, current_visitors: Decimal) -> Decimal { return goal_visitors - current_visitors; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_visitors: Decimal, goal_visitors: Decimal) -> Bool { return current_visitors >= goal_visitors; }
+}
+component GloFyStdLandmarksReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_visitors(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method visitors_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method visitors_range(highest_visitors: Decimal, lowest_visitors: Decimal) -> Decimal { return highest_visitors - lowest_visitors; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 2500) { return "alta"; } if (average_value >= 1250) { return "moderada"; } if (average_value >= 500) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

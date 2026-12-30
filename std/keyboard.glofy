@@ -1,0 +1,13 @@
+// glofy::keyboard — teclado, digitacao e atalhos, proprio GloFy, do zero.
+component GloFyStdKeyboard {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method words_per_minute(words: Decimal, minutes: Decimal) -> Decimal { require(minutes > 0, "minutes must be positive"); return words / minutes; }
+    method accuracy_percent(correct_chars: Decimal, total_chars: Decimal) -> Decimal { require(total_chars != 0, "total_chars must not be zero"); return correct_chars / total_chars * 100; }
+    method errors(total_chars: Decimal, correct_chars: Decimal) -> Decimal { return total_chars - correct_chars; }
+    method typing_label(wpm: Decimal) -> String { if (wpm >= 90) { return "muito rapido"; } if (wpm >= 60) { return "rapido"; } if (wpm >= 35) { return "medio"; } return "iniciante"; }
+    method chars_per_hour(chars_per_minute: Decimal, minutes: Decimal) -> Decimal { return chars_per_minute * minutes; }
+    method average_wpm(sessions_wpm: List<Decimal>) -> Decimal { require(sessions_wpm.len() > 0, "list must not be empty"); let total = 0; for item in sessions_wpm { total = total + item; } return total / sessions_wpm.len(); }
+    method fast_sessions(sessions_wpm: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for item in sessions_wpm { if (item >= threshold) { total = total + 1; } } return total; }
+    method touch_typist(wpm: Decimal) -> Bool { return wpm >= 50; }
+}

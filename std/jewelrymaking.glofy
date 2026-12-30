@@ -1,0 +1,37 @@
+// glofy::jewelrymaking — bijuteria artesanal, proprio GloFy, do zero.
+component GloFyStdJewelrymaking {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_pieces(per_item_pieces: Decimal, item_count: Decimal) -> Decimal { return per_item_pieces * item_count; }
+    method average_pieces(pieces_readings: List<Decimal>) -> Decimal { require(pieces_readings.len() > 0, "list must not be empty"); let total = 0; for entry in pieces_readings { total = total + entry; } return total / pieces_readings.len(); }
+    method pieces_percent_of_target(current_pieces: Decimal, target_pieces: Decimal) -> Decimal { require(target_pieces != 0, "target must not be zero"); return current_pieces / target_pieces * 100; }
+    method pieces_label(value: Decimal) -> String { if (value >= 100) { return "alta"; } if (value >= 50) { return "moderada"; } if (value >= 20) { return "baixa"; } return "minima"; }
+    method bead_count_needed(pieces_value: Decimal) -> Decimal { return pieces_value * 35; }
+}
+component GloFyStdJewelrymakingRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method pieces_per_hour(total_pieces: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_pieces / hours; }
+    method pieces_change_percent(previous_pieces: Decimal, current_pieces: Decimal) -> Decimal { require(previous_pieces != 0, "previous must not be zero"); return (current_pieces - previous_pieces) / previous_pieces * 100; }
+    method average_daily_pieces(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method pieces_rate_label(rate: Decimal) -> String { if (rate >= 10) { return "alta"; } if (rate >= 5) { return "moderada"; } if (rate >= 2) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdJewelrymakingGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_pieces: Decimal, goal_pieces: Decimal) -> Decimal { require(goal_pieces != 0, "goal must not be zero"); return current_pieces / goal_pieces * 100; }
+    method remaining_pieces(goal_pieces: Decimal, current_pieces: Decimal) -> Decimal { return goal_pieces - current_pieces; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_pieces: Decimal, goal_pieces: Decimal) -> Bool { return current_pieces >= goal_pieces; }
+}
+component GloFyStdJewelrymakingReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_pieces(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method pieces_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method pieces_range(highest_pieces: Decimal, lowest_pieces: Decimal) -> Decimal { return highest_pieces - lowest_pieces; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 100) { return "alta"; } if (average_value >= 50) { return "moderada"; } if (average_value >= 20) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

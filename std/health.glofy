@@ -1,0 +1,25 @@
+// glofy::health — cálculos de saúde próprios GloFy, do zero.
+// Estimativas gerais; não substituem avaliação profissional.
+component GloFyStdHealth {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method bmi(weight_kg: Decimal, height_m: Decimal) -> Decimal {
+        require(height_m > 0, "height must be positive");
+        return weight_kg / (height_m * height_m);
+    }
+    method bmi_category(value: Decimal) -> String {
+        if (value < 18.5) { return "abaixo do peso"; }
+        if (value < 25) { return "peso normal"; }
+        if (value < 30) { return "sobrepeso"; }
+        return "obesidade";
+    }
+    method water_liters(weight_kg: Decimal) -> Decimal { return weight_kg * 0.035; }
+    method max_heart_rate(age: Decimal) -> Decimal { return 220 - age; }
+    method target_heart_rate(age: Decimal, percent: Decimal) -> Decimal {
+        return self.max_heart_rate(age) * percent / 100;
+    }
+    method calories_spent(met: Decimal, weight_kg: Decimal, hours: Decimal) -> Decimal {
+        return met * weight_kg * hours;
+    }
+    method ideal_weight_kg(height_m: Decimal) -> Decimal { return 22 * height_m * height_m; }
+}

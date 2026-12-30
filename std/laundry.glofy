@@ -1,0 +1,13 @@
+// glofy::laundry — lavanderia, roupas e ciclos, proprio GloFy, do zero.
+component GloFyStdLaundry {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method weekly_loads_kg(loads: Decimal, kg_per_load: Decimal) -> Decimal { return loads * kg_per_load; }
+    method loads_needed(clothes_kg: Decimal, kg_per_load: Decimal) -> Decimal { require(kg_per_load > 0, "kg_per_load must be positive"); let full = (clothes_kg - clothes_kg % kg_per_load) / kg_per_load; if (clothes_kg % kg_per_load > 0) { return full + 1; } return full; }
+    method water_per_week_liters(liters_per_load: Decimal, loads: Decimal) -> Decimal { return liters_per_load * loads; }
+    method detergent_ml_month(ml_per_load: Decimal, loads_month: Decimal) -> Decimal { return ml_per_load * loads_month; }
+    method white_share_percent(white_kg: Decimal, total_kg: Decimal) -> Decimal { require(total_kg != 0, "total_kg must not be zero"); return white_kg / total_kg * 100; }
+    method load_label(kg: Decimal) -> String { if (kg >= 10) { return "cheia"; } if (kg >= 6) { return "media"; } if (kg >= 3) { return "leve"; } return "minima"; }
+    method cycle_minutes(wash_minutes: Decimal, rinse_minutes: Decimal) -> Decimal { return wash_minutes + rinse_minutes; }
+    method fits_machine(load_kg: Decimal) -> Bool { return load_kg <= 10; }
+}

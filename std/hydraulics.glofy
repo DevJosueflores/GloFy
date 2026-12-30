@@ -1,0 +1,40 @@
+// glofy::hydraulics — sistemas hidraulicos e pressao, proprio GloFy, do zero.
+component GloFyStdHydraulics {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_force_tons(cylinders: Decimal, tons_per_cylinder: Decimal) -> Decimal { return cylinders * tons_per_cylinder; }
+    method flow_lpm_per_cylinder(total_flow_lpm: Decimal, cylinders: Decimal) -> Decimal { require(cylinders > 0, "cylinders must be positive"); return total_flow_lpm / cylinders; }
+    method efficiency_percent(output_kw: Decimal, input_kw: Decimal) -> Decimal { require(input_kw != 0, "input_kw must not be zero"); return output_kw / input_kw * 100; }
+    method average_pressure_bar(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method pressure_label(bar: Decimal) -> String { if (bar >= 350) { return "extrema"; } if (bar >= 210) { return "alta"; } if (bar >= 100) { return "media"; } return "baixa"; }
+}
+
+component GloFyStdHydraulicsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method cylinder_per_hour(amount: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return amount / hours; }
+    method cylinder_per_day(amount: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return amount / days; }
+    method cylinder_capacity_percent(used: Decimal, capacity: Decimal) -> Decimal { require(capacity != 0, "capacity must not be zero"); return used / capacity * 100; }
+    method average_cylinder_per_shift(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method cylinder_capacity_label(percent: Decimal) -> String { if (percent >= 90) { return "critica"; } if (percent >= 70) { return "alta"; } if (percent >= 40) { return "moderada"; } return "baixa"; }
+}
+
+component GloFyStdHydraulicsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method cylinder_goal_progress_percent(current: Decimal, goal: Decimal) -> Decimal { require(goal != 0, "goal must not be zero"); return current / goal * 100; }
+    method cylinder_remaining_to_goal(goal: Decimal, current: Decimal) -> Decimal { return goal - current; }
+    method cylinder_needed_per_day(remaining: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return remaining / days; }
+    method average_cylinder_daily_progress(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method cylinder_goal_reached(current: Decimal, goal: Decimal) -> Bool { return current >= goal; }
+}
+
+component GloFyStdHydraulicsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method average_cylinder_score(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method best_cylinder_score(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for item in values { if (item > best) { best = item; } } return best; }
+    method cylinder_pass_percent(passed: Decimal, total: Decimal) -> Decimal { require(total != 0, "total must not be zero"); return passed / total * 100; }
+    method cylinder_review_label(score: Decimal) -> String { if (score >= 90) { return "excelente"; } if (score >= 75) { return "bom"; } if (score >= 60) { return "regular"; } return "fraco"; }
+    method cylinder_approved(score: Decimal) -> Bool { return score >= 60; }
+}

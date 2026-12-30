@@ -1,0 +1,37 @@
+// glofy::judo — judo e lutas vencidas, proprio GloFy, do zero.
+component GloFyStdJudo {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_fights_won(fights_won_per_match: Decimal, match_count: Decimal) -> Decimal { return fights_won_per_match * match_count; }
+    method average_fights_won(fights_won_readings: List<Decimal>) -> Decimal { require(fights_won_readings.len() > 0, "list must not be empty"); let total = 0; for entry in fights_won_readings { total = total + entry; } return total / fights_won_readings.len(); }
+    method fights_won_percent_of_target(current_fights_won: Decimal, target_fights_won: Decimal) -> Decimal { require(target_fights_won != 0, "target must not be zero"); return current_fights_won / target_fights_won * 100; }
+    method fights_won_label(value: Decimal) -> String { if (value >= 8) { return "alta"; } if (value >= 4) { return "moderada"; } if (value >= 2) { return "baixa"; } return "minima"; }
+    method monthly_fights_won(fights_won_value: Decimal) -> Decimal { return fights_won_value * 30; }
+}
+component GloFyStdJudoRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method fights_won_per_hour(total_fights_won: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_fights_won / hours; }
+    method fights_won_change_percent(previous_fights_won: Decimal, current_fights_won: Decimal) -> Decimal { require(previous_fights_won != 0, "previous must not be zero"); return (current_fights_won - previous_fights_won) / previous_fights_won * 100; }
+    method average_daily_fights_won(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method fights_won_rate_label(rate: Decimal) -> String { if (rate >= 2) { return "alta"; } if (rate >= 1) { return "moderada"; } if (rate >= 0.4) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdJudoGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_fights_won: Decimal, goal_fights_won: Decimal) -> Decimal { require(goal_fights_won != 0, "goal must not be zero"); return current_fights_won / goal_fights_won * 100; }
+    method remaining_fights_won(goal_fights_won: Decimal, current_fights_won: Decimal) -> Decimal { return goal_fights_won - current_fights_won; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_fights_won: Decimal, goal_fights_won: Decimal) -> Bool { return current_fights_won >= goal_fights_won; }
+}
+component GloFyStdJudoReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_fights_won(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method fights_won_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method fights_won_range(highest_fights_won: Decimal, lowest_fights_won: Decimal) -> Decimal { return highest_fights_won - lowest_fights_won; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 8) { return "alta"; } if (average_value >= 4) { return "moderada"; } if (average_value >= 2) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

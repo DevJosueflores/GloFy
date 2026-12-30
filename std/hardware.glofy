@@ -1,0 +1,196 @@
+// glofy::hardware — hardware e embarcados próprios GloFy, do zero.
+// Modelo simulado de dispositivo: pinos digitais, PWM, registrador
+// de bits, relógio de ticks, watchdog e leituras de sensor, para
+// projetar e testar a lógica embarcada antes do hardware real.
+// Não acessa GPIO nem periférico físico.
+component GloFyStdDevice {
+    state {
+        pins: Map<String>,
+        pwm: Map<String>,
+        register: Decimal,
+        ticks: Decimal,
+        watchdog_limit: Decimal,
+        last_feed: Decimal,
+        readings: List<Decimal>,
+        owner: String,
+    }
+
+    event PinChanged(pin: String);
+
+    init(watchdog_limit: Decimal) -> Component {
+        require(watchdog_limit > 0, "watchdog limit must be positive");
+        return instantiate(Self {
+            pins: map(),
+            pwm: map(),
+            register: 0,
+            ticks: 0,
+            watchdog_limit: watchdog_limit,
+            last_feed: 0,
+            readings: [],
+            owner: caller(),
+        });
+    }
+
+    method pin_write(pin: String, value: Decimal) {
+        require(value == 0 || value == 1, "digital pin value must be 0 or 1");
+        self.pins.put(pin, value);
+        emit PinChanged(pin);
+    }
+
+    method pin_read(pin: String) -> Decimal {
+        return self.pins.get(pin);
+    }
+
+    method pwm_write(pin: String, duty_percent: Decimal) {
+        require(duty_percent >= 0 && duty_percent <= 100, "duty must be between 0 and 100");
+        self.pwm.put(pin, duty_percent);
+    }
+
+    method pwm_read(pin: String) -> Decimal {
+        return self.pwm.get(pin);
+    }
+
+    method register_set_bit(bit: Decimal) {
+        require(bit >= 0 && bit <= 15, "bit must be between 0 and 15");
+        if (self.register_test_bit(bit) == false) {
+            self.register = self.register + self.pow_two(bit);
+        }
+    }
+
+    method register_clear_bit(bit: Decimal) {
+        require(bit >= 0 && bit <= 15, "bit must be between 0 and 15");
+        if (self.register_test_bit(bit)) {
+            self.register = self.register - self.pow_two(bit);
+        }
+    }
+
+    method register_test_bit(bit: Decimal) -> Bool {
+        require(bit >= 0 && bit <= 15, "bit must be between 0 and 15");
+        let place = self.pow_two(bit);
+        return self.register % (place * 2) >= place;
+    }
+
+    method register_value() -> Decimal {
+        return self.register;
+    }
+
+    method pow_two(bit: Decimal) -> Decimal {
+        let result = 1;
+        let i = 0;
+        while (i < bit) {
+            result = result * 2;
+            i = i + 1;
+        }
+        return result;
+    }
+
+    // Avança o relógio do dispositivo; falso se o watchdog estourou
+    // (tempo demais sem feed_watchdog), como num embarcado real.
+    method tick(steps: Decimal) -> Bool {
+        require(steps > 0, "steps must be positive");
+        self.ticks = self.ticks + steps;
+        return self.ticks - self.last_feed <= self.watchdog_limit;
+    }
+
+    method feed_watchdog() {
+        self.last_feed = self.ticks;
+    }
+
+    method ticks_now() -> Decimal {
+        return self.ticks;
+    }
+
+    method sensor_record(value: Decimal) {
+        self.readings.push(value);
+    }
+
+    method sensor_count() -> Decimal {
+        return self.readings.len();
+    }
+
+    method sensor_average() -> Decimal {
+        require(self.readings.len() > 0, "no sensor readings yet");
+        return self.div_to(self.readings.sum(), self.readings.len());
+    }
+
+    method sensor_last() -> Decimal {
+        require(self.readings.len() > 0, "no sensor readings yet");
+        return self.readings.get(self.readings.len() - 1);
+    }
+
+    // Aritmética numérica própria com 6 casas: divisão longa inteira
+    // e truncamento, para o resultado ser idêntico no simulador, no
+    // compilador em GloFy e no executável nativo.
+    method trunc6(x: Decimal) -> Decimal {
+        return x - (x % 0.000001);
+    }
+
+    method abs_of(x: Decimal) -> Decimal {
+        if (x < 0) {
+            return 0 - x;
+        }
+        return x;
+    }
+
+    method mul6(a: Decimal, b: Decimal) -> Decimal {
+        let product = a * b;
+        if (product >= 0) {
+            return self.trunc6(product + 0.0000005);
+        }
+        return self.trunc6(product - 0.0000005);
+    }
+
+    method div_to(a: Decimal, b: Decimal) -> Decimal {
+        require(b != 0, "division by zero");
+        let sign = 1;
+        if ((a < 0 && b > 0) || (a > 0 && b < 0)) {
+            sign = 0 - 1;
+        }
+        let scaled_a = self.trunc6(self.abs_of(a)) * 1000000;
+        let scaled_b = self.trunc6(self.abs_of(b)) * 1000000;
+        require(scaled_b > 0, "divisor too small");
+        let whole = self.div_int(scaled_a, scaled_b);
+        let remainder = scaled_a - whole * scaled_b;
+        let digits = 0;
+        let place = 0;
+        while (place < 7) {
+            remainder = remainder * 10;
+            let digit = 0;
+            while (remainder >= scaled_b) {
+                remainder = remainder - scaled_b;
+                digit = digit + 1;
+            }
+            digits = digits * 10 + digit;
+            place = place + 1;
+        }
+        let rounded = self.div_int(digits, 10);
+        if (digits % 10 >= 5) {
+            rounded = rounded + 1;
+        }
+        if (rounded >= 1000000) {
+            whole = whole + 1;
+            rounded = rounded - 1000000;
+        }
+        return sign * (whole + rounded / 1000000);
+    }
+
+    method div_int(a: Decimal, b: Decimal) -> Decimal {
+        let result = 0;
+        let remainder = a;
+        let multiple = b;
+        let count = 1;
+        while (multiple * 2 <= remainder) {
+            multiple = multiple * 2;
+            count = count * 2;
+        }
+        while (count >= 1) {
+            if (remainder >= multiple) {
+                remainder = remainder - multiple;
+                result = result + count;
+            }
+            multiple = multiple * 0.5;
+            count = count * 0.5;
+        }
+        return result;
+    }
+}

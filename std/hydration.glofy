@@ -1,0 +1,37 @@
+// glofy::hydration — hidratacao e agua ingerida, proprio GloFy, do zero.
+component GloFyStdHydration {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_water_ml(water_ml_per_day: Decimal, day_count: Decimal) -> Decimal { return water_ml_per_day * day_count; }
+    method average_water_ml(water_ml_readings: List<Decimal>) -> Decimal { require(water_ml_readings.len() > 0, "list must not be empty"); let total = 0; for entry in water_ml_readings { total = total + entry; } return total / water_ml_readings.len(); }
+    method water_ml_percent_of_target(current_water_ml: Decimal, target_water_ml: Decimal) -> Decimal { require(target_water_ml != 0, "target must not be zero"); return current_water_ml / target_water_ml * 100; }
+    method water_ml_label(value: Decimal) -> String { if (value >= 4000) { return "alta"; } if (value >= 2000) { return "moderada"; } if (value >= 1000) { return "baixa"; } return "minima"; }
+    method weekly_water_ml(water_ml_value: Decimal) -> Decimal { return water_ml_value * 7; }
+}
+component GloFyStdHydrationRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method water_ml_per_hour(total_water_ml: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_water_ml / hours; }
+    method water_ml_change_percent(previous_water_ml: Decimal, current_water_ml: Decimal) -> Decimal { require(previous_water_ml != 0, "previous must not be zero"); return (current_water_ml - previous_water_ml) / previous_water_ml * 100; }
+    method average_daily_water_ml(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method water_ml_rate_label(rate: Decimal) -> String { if (rate >= 1000) { return "alta"; } if (rate >= 500) { return "moderada"; } if (rate >= 200) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdHydrationGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_water_ml: Decimal, goal_water_ml: Decimal) -> Decimal { require(goal_water_ml != 0, "goal must not be zero"); return current_water_ml / goal_water_ml * 100; }
+    method remaining_water_ml(goal_water_ml: Decimal, current_water_ml: Decimal) -> Decimal { return goal_water_ml - current_water_ml; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_water_ml: Decimal, goal_water_ml: Decimal) -> Bool { return current_water_ml >= goal_water_ml; }
+}
+component GloFyStdHydrationReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_water_ml(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method water_ml_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method water_ml_range(highest_water_ml: Decimal, lowest_water_ml: Decimal) -> Decimal { return highest_water_ml - lowest_water_ml; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 4000) { return "alta"; } if (average_value >= 2000) { return "moderada"; } if (average_value >= 1000) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

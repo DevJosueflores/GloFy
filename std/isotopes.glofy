@@ -1,0 +1,37 @@
+// glofy::isotopes — isotopos e decaimento radioativo, proprio GloFy, do zero.
+component GloFyStdIsotopes {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_half_life_years(half_life_years_per_unit: Decimal, unit_count: Decimal) -> Decimal { return half_life_years_per_unit * unit_count; }
+    method average_half_life_years(half_life_years_readings: List<Decimal>) -> Decimal { require(half_life_years_readings.len() > 0, "list must not be empty"); let total = 0; for entry in half_life_years_readings { total = total + entry; } return total / half_life_years_readings.len(); }
+    method half_life_years_percent_of_reference(current_half_life_years: Decimal, reference_half_life_years: Decimal) -> Decimal { require(reference_half_life_years != 0, "reference must not be zero"); return current_half_life_years / reference_half_life_years * 100; }
+    method half_life_years_label(value: Decimal) -> String { if (value >= 10000) { return "alta"; } if (value >= 1000) { return "moderada"; } if (value >= 10) { return "baixa"; } return "minima"; }
+    method days_from_years(value: Decimal) -> Decimal { return value * 365.25; }
+}
+component GloFyStdIsotopesRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method half_life_years_per_day(total_half_life_years: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return total_half_life_years / days; }
+    method half_life_years_change_percent(previous_half_life_years: Decimal, current_half_life_years: Decimal) -> Decimal { require(previous_half_life_years != 0, "previous must not be zero"); return (current_half_life_years - previous_half_life_years) / previous_half_life_years * 100; }
+    method average_daily_half_life_years(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method half_life_years_rate_label(rate: Decimal) -> String { if (rate >= 1000) { return "alta"; } if (rate >= 100) { return "moderada"; } if (rate >= 1) { return "baixa"; } return "minima"; }
+    method rate_meets_reference(rate: Decimal, reference_rate: Decimal) -> Bool { return rate >= reference_rate; }
+}
+component GloFyStdIsotopesGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_half_life_years: Decimal, goal_half_life_years: Decimal) -> Decimal { require(goal_half_life_years != 0, "goal must not be zero"); return current_half_life_years / goal_half_life_years * 100; }
+    method remaining_half_life_years(goal_half_life_years: Decimal, current_half_life_years: Decimal) -> Decimal { return goal_half_life_years - current_half_life_years; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_half_life_years: Decimal, goal_half_life_years: Decimal) -> Bool { return current_half_life_years >= goal_half_life_years; }
+}
+component GloFyStdIsotopesReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_half_life_years(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method half_life_years_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method half_life_years_range(highest_half_life_years: Decimal, lowest_half_life_years: Decimal) -> Decimal { return highest_half_life_years - lowest_half_life_years; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 10000) { return "alta"; } if (average_value >= 1000) { return "moderada"; } if (average_value >= 10) { return "baixa"; } return "minima"; }
+    method matches_place(place_name: String, expected_name: String) -> Bool { return place_name.trim().lower() == expected_name.trim().lower(); }
+}

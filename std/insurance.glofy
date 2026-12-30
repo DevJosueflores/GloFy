@@ -1,0 +1,13 @@
+// glofy::insurance — seguros, cobertura e sinistros, proprio GloFy, do zero.
+component GloFyStdInsurance {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method yearly_premium(monthly_premium: Decimal) -> Decimal { return monthly_premium * 12; }
+    method coverage_ratio(coverage: Decimal, asset_value: Decimal) -> Decimal { require(asset_value != 0, "asset_value must not be zero"); return coverage / asset_value; }
+    method deductible_share(deductible: Decimal, coverage: Decimal) -> Decimal { require(coverage != 0, "coverage must not be zero"); return deductible / coverage * 100; }
+    method claim_payout(claim: Decimal, deductible: Decimal) -> Decimal { require(claim >= deductible, "claim must cover deductible"); return claim - deductible; }
+    method risk_label(risk_score: Decimal) -> String { if (risk_score >= 80) { return "alto"; } if (risk_score >= 50) { return "medio"; } if (risk_score >= 25) { return "baixo"; } return "minimo"; }
+    method monthly_premium(annual_premium: Decimal) -> Decimal { return annual_premium / 12; }
+    method insured_share(insured_value: Decimal, total_value: Decimal) -> Decimal { require(total_value != 0, "total_value must not be zero"); return insured_value * 100 / total_value; }
+    method premium_with_bonus(premium: Decimal, bonus_percent: Decimal) -> Decimal { return premium - premium * bonus_percent / 100; }
+}
