@@ -1,0 +1,40 @@
+// glofy::smelting — fusao de metais e lingotes, proprio GloFy, do zero.
+component GloFyStdSmelting {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_ingots(furnaces: Decimal, ingots_per_furnace: Decimal) -> Decimal { return furnaces * ingots_per_furnace; }
+    method kg_per_ingot(total_kg: Decimal, ingots: Decimal) -> Decimal { require(ingots > 0, "ingots must be positive"); return total_kg / ingots; }
+    method recovery_percent(recovered_kg: Decimal, feed_kg: Decimal) -> Decimal { require(feed_kg != 0, "feed_kg must not be zero"); return recovered_kg / feed_kg * 100; }
+    method average_temperature_c(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method temperature_label(celsius: Decimal) -> String { if (celsius >= 1500) { return "extrema"; } if (celsius >= 1000) { return "alta"; } if (celsius >= 600) { return "media"; } return "baixa"; }
+}
+
+component GloFyStdSmeltingRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method ingot_per_hour(amount: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return amount / hours; }
+    method ingot_per_day(amount: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return amount / days; }
+    method ingot_capacity_percent(used: Decimal, capacity: Decimal) -> Decimal { require(capacity != 0, "capacity must not be zero"); return used / capacity * 100; }
+    method average_ingot_per_shift(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method ingot_capacity_label(percent: Decimal) -> String { if (percent >= 90) { return "critica"; } if (percent >= 70) { return "alta"; } if (percent >= 40) { return "moderada"; } return "baixa"; }
+}
+
+component GloFyStdSmeltingGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method ingot_goal_progress_percent(current: Decimal, goal: Decimal) -> Decimal { require(goal != 0, "goal must not be zero"); return current / goal * 100; }
+    method ingot_remaining_to_goal(goal: Decimal, current: Decimal) -> Decimal { return goal - current; }
+    method ingot_needed_per_day(remaining: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return remaining / days; }
+    method average_ingot_daily_progress(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method ingot_goal_reached(current: Decimal, goal: Decimal) -> Bool { return current >= goal; }
+}
+
+component GloFyStdSmeltingReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method average_ingot_score(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method best_ingot_score(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for item in values { if (item > best) { best = item; } } return best; }
+    method ingot_pass_percent(passed: Decimal, total: Decimal) -> Decimal { require(total != 0, "total must not be zero"); return passed / total * 100; }
+    method ingot_review_label(score: Decimal) -> String { if (score >= 90) { return "excelente"; } if (score >= 75) { return "bom"; } if (score >= 60) { return "regular"; } return "fraco"; }
+    method ingot_approved(score: Decimal) -> Bool { return score >= 60; }
+}

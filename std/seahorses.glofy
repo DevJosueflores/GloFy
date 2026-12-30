@@ -1,0 +1,37 @@
+// glofy::seahorses — cavalos-marinhos eretos, proprio GloFy, do zero.
+component GloFyStdSeahorses {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_length_cm(length_cm_per_unit: Decimal, unit_count: Decimal) -> Decimal { return length_cm_per_unit * unit_count; }
+    method average_length_cm(length_cm_readings: List<Decimal>) -> Decimal { require(length_cm_readings.len() > 0, "list must not be empty"); let total = 0; for entry in length_cm_readings { total = total + entry; } return total / length_cm_readings.len(); }
+    method length_cm_percent_of_reference(current_length_cm: Decimal, reference_length_cm: Decimal) -> Decimal { require(reference_length_cm != 0, "reference must not be zero"); return current_length_cm / reference_length_cm * 100; }
+    method length_cm_label(value: Decimal) -> String { if (value >= 30) { return "alta"; } if (value >= 15) { return "moderada"; } if (value >= 6) { return "baixa"; } return "minima"; }
+    method mm_from_cm(value: Decimal) -> Decimal { return value * 10; }
+}
+component GloFyStdSeahorsesRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method length_cm_per_day(total_length_cm: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return total_length_cm / days; }
+    method length_cm_change_percent(previous_length_cm: Decimal, current_length_cm: Decimal) -> Decimal { require(previous_length_cm != 0, "previous must not be zero"); return (current_length_cm - previous_length_cm) / previous_length_cm * 100; }
+    method average_daily_length_cm(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method length_cm_rate_label(rate: Decimal) -> String { if (rate >= 3) { return "alta"; } if (rate >= 1.5) { return "moderada"; } if (rate >= 0.6) { return "baixa"; } return "minima"; }
+    method rate_meets_reference(rate: Decimal, reference_rate: Decimal) -> Bool { return rate >= reference_rate; }
+}
+component GloFyStdSeahorsesGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_length_cm: Decimal, goal_length_cm: Decimal) -> Decimal { require(goal_length_cm != 0, "goal must not be zero"); return current_length_cm / goal_length_cm * 100; }
+    method remaining_length_cm(goal_length_cm: Decimal, current_length_cm: Decimal) -> Decimal { return goal_length_cm - current_length_cm; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_length_cm: Decimal, goal_length_cm: Decimal) -> Bool { return current_length_cm >= goal_length_cm; }
+}
+component GloFyStdSeahorsesReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_length_cm(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method length_cm_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method length_cm_range(highest_length_cm: Decimal, lowest_length_cm: Decimal) -> Decimal { return highest_length_cm - lowest_length_cm; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 30) { return "alta"; } if (average_value >= 15) { return "moderada"; } if (average_value >= 6) { return "baixa"; } return "minima"; }
+    method matches_place(place_name: String, expected_name: String) -> Bool { return place_name.trim().lower() == expected_name.trim().lower(); }
+}

@@ -1,0 +1,37 @@
+// glofy::sequoias — sequoias-gigantes de tronco massivo, proprio GloFy, do zero.
+component GloFyStdSequoias {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_trunk_diameter_m(trunk_diameter_m_per_unit: Decimal, unit_count: Decimal) -> Decimal { return trunk_diameter_m_per_unit * unit_count; }
+    method average_trunk_diameter_m(trunk_diameter_m_readings: List<Decimal>) -> Decimal { require(trunk_diameter_m_readings.len() > 0, "list must not be empty"); let total = 0; for entry in trunk_diameter_m_readings { total = total + entry; } return total / trunk_diameter_m_readings.len(); }
+    method trunk_diameter_m_percent_of_reference(current_trunk_diameter_m: Decimal, reference_trunk_diameter_m: Decimal) -> Decimal { require(reference_trunk_diameter_m != 0, "reference must not be zero"); return current_trunk_diameter_m / reference_trunk_diameter_m * 100; }
+    method trunk_diameter_m_label(value: Decimal) -> String { if (value >= 8) { return "alta"; } if (value >= 5) { return "moderada"; } if (value >= 2) { return "baixa"; } return "minima"; }
+    method feet_from_meters(value: Decimal) -> Decimal { return value * 3.281; }
+}
+component GloFyStdSequoiasRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method trunk_diameter_m_per_day(total_trunk_diameter_m: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return total_trunk_diameter_m / days; }
+    method trunk_diameter_m_change_percent(previous_trunk_diameter_m: Decimal, current_trunk_diameter_m: Decimal) -> Decimal { require(previous_trunk_diameter_m != 0, "previous must not be zero"); return (current_trunk_diameter_m - previous_trunk_diameter_m) / previous_trunk_diameter_m * 100; }
+    method average_daily_trunk_diameter_m(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method trunk_diameter_m_rate_label(rate: Decimal) -> String { if (rate >= 0.8) { return "alta"; } if (rate >= 0.5) { return "moderada"; } if (rate >= 0.2) { return "baixa"; } return "minima"; }
+    method rate_meets_reference(rate: Decimal, reference_rate: Decimal) -> Bool { return rate >= reference_rate; }
+}
+component GloFyStdSequoiasGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_trunk_diameter_m: Decimal, goal_trunk_diameter_m: Decimal) -> Decimal { require(goal_trunk_diameter_m != 0, "goal must not be zero"); return current_trunk_diameter_m / goal_trunk_diameter_m * 100; }
+    method remaining_trunk_diameter_m(goal_trunk_diameter_m: Decimal, current_trunk_diameter_m: Decimal) -> Decimal { return goal_trunk_diameter_m - current_trunk_diameter_m; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_trunk_diameter_m: Decimal, goal_trunk_diameter_m: Decimal) -> Bool { return current_trunk_diameter_m >= goal_trunk_diameter_m; }
+}
+component GloFyStdSequoiasReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_trunk_diameter_m(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method trunk_diameter_m_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method trunk_diameter_m_range(highest_trunk_diameter_m: Decimal, lowest_trunk_diameter_m: Decimal) -> Decimal { return highest_trunk_diameter_m - lowest_trunk_diameter_m; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 8) { return "alta"; } if (average_value >= 5) { return "moderada"; } if (average_value >= 2) { return "baixa"; } return "minima"; }
+    method matches_place(place_name: String, expected_name: String) -> Bool { return place_name.trim().lower() == expected_name.trim().lower(); }
+}

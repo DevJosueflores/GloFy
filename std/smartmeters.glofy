@@ -1,0 +1,37 @@
+// glofy::smartmeters — medidores inteligentes e leituras por dia, proprio GloFy, do zero.
+component GloFyStdSmartmeters {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_readings(readings_per_unit: Decimal, unit_count: Decimal) -> Decimal { return readings_per_unit * unit_count; }
+    method average_readings(readings_readings: List<Decimal>) -> Decimal { require(readings_readings.len() > 0, "list must not be empty"); let total = 0; for entry in readings_readings { total = total + entry; } return total / readings_readings.len(); }
+    method readings_percent_of_target(current_readings: Decimal, target_readings: Decimal) -> Decimal { require(target_readings != 0, "target must not be zero"); return current_readings / target_readings * 100; }
+    method readings_label(value: Decimal) -> String { if (value >= 10000) { return "alta"; } if (value >= 5000) { return "moderada"; } if (value >= 2000) { return "baixa"; } return "minima"; }
+    method readings_loss_estimate(readings_value: Decimal) -> Decimal { return readings_value * 0.01; }
+}
+component GloFyStdSmartmetersRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method readings_per_hour(total_readings: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_readings / hours; }
+    method readings_change_percent(previous_readings: Decimal, current_readings: Decimal) -> Decimal { require(previous_readings != 0, "previous must not be zero"); return (current_readings - previous_readings) / previous_readings * 100; }
+    method average_daily_readings(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method readings_rate_label(rate: Decimal) -> String { if (rate >= 1000) { return "alta"; } if (rate >= 500) { return "moderada"; } if (rate >= 200) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdSmartmetersGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_readings: Decimal, goal_readings: Decimal) -> Decimal { require(goal_readings != 0, "goal must not be zero"); return current_readings / goal_readings * 100; }
+    method remaining_readings(goal_readings: Decimal, current_readings: Decimal) -> Decimal { return goal_readings - current_readings; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_readings: Decimal, goal_readings: Decimal) -> Bool { return current_readings >= goal_readings; }
+}
+component GloFyStdSmartmetersReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_readings(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method readings_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method readings_range(highest_readings: Decimal, lowest_readings: Decimal) -> Decimal { return highest_readings - lowest_readings; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 10000) { return "alta"; } if (average_value >= 5000) { return "moderada"; } if (average_value >= 2000) { return "baixa"; } return "minima"; }
+    method matches_unit(unit_name: String, expected_name: String) -> Bool { return unit_name.trim().lower() == expected_name.trim().lower(); }
+}

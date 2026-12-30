@@ -1,0 +1,13 @@
+// glofy::school — escola, notas e frequencia, proprio GloFy, do zero.
+component GloFyStdSchool {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method average_grade(grades: List<Decimal>) -> Decimal { require(grades.len() > 0, "list must not be empty"); let total = 0; for item in grades { total = total + item; } return total / grades.len(); }
+    method attendance_percent(present_days: Decimal, total_days: Decimal) -> Decimal { require(total_days != 0, "total_days must not be zero"); return present_days / total_days * 100; }
+    method absences(total_days: Decimal, present_days: Decimal) -> Decimal { return total_days - present_days; }
+    method passing_subjects(grades: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for item in grades { if (item >= threshold) { total = total + 1; } } return total; }
+    method grade_label(grade: Decimal) -> String { if (grade >= 9) { return "excelente"; } if (grade >= 7) { return "bom"; } if (grade >= 5) { return "regular"; } return "insuficiente"; }
+    method final_grade(exam_grade: Decimal, project_grade: Decimal) -> Decimal { return (exam_grade * 7 + project_grade * 3) / 10; }
+    method students_per_class(students: Decimal, classes: Decimal) -> Decimal { require(classes > 0, "classes must be positive"); return students / classes; }
+    method approved(average_grade: Decimal) -> Bool { return average_grade >= 6; }
+}

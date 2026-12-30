@@ -1,0 +1,356 @@
+// glofy::science — ciência e estatística próprias GloFy, do zero.
+// Matemática numérica (raiz, logaritmo, exponencial, seno/cosseno por
+// séries e iteração de Newton) e estatística descritiva/regressão,
+// tudo escrito em GloFy. Precisão numérica de 6 casas decimais,
+// idêntica no simulador, no compilador em GloFy e no nativo.
+component GloFyStdScience {
+    state {
+        owner: String,
+    }
+
+    init() -> Component {
+        return instantiate(Self { owner: caller() });
+    }
+
+    method pi() -> Decimal {
+        return 3.141593;
+    }
+
+    method euler() -> Decimal {
+        return 2.718282;
+    }
+
+    method abs(x: Decimal) -> Decimal {
+        return self.abs_of(x);
+    }
+
+    method round_to(x: Decimal, places: Decimal) -> Decimal {
+        require(places >= 0 && places <= 6, "places must be between 0 and 6");
+        let unit = 1;
+        let i = 0;
+        while (i < places) {
+            unit = unit * 0.1;
+            i = i + 1;
+        }
+        let remainder = x % unit;
+        let base = x - remainder;
+        if (remainder >= unit * 0.5) {
+            base = base + unit;
+        }
+        if (remainder <= 0 - unit * 0.5) {
+            base = base - unit;
+        }
+        return self.trunc6(base);
+    }
+
+    method pow_int(base: Decimal, exponent: Decimal) -> Decimal {
+        require(exponent >= 0, "exponent must not be negative");
+        require(exponent % 1 == 0, "exponent must be a whole number");
+        let result = 1;
+        let i = 0;
+        while (i < exponent) {
+            result = self.mul6(result, base);
+            i = i + 1;
+        }
+        return result;
+    }
+
+    // Raiz quadrada por iteração de Newton.
+    method sqrt(x: Decimal) -> Decimal {
+        require(x >= 0, "sqrt of a negative number");
+        if (x == 0) {
+            return 0;
+        }
+        let guess = self.trunc6(x);
+        if (guess < 1) {
+            guess = 1;
+        }
+        let i = 0;
+        while (i < 80) {
+            guess = self.mul6(guess + self.div_to(x, guess), 0.5);
+            i = i + 1;
+        }
+        return guess;
+    }
+
+    // Logaritmo natural: redução por raízes quadradas sucessivas e
+    // série de atanh, ln(x) = 2 * (t + t^3/3 + t^5/5 + ...).
+    method ln(x: Decimal) -> Decimal {
+        require(x > 0, "ln of a non-positive number");
+        let value = self.trunc6(x);
+        let doublings = 0;
+        while (value > 1.5 || value < 0.75) {
+            value = self.sqrt(value);
+            doublings = doublings + 1;
+        }
+        let t = self.div_to(value - 1, value + 1);
+        let t2 = self.mul6(t, t);
+        let term = t;
+        let sum = 0;
+        let n = 1;
+        while (n <= 41) {
+            sum = self.trunc6(sum + self.div_to(term, n));
+            term = self.mul6(term, t2);
+            n = n + 2;
+        }
+        return self.mul6(self.mul6(2, sum), self.pow_int(2, doublings));
+    }
+
+    // Exponencial por série de Taylor com termo recorrente.
+    method exp(x: Decimal) -> Decimal {
+        let term = 1;
+        let sum = 1;
+        let n = 1;
+        while (n <= 40) {
+            term = self.div_to(self.mul6(term, x), n);
+            sum = self.trunc6(sum + term);
+            n = n + 1;
+        }
+        return sum;
+    }
+
+    method sin(x: Decimal) -> Decimal {
+        let angle = self.reduce_angle(x);
+        let angle2 = self.mul6(angle, angle);
+        let term = angle;
+        let sum = angle;
+        let n = 1;
+        while (n <= 12) {
+            term = self.div_to(0 - self.mul6(term, angle2), (2 * n) * (2 * n + 1));
+            sum = self.trunc6(sum + term);
+            n = n + 1;
+        }
+        return sum;
+    }
+
+    method cos(x: Decimal) -> Decimal {
+        let angle = self.reduce_angle(x);
+        let angle2 = self.mul6(angle, angle);
+        let term = 1;
+        let sum = 1;
+        let n = 1;
+        while (n <= 12) {
+            term = self.div_to(0 - self.mul6(term, angle2), (2 * n - 1) * (2 * n));
+            sum = self.trunc6(sum + term);
+            n = n + 1;
+        }
+        return sum;
+    }
+
+    method reduce_angle(x: Decimal) -> Decimal {
+        let two_pi = self.mul6(2, self.pi());
+        let angle = self.trunc6(x) % two_pi;
+        if (angle > self.pi()) {
+            angle = angle - two_pi;
+        }
+        if (angle < 0 - self.pi()) {
+            angle = angle + two_pi;
+        }
+        return self.trunc6(angle);
+    }
+
+    method mean(values: List<Decimal>) -> Decimal {
+        require(values.len() > 0, "mean of an empty list");
+        return self.div_to(values.sum(), values.len());
+    }
+
+    method variance(values: List<Decimal>) -> Decimal {
+        require(values.len() > 0, "variance of an empty list");
+        let average = self.mean(values);
+        let total = 0;
+        for value in values {
+            let deviation = value - average;
+            total = self.trunc6(total + self.mul6(deviation, deviation));
+        }
+        return self.div_to(total, values.len());
+    }
+
+    method stddev(values: List<Decimal>) -> Decimal {
+        return self.sqrt(self.variance(values));
+    }
+
+    method sorted(values: List<Decimal>) -> List<Decimal> {
+        let out = [];
+        for value in values {
+            out.push(value);
+        }
+        let n = out.len();
+        let i = 0;
+        while (i < n) {
+            let j = 0;
+            while (j + 1 < n - i) {
+                if (out.get(j) > out.get(j + 1)) {
+                    let tmp = out.get(j);
+                    out[j] = out.get(j + 1);
+                    out[j + 1] = tmp;
+                }
+                j = j + 1;
+            }
+            i = i + 1;
+        }
+        return out;
+    }
+
+    method median(values: List<Decimal>) -> Decimal {
+        require(values.len() > 0, "median of an empty list");
+        let ordered = self.sorted(values);
+        let n = ordered.len();
+        if (n % 2 == 1) {
+            return ordered.get(self.div_int(n - 1, 2));
+        }
+        return self.trunc6((ordered.get(self.div_int(n, 2) - 1) + ordered.get(self.div_int(n, 2))) * 0.5);
+    }
+
+    method min_of(values: List<Decimal>) -> Decimal {
+        require(values.len() > 0, "min of an empty list");
+        let best = values.get(0);
+        for value in values {
+            if (value < best) {
+                best = value;
+            }
+        }
+        return best;
+    }
+
+    method max_of(values: List<Decimal>) -> Decimal {
+        require(values.len() > 0, "max of an empty list");
+        let best = values.get(0);
+        for value in values {
+            if (value > best) {
+                best = value;
+            }
+        }
+        return best;
+    }
+
+    method dot(a: List<Decimal>, b: List<Decimal>) -> Decimal {
+        require(a.len() == b.len(), "vectors must have the same length");
+        let total = 0;
+        let i = 0;
+        while (i < a.len()) {
+            total = self.trunc6(total + self.mul6(a.get(i), b.get(i)));
+            i = i + 1;
+        }
+        return total;
+    }
+
+    method norm(values: List<Decimal>) -> Decimal {
+        return self.sqrt(self.dot(values, values));
+    }
+
+    // Regressão linear simples: inclinação, intercepto e correlação.
+    method slope(xs: List<Decimal>, ys: List<Decimal>) -> Decimal {
+        require(xs.len() == ys.len(), "series must have the same length");
+        require(xs.len() > 1, "regression needs at least two points");
+        let mean_x = self.mean(xs);
+        let mean_y = self.mean(ys);
+        let numerator = 0;
+        let denominator = 0;
+        let i = 0;
+        while (i < xs.len()) {
+            numerator = self.trunc6(numerator + self.mul6(xs.get(i) - mean_x, ys.get(i) - mean_y));
+            denominator = self.trunc6(denominator + self.mul6(xs.get(i) - mean_x, xs.get(i) - mean_x));
+            i = i + 1;
+        }
+        require(denominator != 0, "all x values are equal");
+        return self.div_to(numerator, denominator);
+    }
+
+    method intercept(xs: List<Decimal>, ys: List<Decimal>) -> Decimal {
+        return self.trunc6(self.mean(ys) - self.mul6(self.slope(xs, ys), self.mean(xs)));
+    }
+
+    method correlation(xs: List<Decimal>, ys: List<Decimal>) -> Decimal {
+        require(xs.len() == ys.len(), "series must have the same length");
+        let mean_x = self.mean(xs);
+        let mean_y = self.mean(ys);
+        let numerator = 0;
+        let sum_x = 0;
+        let sum_y = 0;
+        let i = 0;
+        while (i < xs.len()) {
+            numerator = self.trunc6(numerator + self.mul6(xs.get(i) - mean_x, ys.get(i) - mean_y));
+            sum_x = self.trunc6(sum_x + self.mul6(xs.get(i) - mean_x, xs.get(i) - mean_x));
+            sum_y = self.trunc6(sum_y + self.mul6(ys.get(i) - mean_y, ys.get(i) - mean_y));
+            i = i + 1;
+        }
+        require(sum_x > 0 && sum_y > 0, "correlation needs variation in both series");
+        return self.div_to(numerator, self.sqrt(self.mul6(sum_x, sum_y)));
+    }
+
+    // Aritmética numérica própria com 6 casas: divisão longa inteira
+    // e truncamento, para o resultado ser idêntico no simulador, no
+    // compilador em GloFy e no executável nativo.
+    method trunc6(x: Decimal) -> Decimal {
+        return x - (x % 0.000001);
+    }
+
+    method abs_of(x: Decimal) -> Decimal {
+        if (x < 0) {
+            return 0 - x;
+        }
+        return x;
+    }
+
+    method mul6(a: Decimal, b: Decimal) -> Decimal {
+        let product = a * b;
+        if (product >= 0) {
+            return self.trunc6(product + 0.0000005);
+        }
+        return self.trunc6(product - 0.0000005);
+    }
+
+    method div_to(a: Decimal, b: Decimal) -> Decimal {
+        require(b != 0, "division by zero");
+        let sign = 1;
+        if ((a < 0 && b > 0) || (a > 0 && b < 0)) {
+            sign = 0 - 1;
+        }
+        let scaled_a = self.trunc6(self.abs_of(a)) * 1000000;
+        let scaled_b = self.trunc6(self.abs_of(b)) * 1000000;
+        require(scaled_b > 0, "divisor too small");
+        let whole = self.div_int(scaled_a, scaled_b);
+        let remainder = scaled_a - whole * scaled_b;
+        let digits = 0;
+        let place = 0;
+        while (place < 7) {
+            remainder = remainder * 10;
+            let digit = 0;
+            while (remainder >= scaled_b) {
+                remainder = remainder - scaled_b;
+                digit = digit + 1;
+            }
+            digits = digits * 10 + digit;
+            place = place + 1;
+        }
+        let rounded = self.div_int(digits, 10);
+        if (digits % 10 >= 5) {
+            rounded = rounded + 1;
+        }
+        if (rounded >= 1000000) {
+            whole = whole + 1;
+            rounded = rounded - 1000000;
+        }
+        return sign * (whole + rounded / 1000000);
+    }
+
+    method div_int(a: Decimal, b: Decimal) -> Decimal {
+        let result = 0;
+        let remainder = a;
+        let multiple = b;
+        let count = 1;
+        while (multiple * 2 <= remainder) {
+            multiple = multiple * 2;
+            count = count * 2;
+        }
+        while (count >= 1) {
+            if (remainder >= multiple) {
+                remainder = remainder - multiple;
+                result = result + count;
+            }
+            multiple = multiple * 0.5;
+            count = count * 0.5;
+        }
+        return result;
+    }
+}

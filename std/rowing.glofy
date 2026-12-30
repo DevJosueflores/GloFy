@@ -1,0 +1,37 @@
+// glofy::rowing — remo e metros remados, proprio GloFy, do zero.
+component GloFyStdRowing {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_meters_rowed(meters_rowed_per_match: Decimal, match_count: Decimal) -> Decimal { return meters_rowed_per_match * match_count; }
+    method average_meters_rowed(meters_rowed_readings: List<Decimal>) -> Decimal { require(meters_rowed_readings.len() > 0, "list must not be empty"); let total = 0; for entry in meters_rowed_readings { total = total + entry; } return total / meters_rowed_readings.len(); }
+    method meters_rowed_percent_of_target(current_meters_rowed: Decimal, target_meters_rowed: Decimal) -> Decimal { require(target_meters_rowed != 0, "target must not be zero"); return current_meters_rowed / target_meters_rowed * 100; }
+    method meters_rowed_label(value: Decimal) -> String { if (value >= 4000) { return "alta"; } if (value >= 2000) { return "moderada"; } if (value >= 1000) { return "baixa"; } return "minima"; }
+    method weekly_meters_rowed(meters_rowed_value: Decimal) -> Decimal { return meters_rowed_value * 7; }
+}
+component GloFyStdRowingRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method meters_rowed_per_hour(total_meters_rowed: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_meters_rowed / hours; }
+    method meters_rowed_change_percent(previous_meters_rowed: Decimal, current_meters_rowed: Decimal) -> Decimal { require(previous_meters_rowed != 0, "previous must not be zero"); return (current_meters_rowed - previous_meters_rowed) / previous_meters_rowed * 100; }
+    method average_daily_meters_rowed(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method meters_rowed_rate_label(rate: Decimal) -> String { if (rate >= 1000) { return "alta"; } if (rate >= 500) { return "moderada"; } if (rate >= 200) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdRowingGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_meters_rowed: Decimal, goal_meters_rowed: Decimal) -> Decimal { require(goal_meters_rowed != 0, "goal must not be zero"); return current_meters_rowed / goal_meters_rowed * 100; }
+    method remaining_meters_rowed(goal_meters_rowed: Decimal, current_meters_rowed: Decimal) -> Decimal { return goal_meters_rowed - current_meters_rowed; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_meters_rowed: Decimal, goal_meters_rowed: Decimal) -> Bool { return current_meters_rowed >= goal_meters_rowed; }
+}
+component GloFyStdRowingReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_meters_rowed(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method meters_rowed_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method meters_rowed_range(highest_meters_rowed: Decimal, lowest_meters_rowed: Decimal) -> Decimal { return highest_meters_rowed - lowest_meters_rowed; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 4000) { return "alta"; } if (average_value >= 2000) { return "moderada"; } if (average_value >= 1000) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

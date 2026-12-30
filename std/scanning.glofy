@@ -1,0 +1,13 @@
+// glofy::scanning — digitalizacao, resolucao e arquivos, proprio GloFy, do zero.
+component GloFyStdScanning {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method scan_pixels(width_px: Decimal, height_px: Decimal) -> Decimal { return width_px * height_px; }
+    method file_size_mb(pages: Decimal, mb_per_page: Decimal) -> Decimal { return pages * mb_per_page; }
+    method pages_per_minute(pages: Decimal, minutes: Decimal) -> Decimal { require(minutes > 0, "minutes must be positive"); return pages / minutes; }
+    method quality_label(dpi: Decimal) -> String { if (dpi >= 600) { return "arquivo"; } if (dpi >= 300) { return "boa"; } if (dpi >= 150) { return "rascunho"; } return "baixa"; }
+    method done_percent(pages_done: Decimal, total_pages: Decimal) -> Decimal { require(total_pages != 0, "total_pages must not be zero"); return pages_done / total_pages * 100; }
+    method pages_left(total_pages: Decimal, pages_done: Decimal) -> Decimal { require(total_pages >= pages_done, "total_pages must cover pages_done"); return total_pages - pages_done; }
+    method ocr_ready(dpi: Decimal) -> Bool { return dpi >= 300; }
+    method pages_this_week(daily_pages: List<Decimal>) -> Decimal { let total = 0; for item in daily_pages { total = total + item; } return total; }
+}

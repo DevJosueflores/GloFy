@@ -1,0 +1,13 @@
+// glofy::sorting — ordenacao e comparacao de valores, proprio GloFy, do zero.
+component GloFyStdSorting {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method is_sorted_asc(values: List<Decimal>) -> Bool { let i = 1; while (i < values.len()) { if (values.get(i) < values.get(i - 1)) { return false; } i = i + 1; } return true; }
+    method is_sorted_desc(values: List<Decimal>) -> Bool { let i = 1; while (i < values.len()) { if (values.get(i) > values.get(i - 1)) { return false; } i = i + 1; } return true; }
+    method smallest(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); let i = 1; while (i < values.len()) { if (values.get(i) < best) { best = values.get(i); } i = i + 1; } return best; }
+    method largest(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for item in values { if (item > best) { best = item; } } return best; }
+    method range_span(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let low = values.get(0); let high = values.get(0); for item in values { if (item < low) { low = item; } if (item > high) { high = item; } } return high - low; }
+    method inversions(values: List<Decimal>) -> Decimal { let total = 0; let i = 0; while (i < values.len()) { let j = i + 1; while (j < values.len()) { if (values.get(i) > values.get(j)) { total = total + 1; } j = j + 1; } i = i + 1; } return total; }
+    method bubble_passes_estimate(items: Decimal) -> Decimal { return items * (items - 1) / 2; }
+    method size_label(items: Decimal) -> String { if (items >= 10000) { return "enorme"; } if (items >= 1000) { return "grande"; } if (items >= 100) { return "media"; } return "pequena"; }
+}

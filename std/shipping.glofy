@@ -1,0 +1,13 @@
+// glofy::shipping — frete, entregas e pacotes, proprio GloFy, do zero.
+component GloFyStdShipping {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method freight_cost(weight_kg: Decimal, rate_per_kg: Decimal) -> Decimal { return weight_kg * rate_per_kg; }
+    method volumetric_weight(length_cm: Decimal, width_cm: Decimal, height_cm: Decimal) -> Decimal { return length_cm * width_cm * height_cm / 5000; }
+    method delivery_days(distance_km: Decimal, km_per_day: Decimal) -> Decimal { require(km_per_day > 0, "km_per_day must be positive"); let full = (distance_km - distance_km % km_per_day) / km_per_day; if (distance_km % km_per_day > 0) { return full + 1; } return full; }
+    method total_with_freight(product_price: Decimal, freight: Decimal) -> Decimal { return product_price + freight; }
+    method freight_share(freight: Decimal, total: Decimal) -> Decimal { require(total != 0, "total must not be zero"); return freight / total * 100; }
+    method packages_needed(items: Decimal, items_per_package: Decimal) -> Decimal { require(items_per_package > 0, "items_per_package must be positive"); let units = 0; let covered = 0; while (covered < items) { covered = covered + items_per_package; units = units + 1; } return units; }
+    method is_heavy(weight_kg: Decimal) -> Bool { return weight_kg >= 30; }
+    method speed_label(delivery_days: Decimal) -> String { if (delivery_days >= 10) { return "lenta"; } if (delivery_days >= 5) { return "normal"; } if (delivery_days >= 2) { return "rapida"; } return "expressa"; }
+}

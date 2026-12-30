@@ -1,0 +1,37 @@
+// glofy::seasonalmigration — migracao animal sazonal, proprio GloFy, do zero.
+component GloFyStdSeasonalmigration {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_distance_km(distance_km_per_unit: Decimal, unit_count: Decimal) -> Decimal { return distance_km_per_unit * unit_count; }
+    method average_distance_km(distance_km_readings: List<Decimal>) -> Decimal { require(distance_km_readings.len() > 0, "list must not be empty"); let total = 0; for entry in distance_km_readings { total = total + entry; } return total / distance_km_readings.len(); }
+    method distance_km_percent_of_reference(current_distance_km: Decimal, reference_distance_km: Decimal) -> Decimal { require(reference_distance_km != 0, "reference must not be zero"); return current_distance_km / reference_distance_km * 100; }
+    method distance_km_label(value: Decimal) -> String { if (value >= 20000) { return "alta"; } if (value >= 5000) { return "moderada"; } if (value >= 500) { return "baixa"; } return "minima"; }
+    method miles_from_km(value: Decimal) -> Decimal { return value * 0.621; }
+}
+component GloFyStdSeasonalmigrationRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method distance_km_per_day(total_distance_km: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return total_distance_km / days; }
+    method distance_km_change_percent(previous_distance_km: Decimal, current_distance_km: Decimal) -> Decimal { require(previous_distance_km != 0, "previous must not be zero"); return (current_distance_km - previous_distance_km) / previous_distance_km * 100; }
+    method average_daily_distance_km(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method distance_km_rate_label(rate: Decimal) -> String { if (rate >= 2000) { return "alta"; } if (rate >= 500) { return "moderada"; } if (rate >= 50) { return "baixa"; } return "minima"; }
+    method rate_meets_reference(rate: Decimal, reference_rate: Decimal) -> Bool { return rate >= reference_rate; }
+}
+component GloFyStdSeasonalmigrationGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_distance_km: Decimal, goal_distance_km: Decimal) -> Decimal { require(goal_distance_km != 0, "goal must not be zero"); return current_distance_km / goal_distance_km * 100; }
+    method remaining_distance_km(goal_distance_km: Decimal, current_distance_km: Decimal) -> Decimal { return goal_distance_km - current_distance_km; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_distance_km: Decimal, goal_distance_km: Decimal) -> Bool { return current_distance_km >= goal_distance_km; }
+}
+component GloFyStdSeasonalmigrationReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_distance_km(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method distance_km_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method distance_km_range(highest_distance_km: Decimal, lowest_distance_km: Decimal) -> Decimal { return highest_distance_km - lowest_distance_km; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 20000) { return "alta"; } if (average_value >= 5000) { return "moderada"; } if (average_value >= 500) { return "baixa"; } return "minima"; }
+    method matches_place(place_name: String, expected_name: String) -> Bool { return place_name.trim().lower() == expected_name.trim().lower(); }
+}

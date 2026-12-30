@@ -1,0 +1,221 @@
+// glofy::security — investigação e defesa próprias GloFy, do zero.
+// Ferramentas defensivas: impressão digital de texto (checksum),
+// diário de auditoria encadeado por hash (adulteração quebra a
+// cadeia), contagem de falhas de login com bloqueio e detecção de
+// anomalia estatística em séries. Para proteger e investigar os
+// próprios sistemas — não é ferramenta de invasão.
+component GloFyStdInvestigation {
+    state {
+        entries: List<String>,
+        chain: Decimal,
+        failures: Map<String>,
+        owner: String,
+    }
+
+    event Recorded(entry: String);
+
+    init() -> Component {
+        return instantiate(Self {
+            entries: [],
+            chain: 0,
+            failures: map(),
+            owner: caller(),
+        });
+    }
+
+    // Código numérico de um caractere pela posição no alfabeto
+    // conhecido; caractere fora dele recebe código estável próprio.
+    method char_code(ch: String) -> Decimal {
+        let alphabet = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .,;:!?@#%&*+-_=()/";
+        let i = 0;
+        while (i < alphabet.len()) {
+            if (alphabet.char_at(i) == ch) {
+                return i + 1;
+            }
+            i = i + 1;
+        }
+        return 200 + ch.len();
+    }
+
+    // Impressão digital do texto: mesmo texto, mesmo número;
+    // qualquer alteração muda o resultado.
+    method fingerprint(text: String) -> Decimal {
+        let hash = 7;
+        let i = 0;
+        while (i < text.len()) {
+            hash = (hash * 31 + self.char_code(text.char_at(i))) % 1000000007;
+            i = i + 1;
+        }
+        return hash;
+    }
+
+    method checksum_matches(text: String, expected: Decimal) -> Bool {
+        return self.fingerprint(text) == expected;
+    }
+
+    // Registra no diário encadeando o hash da entrada anterior.
+    method record(entry: String) -> Decimal {
+        self.chain = (self.chain * 31 + self.fingerprint(entry)) % 1000000007;
+        self.entries.push(entry);
+        emit Recorded(entry);
+        return self.chain;
+    }
+
+    method count() -> Decimal {
+        return self.entries.len();
+    }
+
+    method chain_now() -> Decimal {
+        return self.chain;
+    }
+
+    // Recalcula a cadeia do zero; falso se alguma entrada foi
+    // alterada, removida ou reordenada depois do registro.
+    method verify_chain() -> Bool {
+        let recomputed = 0;
+        for entry in self.entries {
+            recomputed = (recomputed * 31 + self.fingerprint(entry)) % 1000000007;
+        }
+        return recomputed == self.chain;
+    }
+
+    method note_failed_login(user: String) -> Decimal {
+        let total = self.failures.get(user) + 1;
+        self.failures.put(user, total);
+        return total;
+    }
+
+    method failed_logins(user: String) -> Decimal {
+        return self.failures.get(user);
+    }
+
+    method is_locked(user: String, limit: Decimal) -> Bool {
+        require(limit > 0, "limit must be positive");
+        return self.failures.get(user) >= limit;
+    }
+
+    method clear_failures(user: String) {
+        self.failures.put(user, 0);
+    }
+
+    // Conta valores da série cujo desvio da média passa do limiar
+    // em desvios-padrão (z-score) — sinal de anomalia para investigar.
+    method anomalies(values: List<Decimal>, threshold: Decimal) -> Decimal {
+        require(values.len() > 1, "anomaly detection needs at least two values");
+        require(threshold > 0, "threshold must be positive");
+        let average = self.div_to(values.sum(), values.len());
+        let total = 0;
+        for value in values {
+            let deviation = value - average;
+            total = self.trunc6(total + self.mul6(deviation, deviation));
+        }
+        let variance = self.div_to(total, values.len());
+        if (variance == 0) {
+            return 0;
+        }
+        let deviation = self.sqrt_of(variance);
+        let found = 0;
+        for value in values {
+            let distance = value - average;
+            if (distance < 0) {
+                distance = 0 - distance;
+            }
+            if (self.div_to(distance, deviation) > threshold) {
+                found = found + 1;
+            }
+        }
+        return found;
+    }
+
+    method sqrt_of(x: Decimal) -> Decimal {
+        if (x == 0) {
+            return 0;
+        }
+        let guess = self.trunc6(x);
+        if (guess < 1) {
+            guess = 1;
+        }
+        let i = 0;
+        while (i < 60) {
+            guess = self.mul6(guess + self.div_to(x, guess), 0.5);
+            i = i + 1;
+        }
+        return guess;
+    }
+
+    // Aritmética numérica própria com 6 casas: divisão longa inteira
+    // e truncamento, para o resultado ser idêntico no simulador, no
+    // compilador em GloFy e no executável nativo.
+    method trunc6(x: Decimal) -> Decimal {
+        return x - (x % 0.000001);
+    }
+
+    method abs_of(x: Decimal) -> Decimal {
+        if (x < 0) {
+            return 0 - x;
+        }
+        return x;
+    }
+
+    method mul6(a: Decimal, b: Decimal) -> Decimal {
+        let product = a * b;
+        if (product >= 0) {
+            return self.trunc6(product + 0.0000005);
+        }
+        return self.trunc6(product - 0.0000005);
+    }
+
+    method div_to(a: Decimal, b: Decimal) -> Decimal {
+        require(b != 0, "division by zero");
+        let sign = 1;
+        if ((a < 0 && b > 0) || (a > 0 && b < 0)) {
+            sign = 0 - 1;
+        }
+        let scaled_a = self.trunc6(self.abs_of(a)) * 1000000;
+        let scaled_b = self.trunc6(self.abs_of(b)) * 1000000;
+        require(scaled_b > 0, "divisor too small");
+        let whole = self.div_int(scaled_a, scaled_b);
+        let remainder = scaled_a - whole * scaled_b;
+        let digits = 0;
+        let place = 0;
+        while (place < 7) {
+            remainder = remainder * 10;
+            let digit = 0;
+            while (remainder >= scaled_b) {
+                remainder = remainder - scaled_b;
+                digit = digit + 1;
+            }
+            digits = digits * 10 + digit;
+            place = place + 1;
+        }
+        let rounded = self.div_int(digits, 10);
+        if (digits % 10 >= 5) {
+            rounded = rounded + 1;
+        }
+        if (rounded >= 1000000) {
+            whole = whole + 1;
+            rounded = rounded - 1000000;
+        }
+        return sign * (whole + rounded / 1000000);
+    }
+
+    method div_int(a: Decimal, b: Decimal) -> Decimal {
+        let result = 0;
+        let remainder = a;
+        let multiple = b;
+        let count = 1;
+        while (multiple * 2 <= remainder) {
+            multiple = multiple * 2;
+            count = count * 2;
+        }
+        while (count >= 1) {
+            if (remainder >= multiple) {
+                remainder = remainder - multiple;
+                result = result + count;
+            }
+            multiple = multiple * 0.5;
+            count = count * 0.5;
+        }
+        return result;
+    }
+}

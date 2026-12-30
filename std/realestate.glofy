@@ -1,0 +1,12 @@
+// glofy::realestate — imóveis, próprio GloFy, do zero.
+component GloFyStdRealEstate {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+
+    method price_per_m2(price: Decimal, area_m2: Decimal) -> Decimal { require(area_m2 > 0, "area positive"); return price / area_m2; }
+    method rental_yield_percent(monthly_rent: Decimal, price: Decimal) -> Decimal { require(price > 0, "price positive"); return monthly_rent * 12 / price * 100; }
+    method down_payment(price: Decimal, percent: Decimal) -> Decimal { return price * percent / 100; }
+    method financed(price: Decimal, down_percent: Decimal) -> Decimal { return price - self.down_payment(price, down_percent); }
+    method appreciation(price: Decimal, percent_year: Decimal, years: Decimal) -> Decimal { let value = price; let i = 0; while (i < years) { value = value + value * percent_year / 100; i = i + 1; } return value; }
+    method payback_years(price: Decimal, monthly_rent: Decimal) -> Decimal { require(monthly_rent > 0, "rent positive"); return price / (monthly_rent * 12); }
+}

@@ -1,0 +1,40 @@
+// glofy::refrigeration — refrigeracao e camaras frias, proprio GloFy, do zero.
+component GloFyStdRefrigeration {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_volume_m3(chambers: Decimal, m3_per_chamber: Decimal) -> Decimal { return chambers * m3_per_chamber; }
+    method cooling_kw_per_m3(cooling_kw: Decimal, volume_m3: Decimal) -> Decimal { require(volume_m3 > 0, "volume_m3 must be positive"); return cooling_kw / volume_m3; }
+    method energy_share_percent(cooling_kwh: Decimal, total_kwh: Decimal) -> Decimal { require(total_kwh != 0, "total_kwh must not be zero"); return cooling_kwh / total_kwh * 100; }
+    method average_temperature_c(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method temperature_label(celsius: Decimal) -> String { if (celsius >= 10) { return "quente"; } if (celsius >= 4) { return "refrigerada"; } if (celsius >= 0) { return "fria"; } return "congelada"; }
+}
+
+component GloFyStdRefrigerationRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method chamber_per_hour(amount: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return amount / hours; }
+    method chamber_per_day(amount: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return amount / days; }
+    method chamber_capacity_percent(used: Decimal, capacity: Decimal) -> Decimal { require(capacity != 0, "capacity must not be zero"); return used / capacity * 100; }
+    method average_chamber_per_shift(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method chamber_capacity_label(percent: Decimal) -> String { if (percent >= 90) { return "critica"; } if (percent >= 70) { return "alta"; } if (percent >= 40) { return "moderada"; } return "baixa"; }
+}
+
+component GloFyStdRefrigerationGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method chamber_goal_progress_percent(current: Decimal, goal: Decimal) -> Decimal { require(goal != 0, "goal must not be zero"); return current / goal * 100; }
+    method chamber_remaining_to_goal(goal: Decimal, current: Decimal) -> Decimal { return goal - current; }
+    method chamber_needed_per_day(remaining: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return remaining / days; }
+    method average_chamber_daily_progress(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method chamber_goal_reached(current: Decimal, goal: Decimal) -> Bool { return current >= goal; }
+}
+
+component GloFyStdRefrigerationReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method average_chamber_score(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method best_chamber_score(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for item in values { if (item > best) { best = item; } } return best; }
+    method chamber_pass_percent(passed: Decimal, total: Decimal) -> Decimal { require(total != 0, "total must not be zero"); return passed / total * 100; }
+    method chamber_review_label(score: Decimal) -> String { if (score >= 90) { return "excelente"; } if (score >= 75) { return "bom"; } if (score >= 60) { return "regular"; } return "fraco"; }
+    method chamber_approved(score: Decimal) -> Bool { return score >= 60; }
+}

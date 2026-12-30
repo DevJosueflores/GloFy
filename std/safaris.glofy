@@ -1,0 +1,37 @@
+// glofy::safaris — safaris, animais e guias de campo, proprio GloFy, do zero.
+component GloFyStdSafaris {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method safari_revenue(visitors: Decimal, price_per_visitor: Decimal) -> Decimal { return visitors * price_per_visitor; }
+    method animals_per_km(animals_spotted: Decimal, route_km: Decimal) -> Decimal { require(route_km > 0, "route_km must be positive"); return animals_spotted / route_km; }
+    method big_five_seen_percent(species_seen: Decimal, species_total: Decimal) -> Decimal { require(species_total != 0, "species_total must not be zero"); return species_seen / species_total * 100; }
+    method average_game_drive_hours(drive_hours_list: List<Decimal>) -> Decimal { let total = 0; let count = 0; for item in drive_hours_list { total = total + item; count = count + 1; } require(count > 0, "drive_hours_list must not be empty"); return total / count; }
+    method safari_label(animals_spotted: Decimal) -> String { if (animals_spotted >= 200) { return "rico"; } if (animals_spotted >= 60) { return "medio"; } return "fraco"; }
+}
+component GloFyStdSafarisRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method safari_rate_percent(part_amount: Decimal, total_amount: Decimal) -> Decimal { require(total_amount != 0, "total_amount must not be zero"); return part_amount / total_amount * 100; }
+    method safari_fee_amount(base_amount: Decimal, rate_percent: Decimal) -> Decimal { return base_amount * rate_percent / 100; }
+    method safari_net_after_fee(base_amount: Decimal, rate_percent: Decimal) -> Decimal { return base_amount - base_amount * rate_percent / 100; }
+    method safari_per_unit(total_amount: Decimal, units: Decimal) -> Decimal { require(units > 0, "units must be positive"); return total_amount / units; }
+    method safari_rate_is_fair(rate_percent: Decimal) -> Bool { return rate_percent <= 10; }
+}
+component GloFyStdSafarisGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method safari_goal_progress(current_amount: Decimal, goal_amount: Decimal) -> Decimal { require(goal_amount != 0, "goal_amount must not be zero"); return current_amount / goal_amount * 100; }
+    method safari_goal_remaining(goal_amount: Decimal, current_amount: Decimal) -> Decimal { return goal_amount - current_amount; }
+    method safari_months_to_goal(goal_amount: Decimal, monthly_amount: Decimal) -> Decimal { require(monthly_amount > 0, "monthly_amount must be positive"); let periods = 0; let reached = 0; while (reached < goal_amount) { reached = reached + monthly_amount; periods = periods + 1; } return periods; }
+    method safari_average_goal(monthly_goals: List<Decimal>) -> Decimal { let total = 0; let count = 0; for item in monthly_goals { total = total + item; count = count + 1; } require(count > 0, "monthly_goals must not be empty"); return total / count; }
+    method safari_goal_label(progress_percent: Decimal) -> String { if (progress_percent >= 100) { return "atingida"; } if (progress_percent >= 75) { return "perto"; } if (progress_percent >= 50) { return "metade"; } return "inicio"; }
+}
+component GloFyStdSafarisReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method safari_review_average(scores: List<Decimal>) -> Decimal { let total = 0; let count = 0; for item in scores { total = total + item; count = count + 1; } require(count > 0, "scores must not be empty"); return total / count; }
+    method safari_approval_percent(approved_reviews: Decimal, total_reviews: Decimal) -> Decimal { require(total_reviews != 0, "total_reviews must not be zero"); return approved_reviews / total_reviews * 100; }
+    method safari_reviews_above(scores: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for item in scores { if (item >= threshold) { total = total + 1; } } return total; }
+    method safari_review_label(average_score: Decimal) -> String { if (average_score >= 4.5) { return "excelente"; } if (average_score >= 3.5) { return "bom"; } if (average_score >= 2.5) { return "regular"; } return "fraco"; }
+    method safari_is_recommended(average_score: Decimal) -> Bool { return average_score >= 4; }
+}

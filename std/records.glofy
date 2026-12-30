@@ -1,0 +1,13 @@
+// glofy::records — registros, cadastros e fichas, proprio GloFy, do zero.
+component GloFyStdRecords {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method record_count(names: List<String>) -> Decimal { return names.len(); }
+    method names_line(names: List<String>) -> String { let out = ""; let i = 0; while (i < names.len()) { if (i > 0) { out = out + "; "; } out = out + names.get(i); i = i + 1; } return out; }
+    method complete_percent(complete_records: Decimal, total_records: Decimal) -> Decimal { require(total_records != 0, "total_records must not be zero"); return complete_records / total_records * 100; }
+    method incomplete_records(total_records: Decimal, complete_records: Decimal) -> Decimal { return total_records - complete_records; }
+    method adult_records(ages: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for item in ages { if (item >= threshold) { total = total + 1; } } return total; }
+    method average_age(ages: List<Decimal>) -> Decimal { require(ages.len() > 0, "list must not be empty"); let total = 0; for item in ages { total = total + item; } return total / ages.len(); }
+    method code_is_valid(code: String) -> Bool { return code.starts_with("REG-"); }
+    method archive_label(records: Decimal) -> String { if (records >= 100000) { return "enorme"; } if (records >= 10000) { return "grande"; } if (records >= 1000) { return "medio"; } return "pequeno"; }
+}

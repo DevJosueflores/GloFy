@@ -1,0 +1,13 @@
+// glofy::scheduling — agenda, compromissos e horarios, proprio GloFy, do zero.
+component GloFyStdScheduling {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method minutes_between(start_hour: Decimal, start_minute: Decimal, end_hour: Decimal, end_minute: Decimal) -> Decimal { return (end_hour * 60 + end_minute) - (start_hour * 60 + start_minute); }
+    method weekly_hours(hours_per_day: Decimal, days: Decimal) -> Decimal { return hours_per_day * days; }
+    method busy_percent(busy_hours: Decimal, total_hours: Decimal) -> Decimal { require(total_hours != 0, "total_hours must not be zero"); return busy_hours / total_hours * 100; }
+    method free_hours(total_hours: Decimal, busy_hours: Decimal) -> Decimal { require(total_hours >= busy_hours, "total_hours must cover busy_hours"); return total_hours - busy_hours; }
+    method slots_needed(minutes: Decimal, slot_minutes: Decimal) -> Decimal { require(slot_minutes > 0, "slot_minutes must be positive"); let units = 0; let covered = 0; while (covered < minutes) { covered = covered + slot_minutes; units = units + 1; } return units; }
+    method within_work_hours(hour: Decimal) -> Bool { return hour >= 8 && hour <= 18; }
+    method day_label(meetings: Decimal) -> String { if (meetings >= 8) { return "lotado"; } if (meetings >= 5) { return "cheio"; } if (meetings >= 2) { return "moderado"; } return "tranquilo"; }
+    method total_meeting_minutes(first_minutes: Decimal, second_minutes: Decimal) -> Decimal { return first_minutes + second_minutes; }
+}

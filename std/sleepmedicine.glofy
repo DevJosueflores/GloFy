@@ -1,0 +1,37 @@
+// glofy::sleepmedicine — medicina do sono e polissonografias, proprio GloFy, do zero.
+component GloFyStdSleepmedicine {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_sleep_studies(sleep_studies_per_case: Decimal, case_count: Decimal) -> Decimal { return sleep_studies_per_case * case_count; }
+    method average_sleep_studies(sleep_studies_readings: List<Decimal>) -> Decimal { require(sleep_studies_readings.len() > 0, "list must not be empty"); let total = 0; for entry in sleep_studies_readings { total = total + entry; } return total / sleep_studies_readings.len(); }
+    method sleep_studies_percent_of_target(current_sleep_studies: Decimal, target_sleep_studies: Decimal) -> Decimal { require(target_sleep_studies != 0, "target must not be zero"); return current_sleep_studies / target_sleep_studies * 100; }
+    method sleep_studies_label(value: Decimal) -> String { if (value >= 18) { return "alta"; } if (value >= 9) { return "moderada"; } if (value >= 4.5) { return "baixa"; } return "minima"; }
+    method weekly_sleep_studies(sleep_studies_value: Decimal) -> Decimal { return sleep_studies_value * 7; }
+}
+component GloFyStdSleepmedicineRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method sleep_studies_per_hour(total_sleep_studies: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_sleep_studies / hours; }
+    method sleep_studies_change_percent(previous_sleep_studies: Decimal, current_sleep_studies: Decimal) -> Decimal { require(previous_sleep_studies != 0, "previous must not be zero"); return (current_sleep_studies - previous_sleep_studies) / previous_sleep_studies * 100; }
+    method average_daily_sleep_studies(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method sleep_studies_rate_label(rate: Decimal) -> String { if (rate >= 4.5) { return "alta"; } if (rate >= 2.25) { return "moderada"; } if (rate >= 0.9) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdSleepmedicineGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_sleep_studies: Decimal, goal_sleep_studies: Decimal) -> Decimal { require(goal_sleep_studies != 0, "goal must not be zero"); return current_sleep_studies / goal_sleep_studies * 100; }
+    method remaining_sleep_studies(goal_sleep_studies: Decimal, current_sleep_studies: Decimal) -> Decimal { return goal_sleep_studies - current_sleep_studies; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_sleep_studies: Decimal, goal_sleep_studies: Decimal) -> Bool { return current_sleep_studies >= goal_sleep_studies; }
+}
+component GloFyStdSleepmedicineReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_sleep_studies(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method sleep_studies_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method sleep_studies_range(highest_sleep_studies: Decimal, lowest_sleep_studies: Decimal) -> Decimal { return highest_sleep_studies - lowest_sleep_studies; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 18) { return "alta"; } if (average_value >= 9) { return "moderada"; } if (average_value >= 4.5) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

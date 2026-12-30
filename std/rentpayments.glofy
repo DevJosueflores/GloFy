@@ -1,0 +1,37 @@
+// glofy::rentpayments — pagamentos de aluguel, proprio GloFy, do zero.
+component GloFyStdRentpayments {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_rent(per_item_rent: Decimal, item_count: Decimal) -> Decimal { return per_item_rent * item_count; }
+    method average_rent(rent_readings: List<Decimal>) -> Decimal { require(rent_readings.len() > 0, "list must not be empty"); let total = 0; for entry in rent_readings { total = total + entry; } return total / rent_readings.len(); }
+    method rent_percent_of_target(current_rent: Decimal, target_rent: Decimal) -> Decimal { require(target_rent != 0, "target must not be zero"); return current_rent / target_rent * 100; }
+    method rent_label(value: Decimal) -> String { if (value >= 7500) { return "alta"; } if (value >= 3750) { return "moderada"; } if (value >= 1500) { return "baixa"; } return "minima"; }
+    method deposit_estimate(rent_value: Decimal) -> Decimal { return rent_value * 0.08; }
+}
+component GloFyStdRentpaymentsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method rent_per_hour(total_rent: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_rent / hours; }
+    method rent_change_percent(previous_rent: Decimal, current_rent: Decimal) -> Decimal { require(previous_rent != 0, "previous must not be zero"); return (current_rent - previous_rent) / previous_rent * 100; }
+    method average_daily_rent(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method rent_rate_label(rate: Decimal) -> String { if (rate >= 750) { return "alta"; } if (rate >= 375) { return "moderada"; } if (rate >= 150) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdRentpaymentsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_rent: Decimal, goal_rent: Decimal) -> Decimal { require(goal_rent != 0, "goal must not be zero"); return current_rent / goal_rent * 100; }
+    method remaining_rent(goal_rent: Decimal, current_rent: Decimal) -> Decimal { return goal_rent - current_rent; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_rent: Decimal, goal_rent: Decimal) -> Bool { return current_rent >= goal_rent; }
+}
+component GloFyStdRentpaymentsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_rent(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method rent_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method rent_range(highest_rent: Decimal, lowest_rent: Decimal) -> Decimal { return highest_rent - lowest_rent; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 7500) { return "alta"; } if (average_value >= 3750) { return "moderada"; } if (average_value >= 1500) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

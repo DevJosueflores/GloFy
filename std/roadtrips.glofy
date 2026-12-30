@@ -1,0 +1,37 @@
+// glofy::roadtrips — viagens de carro, estrada e paradas, proprio GloFy, do zero.
+component GloFyStdRoadtrips {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method trip_hours(distance_km: Decimal, average_speed_kmh: Decimal) -> Decimal { require(average_speed_kmh > 0, "average_speed_kmh must be positive"); return distance_km / average_speed_kmh; }
+    method fuel_cost(liters_used: Decimal, price_per_liter: Decimal) -> Decimal { return liters_used * price_per_liter; }
+    method route_done_percent(km_covered: Decimal, total_km: Decimal) -> Decimal { require(total_km != 0, "total_km must not be zero"); return km_covered / total_km * 100; }
+    method average_daily_km(daily_km_list: List<Decimal>) -> Decimal { let total = 0; let count = 0; for item in daily_km_list { total = total + item; count = count + 1; } require(count > 0, "daily_km_list must not be empty"); return total / count; }
+    method roadtrip_label(total_km: Decimal) -> String { if (total_km >= 3000) { return "longa"; } if (total_km >= 1000) { return "media"; } return "curta"; }
+}
+component GloFyStdRoadtripsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method roadtrip_rate_percent(part_amount: Decimal, total_amount: Decimal) -> Decimal { require(total_amount != 0, "total_amount must not be zero"); return part_amount / total_amount * 100; }
+    method roadtrip_fee_amount(base_amount: Decimal, rate_percent: Decimal) -> Decimal { return base_amount * rate_percent / 100; }
+    method roadtrip_net_after_fee(base_amount: Decimal, rate_percent: Decimal) -> Decimal { return base_amount - base_amount * rate_percent / 100; }
+    method roadtrip_per_unit(total_amount: Decimal, units: Decimal) -> Decimal { require(units > 0, "units must be positive"); return total_amount / units; }
+    method roadtrip_rate_is_fair(rate_percent: Decimal) -> Bool { return rate_percent <= 15; }
+}
+component GloFyStdRoadtripsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method roadtrip_goal_progress(current_amount: Decimal, goal_amount: Decimal) -> Decimal { require(goal_amount != 0, "goal_amount must not be zero"); return current_amount / goal_amount * 100; }
+    method roadtrip_goal_remaining(goal_amount: Decimal, current_amount: Decimal) -> Decimal { return goal_amount - current_amount; }
+    method roadtrip_months_to_goal(goal_amount: Decimal, monthly_amount: Decimal) -> Decimal { require(monthly_amount > 0, "monthly_amount must be positive"); let periods = 0; let reached = 0; while (reached < goal_amount) { reached = reached + monthly_amount; periods = periods + 1; } return periods; }
+    method roadtrip_average_goal(monthly_goals: List<Decimal>) -> Decimal { let total = 0; let count = 0; for item in monthly_goals { total = total + item; count = count + 1; } require(count > 0, "monthly_goals must not be empty"); return total / count; }
+    method roadtrip_goal_label(progress_percent: Decimal) -> String { if (progress_percent >= 100) { return "atingida"; } if (progress_percent >= 75) { return "perto"; } if (progress_percent >= 50) { return "metade"; } return "inicio"; }
+}
+component GloFyStdRoadtripsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method roadtrip_review_average(scores: List<Decimal>) -> Decimal { let total = 0; let count = 0; for item in scores { total = total + item; count = count + 1; } require(count > 0, "scores must not be empty"); return total / count; }
+    method roadtrip_approval_percent(approved_reviews: Decimal, total_reviews: Decimal) -> Decimal { require(total_reviews != 0, "total_reviews must not be zero"); return approved_reviews / total_reviews * 100; }
+    method roadtrip_reviews_above(scores: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for item in scores { if (item >= threshold) { total = total + 1; } } return total; }
+    method roadtrip_review_label(average_score: Decimal) -> String { if (average_score >= 4.5) { return "excelente"; } if (average_score >= 3.5) { return "bom"; } if (average_score >= 2.5) { return "regular"; } return "fraco"; }
+    method roadtrip_is_recommended(average_score: Decimal) -> Bool { return average_score >= 4; }
+}

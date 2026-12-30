@@ -1,0 +1,13 @@
+// glofy::sleep — sono, descanso e ciclos, proprio GloFy, do zero.
+component GloFyStdSleep {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method sleep_cycles(hours: Decimal) -> Decimal { return hours * 60 / 90; }
+    method weekly_sleep_hours(nightly_hours: Decimal, nights: Decimal) -> Decimal { return nightly_hours * nights; }
+    method sleep_debt_hours(needed_hours: Decimal, slept_hours: Decimal) -> Decimal { return needed_hours - slept_hours; }
+    method average_sleep_hours(nightly_hours: List<Decimal>) -> Decimal { require(nightly_hours.len() > 0, "list must not be empty"); let total = 0; for item in nightly_hours { total = total + item; } return total / nightly_hours.len(); }
+    method sleep_label(hours: Decimal) -> String { if (hours >= 9) { return "longo"; } if (hours >= 7) { return "ideal"; } if (hours >= 6) { return "curto"; } return "insuficiente"; }
+    method wake_hour(bed_hour: Decimal, sleep_hours: Decimal) -> Decimal { return (bed_hour + sleep_hours) % 24; }
+    method deep_sleep_percent(deep_minutes: Decimal, total_minutes: Decimal) -> Decimal { require(total_minutes != 0, "total_minutes must not be zero"); return deep_minutes / total_minutes * 100; }
+    method enough_sleep(hours: Decimal) -> Bool { return hours >= 7; }
+}

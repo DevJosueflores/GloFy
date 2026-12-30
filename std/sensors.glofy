@@ -1,0 +1,13 @@
+// glofy::sensors — sensores, leituras e calibracao, proprio GloFy, do zero.
+component GloFyStdSensors {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method average_reading(readings: List<Decimal>) -> Decimal { require(readings.len() > 0, "list must not be empty"); let total = 0; for item in readings { total = total + item; } return total / readings.len(); }
+    method peak_reading(readings: List<Decimal>) -> Decimal { require(readings.len() > 0, "list must not be empty"); let best = readings.get(0); for item in readings { if (item > best) { best = item; } } return best; }
+    method lowest_reading(readings: List<Decimal>) -> Decimal { require(readings.len() > 0, "list must not be empty"); let best = readings.get(0); let i = 1; while (i < readings.len()) { if (readings.get(i) < best) { best = readings.get(i); } i = i + 1; } return best; }
+    method reading_range(highest: Decimal, lowest: Decimal) -> Decimal { return highest - lowest; }
+    method accuracy_percent(correct_readings: Decimal, total_readings: Decimal) -> Decimal { require(total_readings != 0, "total_readings must not be zero"); return correct_readings / total_readings * 100; }
+    method alert_readings(readings: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for item in readings { if (item >= threshold) { total = total + 1; } } return total; }
+    method sensor_label(readings_per_hour: Decimal) -> String { if (readings_per_hour >= 3600) { return "tempo real"; } if (readings_per_hour >= 600) { return "frequente"; } if (readings_per_hour >= 60) { return "regular"; } return "raro"; }
+    method calibrated_value(raw_value: Decimal, offset: Decimal) -> Decimal { return raw_value + offset; }
+}

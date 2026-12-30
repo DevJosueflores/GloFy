@@ -1,0 +1,13 @@
+// glofy::sailing — vela, vento e navegacao, proprio GloFy, do zero.
+component GloFyStdSailing {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method knots_to_kmh(knots: Decimal) -> Decimal { return knots * 1.852; }
+    method kmh_to_knots(kmh: Decimal) -> Decimal { let result = kmh * 0.539957; return result; }
+    method trip_hours(distance_nm: Decimal, speed_knots: Decimal) -> Decimal { require(speed_knots > 0, "speed_knots must be positive"); return distance_nm / speed_knots; }
+    method distance_nm(speed_knots: Decimal, hours: Decimal) -> Decimal { return speed_knots * hours; }
+    method wind_label(wind_knots: Decimal) -> String { if (wind_knots >= 34) { return "temporal"; } if (wind_knots >= 22) { return "forte"; } if (wind_knots >= 11) { return "moderado"; } return "brisa"; }
+    method sail_area_m2(base_m: Decimal, height_m: Decimal) -> Decimal { return base_m * height_m / 2; }
+    method route_done_percent(covered_nm: Decimal, total_nm: Decimal) -> Decimal { require(total_nm != 0, "total_nm must not be zero"); return covered_nm / total_nm * 100; }
+    method good_wind(wind_knots: Decimal) -> Bool { return wind_knots >= 8; }
+}

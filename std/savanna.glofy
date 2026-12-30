@@ -1,0 +1,37 @@
+// glofy::savanna — savana e campos tropicais, proprio GloFy, do zero.
+component GloFyStdSavanna {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_hectares(hectares_per_plot: Decimal, plot_count: Decimal) -> Decimal { return hectares_per_plot * plot_count; }
+    method average_hectares(hectares_readings: List<Decimal>) -> Decimal { require(hectares_readings.len() > 0, "list must not be empty"); let total = 0; for entry in hectares_readings { total = total + entry; } return total / hectares_readings.len(); }
+    method hectares_percent_of_target(current_hectares: Decimal, target_hectares: Decimal) -> Decimal { require(target_hectares != 0, "target must not be zero"); return current_hectares / target_hectares * 100; }
+    method hectares_label(value: Decimal) -> String { if (value >= 1000) { return "alta"; } if (value >= 500) { return "moderada"; } if (value >= 200) { return "baixa"; } return "minima"; }
+    method area_km2(hectares_value: Decimal) -> Decimal { return hectares_value * 0.01; }
+}
+component GloFyStdSavannaRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method hectares_per_hour(total_hectares: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_hectares / hours; }
+    method hectares_change_percent(previous_hectares: Decimal, current_hectares: Decimal) -> Decimal { require(previous_hectares != 0, "previous must not be zero"); return (current_hectares - previous_hectares) / previous_hectares * 100; }
+    method average_daily_hectares(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method hectares_rate_label(rate: Decimal) -> String { if (rate >= 100) { return "alta"; } if (rate >= 50) { return "moderada"; } if (rate >= 20) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdSavannaGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_hectares: Decimal, goal_hectares: Decimal) -> Decimal { require(goal_hectares != 0, "goal must not be zero"); return current_hectares / goal_hectares * 100; }
+    method remaining_hectares(goal_hectares: Decimal, current_hectares: Decimal) -> Decimal { return goal_hectares - current_hectares; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_hectares: Decimal, goal_hectares: Decimal) -> Bool { return current_hectares >= goal_hectares; }
+}
+component GloFyStdSavannaReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_hectares(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method hectares_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method hectares_range(highest_hectares: Decimal, lowest_hectares: Decimal) -> Decimal { return highest_hectares - lowest_hectares; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 1000) { return "alta"; } if (average_value >= 500) { return "moderada"; } if (average_value >= 200) { return "baixa"; } return "minima"; }
+    method matches_site(site_name: String, expected_name: String) -> Bool { return site_name.trim().lower() == expected_name.trim().lower(); }
+}

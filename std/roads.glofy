@@ -1,0 +1,13 @@
+// glofy::roads — estradas, faixas e pavimento, proprio GloFy, do zero.
+component GloFyStdRoads {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method paved_area_m2(length_m: Decimal, width_m: Decimal) -> Decimal { return length_m * width_m; }
+    method asphalt_tons(area_m2: Decimal, tons_per_m2: Decimal) -> Decimal { return area_m2 * tons_per_m2; }
+    method vehicles_per_lane_hour(vehicles_hour: Decimal, lanes: Decimal) -> Decimal { require(lanes > 0, "lanes must be positive"); return vehicles_hour / lanes; }
+    method road_label(lanes: Decimal) -> String { if (lanes >= 8) { return "expressa"; } if (lanes >= 4) { return "arterial"; } if (lanes >= 2) { return "local"; } return "estreita"; }
+    method paved_percent(paved_km: Decimal, total_km: Decimal) -> Decimal { require(total_km != 0, "total_km must not be zero"); return paved_km / total_km * 100; }
+    method unpaved_km(total_km: Decimal, paved_km: Decimal) -> Decimal { return total_km - paved_km; }
+    method crew_days(length_km: Decimal, km_per_day: Decimal) -> Decimal { require(km_per_day > 0, "km_per_day must be positive"); let units = 0; let covered = 0; while (covered < length_km) { covered = covered + km_per_day; units = units + 1; } return units; }
+    method highway_speed(speed_limit_kmh: Decimal) -> Bool { return speed_limit_kmh >= 100; }
+}

@@ -1,0 +1,13 @@
+// glofy::soccer — futebol, pontos e campeonato, proprio GloFy, do zero.
+component GloFyStdSoccer {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method points(wins: Decimal, draws: Decimal) -> Decimal { return wins * 3 + draws; }
+    method goal_difference(goals_for: Decimal, goals_against: Decimal) -> Decimal { return goals_for - goals_against; }
+    method goals_per_match(goals: Decimal, matches: Decimal) -> Decimal { require(matches > 0, "matches must be positive"); return goals / matches; }
+    method win_rate_percent(wins: Decimal, matches: Decimal) -> Decimal { require(matches != 0, "matches must not be zero"); return wins / matches * 100; }
+    method team_label(points: Decimal) -> String { if (points >= 70) { return "campeao"; } if (points >= 50) { return "forte"; } if (points >= 30) { return "medio"; } return "ameacado"; }
+    method points_gap(leader_points: Decimal, team_points: Decimal) -> Decimal { return leader_points - team_points; }
+    method goals_this_month(match_goals: List<Decimal>) -> Decimal { let total = 0; for item in match_goals { total = total + item; } return total; }
+    method title_race(points: Decimal) -> Bool { return points >= 65; }
+}

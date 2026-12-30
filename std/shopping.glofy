@@ -1,0 +1,13 @@
+// glofy::shopping — compras, carrinho e precos, proprio GloFy, do zero.
+component GloFyStdShopping {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method cart_total(prices: List<Decimal>) -> Decimal { let total = 0; for item in prices { total = total + item; } return total; }
+    method average_item(prices: List<Decimal>) -> Decimal { require(prices.len() > 0, "list must not be empty"); let total = 0; for item in prices { total = total + item; } return total / prices.len(); }
+    method most_expensive(prices: List<Decimal>) -> Decimal { require(prices.len() > 0, "list must not be empty"); let best = prices.get(0); for item in prices { if (item > best) { best = item; } } return best; }
+    method cheapest_item(prices: List<Decimal>) -> Decimal { require(prices.len() > 0, "list must not be empty"); let best = prices.get(0); let i = 1; while (i < prices.len()) { if (prices.get(i) < best) { best = prices.get(i); } i = i + 1; } return best; }
+    method items_over(prices: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for item in prices { if (item >= threshold) { total = total + 1; } } return total; }
+    method discounted_total(total: Decimal, discount_percent: Decimal) -> Decimal { require(discount_percent >= 0 && discount_percent <= 100, "percent out of range"); return total * (100 - discount_percent) / 100; }
+    method final_with_tax(total: Decimal, tax_percent: Decimal) -> Decimal { return total + total * tax_percent / 100; }
+    method has_free_shipping(total: Decimal) -> Bool { return total >= 200; }
+}

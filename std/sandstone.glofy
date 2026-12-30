@@ -1,0 +1,37 @@
+// glofy::sandstone — arenito, rocha sedimentar de areia, proprio GloFy, do zero.
+component GloFyStdSandstone {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_mass_kg(mass_kg_per_unit: Decimal, unit_count: Decimal) -> Decimal { return mass_kg_per_unit * unit_count; }
+    method average_mass_kg(mass_kg_readings: List<Decimal>) -> Decimal { require(mass_kg_readings.len() > 0, "list must not be empty"); let total = 0; for entry in mass_kg_readings { total = total + entry; } return total / mass_kg_readings.len(); }
+    method mass_kg_percent_of_reference(current_mass_kg: Decimal, reference_mass_kg: Decimal) -> Decimal { require(reference_mass_kg != 0, "reference must not be zero"); return current_mass_kg / reference_mass_kg * 100; }
+    method mass_kg_label(value: Decimal) -> String { if (value >= 5000) { return "alta"; } if (value >= 2000) { return "moderada"; } if (value >= 500) { return "baixa"; } return "minima"; }
+    method kg_from_cubic_meters(value: Decimal) -> Decimal { return value * 2300; }
+}
+component GloFyStdSandstoneRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method mass_kg_per_day(total_mass_kg: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return total_mass_kg / days; }
+    method mass_kg_change_percent(previous_mass_kg: Decimal, current_mass_kg: Decimal) -> Decimal { require(previous_mass_kg != 0, "previous must not be zero"); return (current_mass_kg - previous_mass_kg) / previous_mass_kg * 100; }
+    method average_daily_mass_kg(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method mass_kg_rate_label(rate: Decimal) -> String { if (rate >= 500) { return "alta"; } if (rate >= 200) { return "moderada"; } if (rate >= 50) { return "baixa"; } return "minima"; }
+    method rate_meets_reference(rate: Decimal, reference_rate: Decimal) -> Bool { return rate >= reference_rate; }
+}
+component GloFyStdSandstoneGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_mass_kg: Decimal, goal_mass_kg: Decimal) -> Decimal { require(goal_mass_kg != 0, "goal must not be zero"); return current_mass_kg / goal_mass_kg * 100; }
+    method remaining_mass_kg(goal_mass_kg: Decimal, current_mass_kg: Decimal) -> Decimal { return goal_mass_kg - current_mass_kg; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_mass_kg: Decimal, goal_mass_kg: Decimal) -> Bool { return current_mass_kg >= goal_mass_kg; }
+}
+component GloFyStdSandstoneReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_mass_kg(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method mass_kg_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method mass_kg_range(highest_mass_kg: Decimal, lowest_mass_kg: Decimal) -> Decimal { return highest_mass_kg - lowest_mass_kg; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 5000) { return "alta"; } if (average_value >= 2000) { return "moderada"; } if (average_value >= 500) { return "baixa"; } return "minima"; }
+    method matches_place(place_name: String, expected_name: String) -> Bool { return place_name.trim().lower() == expected_name.trim().lower(); }
+}

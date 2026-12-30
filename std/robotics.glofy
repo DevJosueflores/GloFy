@@ -1,0 +1,13 @@
+// glofy::robotics — robotica, bracos e movimento, proprio GloFy, do zero.
+component GloFyStdRobotics {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method reach_cm(segments: Decimal, segment_cm: Decimal) -> Decimal { return segments * segment_cm; }
+    method speed_cm_per_second(distance_cm: Decimal, seconds: Decimal) -> Decimal { require(seconds > 0, "seconds must be positive"); return distance_cm / seconds; }
+    method task_success_percent(successful_tasks: Decimal, total_tasks: Decimal) -> Decimal { require(total_tasks != 0, "total_tasks must not be zero"); return successful_tasks / total_tasks * 100; }
+    method robot_label(payload_kg: Decimal) -> String { if (payload_kg >= 100) { return "industrial"; } if (payload_kg >= 25) { return "colaborativo"; } if (payload_kg >= 5) { return "leve"; } return "mini"; }
+    method total_joint_degrees(first_joint: Decimal, second_joint: Decimal) -> Decimal { return first_joint + second_joint; }
+    method angle_left_degrees(target_degrees: Decimal, current_degrees: Decimal) -> Decimal { return target_degrees - current_degrees; }
+    method safe_payload(payload_kg: Decimal) -> Bool { return payload_kg <= 50; }
+    method cycles_per_shift(cycles_per_hour: Decimal, hours: Decimal) -> Decimal { return cycles_per_hour * hours; }
+}

@@ -1,0 +1,13 @@
+// glofy::reading — leitura, livros e ritmo, proprio GloFy, do zero.
+component GloFyStdReading {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method pages_per_hour(pages: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return pages / hours; }
+    method days_to_finish_book(pages: Decimal, pages_per_day: Decimal) -> Decimal { require(pages_per_day > 0, "pages_per_day must be positive"); let periods = 0; let reached = 0; while (reached < pages) { reached = reached + pages_per_day; periods = periods + 1; } return periods; }
+    method book_done_percent(pages_read: Decimal, total_pages: Decimal) -> Decimal { require(total_pages != 0, "total_pages must not be zero"); return pages_read / total_pages * 100; }
+    method words_read_estimate(pages: Decimal, words_per_page: Decimal) -> Decimal { return pages * words_per_page; }
+    method books_this_year(monthly_books: List<Decimal>) -> Decimal { let total = 0; for item in monthly_books { total = total + item; } return total; }
+    method reader_label(books_year: Decimal) -> String { if (books_year >= 40) { return "voraz"; } if (books_year >= 20) { return "frequente"; } if (books_year >= 8) { return "regular"; } return "ocasional"; }
+    method pages_left(total_pages: Decimal, pages_read: Decimal) -> Decimal { require(total_pages >= pages_read, "total_pages must cover pages_read"); return total_pages - pages_read; }
+    method minutes_per_page(minutes: Decimal, pages: Decimal) -> Decimal { require(pages > 0, "pages must be positive"); return minutes / pages; }
+}

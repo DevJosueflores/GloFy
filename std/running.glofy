@@ -1,0 +1,13 @@
+// glofy::running — corrida, ritmo e provas, proprio GloFy, do zero.
+component GloFyStdRunning {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method pace_min_per_km(minutes: Decimal, distance_km: Decimal) -> Decimal { require(distance_km > 0, "distance_km must be positive"); return minutes / distance_km; }
+    method speed_kmh(distance_km: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return distance_km / hours; }
+    method calories_estimate(distance_km: Decimal, weight_factor: Decimal) -> Decimal { return distance_km * weight_factor; }
+    method weekly_km(daily_km: List<Decimal>) -> Decimal { let total = 0; for item in daily_km { total = total + item; } return total; }
+    method race_label(distance_km: Decimal) -> String { if (distance_km >= 42) { return "maratona"; } if (distance_km >= 21) { return "meia maratona"; } if (distance_km >= 10) { return "dez km"; } return "curta"; }
+    method seconds_off_personal_best(race_seconds: Decimal, best_seconds: Decimal) -> Decimal { return race_seconds - best_seconds; }
+    method race_done_percent(covered_km: Decimal, total_km: Decimal) -> Decimal { require(total_km != 0, "total_km must not be zero"); return covered_km / total_km * 100; }
+    method weekly_km_forecast(weekly_km: Decimal, weekly_gain_km: Decimal, weeks: Decimal) -> Decimal { return weekly_km + weekly_gain_km * weeks; }
+}

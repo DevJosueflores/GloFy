@@ -1,0 +1,40 @@
+// glofy::scooters — patinetes e mobilidade leve, proprio GloFy, do zero.
+component GloFyStdScooters {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_trips(scooters: Decimal, trips_per_scooter: Decimal) -> Decimal { return scooters * trips_per_scooter; }
+    method km_per_charge(distance_km: Decimal, charges: Decimal) -> Decimal { require(charges > 0, "charges must be positive"); return distance_km / charges; }
+    method battery_left_percent(battery_left_wh: Decimal, battery_total_wh: Decimal) -> Decimal { require(battery_total_wh != 0, "battery_total_wh must not be zero"); return battery_left_wh / battery_total_wh * 100; }
+    method average_speed_kmh(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method range_label(km: Decimal) -> String { if (km >= 60) { return "longa"; } if (km >= 30) { return "media"; } if (km >= 15) { return "curta"; } return "minima"; }
+}
+
+component GloFyStdScootersRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method scooter_per_hour(amount: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return amount / hours; }
+    method scooter_per_day(amount: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return amount / days; }
+    method scooter_capacity_percent(used: Decimal, capacity: Decimal) -> Decimal { require(capacity != 0, "capacity must not be zero"); return used / capacity * 100; }
+    method average_scooter_per_shift(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method scooter_capacity_label(percent: Decimal) -> String { if (percent >= 90) { return "critica"; } if (percent >= 70) { return "alta"; } if (percent >= 40) { return "moderada"; } return "baixa"; }
+}
+
+component GloFyStdScootersGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method scooter_goal_progress_percent(current: Decimal, goal: Decimal) -> Decimal { require(goal != 0, "goal must not be zero"); return current / goal * 100; }
+    method scooter_remaining_to_goal(goal: Decimal, current: Decimal) -> Decimal { return goal - current; }
+    method scooter_needed_per_day(remaining: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return remaining / days; }
+    method average_scooter_daily_progress(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method scooter_goal_reached(current: Decimal, goal: Decimal) -> Bool { return current >= goal; }
+}
+
+component GloFyStdScootersReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method average_scooter_score(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method best_scooter_score(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for item in values { if (item > best) { best = item; } } return best; }
+    method scooter_pass_percent(passed: Decimal, total: Decimal) -> Decimal { require(total != 0, "total must not be zero"); return passed / total * 100; }
+    method scooter_review_label(score: Decimal) -> String { if (score >= 90) { return "excelente"; } if (score >= 75) { return "bom"; } if (score >= 60) { return "regular"; } return "fraco"; }
+    method scooter_approved(score: Decimal) -> Bool { return score >= 60; }
+}

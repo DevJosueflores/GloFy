@@ -1,0 +1,13 @@
+// glofy::retail — varejo, loja e vendas, proprio GloFy, do zero.
+component GloFyStdRetail {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method revenue(units_sold: Decimal, price: Decimal) -> Decimal { return units_sold * price; }
+    method profit_per_item(price: Decimal, cost: Decimal) -> Decimal { return price - cost; }
+    method sell_through_percent(sold: Decimal, stock: Decimal) -> Decimal { require(stock != 0, "stock must not be zero"); return sold / stock * 100; }
+    method stock_left(stock: Decimal, sold: Decimal) -> Decimal { require(stock >= sold, "stock must cover sold"); return stock - sold; }
+    method average_basket(revenue: Decimal, customers: Decimal) -> Decimal { require(customers > 0, "customers must be positive"); return revenue / customers; }
+    method conversion_percent(buyers: Decimal, visitors: Decimal) -> Decimal { require(visitors != 0, "visitors must not be zero"); return buyers * 100 / visitors; }
+    method sale_price(price: Decimal, discount_percent: Decimal) -> Decimal { return price - price * discount_percent / 100; }
+    method store_label(monthly_revenue: Decimal) -> String { if (monthly_revenue >= 200000) { return "grande"; } if (monthly_revenue >= 80000) { return "media"; } if (monthly_revenue >= 20000) { return "pequena"; } return "inicial"; }
+}

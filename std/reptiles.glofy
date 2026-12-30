@@ -1,0 +1,37 @@
+// glofy::reptiles — repteis e habitats, proprio GloFy, do zero.
+component GloFyStdReptiles {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_reptiles(reptiles_per_plot: Decimal, plot_count: Decimal) -> Decimal { return reptiles_per_plot * plot_count; }
+    method average_reptiles(reptiles_readings: List<Decimal>) -> Decimal { require(reptiles_readings.len() > 0, "list must not be empty"); let total = 0; for entry in reptiles_readings { total = total + entry; } return total / reptiles_readings.len(); }
+    method reptiles_percent_of_target(current_reptiles: Decimal, target_reptiles: Decimal) -> Decimal { require(target_reptiles != 0, "target must not be zero"); return current_reptiles / target_reptiles * 100; }
+    method reptiles_label(value: Decimal) -> String { if (value >= 100) { return "alta"; } if (value >= 50) { return "moderada"; } if (value >= 20) { return "baixa"; } return "minima"; }
+    method juveniles_estimate(reptiles_value: Decimal) -> Decimal { return reptiles_value * 0.3; }
+}
+component GloFyStdReptilesRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method reptiles_per_hour(total_reptiles: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_reptiles / hours; }
+    method reptiles_change_percent(previous_reptiles: Decimal, current_reptiles: Decimal) -> Decimal { require(previous_reptiles != 0, "previous must not be zero"); return (current_reptiles - previous_reptiles) / previous_reptiles * 100; }
+    method average_daily_reptiles(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method reptiles_rate_label(rate: Decimal) -> String { if (rate >= 10) { return "alta"; } if (rate >= 5) { return "moderada"; } if (rate >= 2) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdReptilesGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_reptiles: Decimal, goal_reptiles: Decimal) -> Decimal { require(goal_reptiles != 0, "goal must not be zero"); return current_reptiles / goal_reptiles * 100; }
+    method remaining_reptiles(goal_reptiles: Decimal, current_reptiles: Decimal) -> Decimal { return goal_reptiles - current_reptiles; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_reptiles: Decimal, goal_reptiles: Decimal) -> Bool { return current_reptiles >= goal_reptiles; }
+}
+component GloFyStdReptilesReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_reptiles(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method reptiles_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method reptiles_range(highest_reptiles: Decimal, lowest_reptiles: Decimal) -> Decimal { return highest_reptiles - lowest_reptiles; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 100) { return "alta"; } if (average_value >= 50) { return "moderada"; } if (average_value >= 20) { return "baixa"; } return "minima"; }
+    method matches_site(site_name: String, expected_name: String) -> Bool { return site_name.trim().lower() == expected_name.trim().lower(); }
+}

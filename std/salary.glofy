@@ -1,0 +1,13 @@
+// glofy::salary — salario, horas e reajustes, proprio GloFy, do zero.
+component GloFyStdSalary {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method hourly_rate(monthly_salary: Decimal, monthly_hours: Decimal) -> Decimal { require(monthly_hours > 0, "monthly_hours must be positive"); return monthly_salary / monthly_hours; }
+    method annual_salary(monthly_salary: Decimal) -> Decimal { return monthly_salary * 12; }
+    method daily_wage(monthly_salary: Decimal) -> Decimal { return monthly_salary / 22; }
+    method net_salary(gross: Decimal, deduction_percent: Decimal) -> Decimal { return gross - gross * deduction_percent / 100; }
+    method raise_amount(salary: Decimal, raise_percent: Decimal) -> Decimal { return salary * raise_percent / 100; }
+    method salary_after_raise(salary: Decimal, raise_percent: Decimal) -> Decimal { let extra = salary * raise_percent / 100; return salary + extra; }
+    method overtime_pay(hours: Decimal, hourly_rate: Decimal) -> Decimal { return hours * hourly_rate * 1.5; }
+    method pay_label(monthly_salary: Decimal) -> String { if (monthly_salary >= 15000) { return "alto"; } if (monthly_salary >= 7000) { return "medio"; } if (monthly_salary >= 3000) { return "inicial"; } return "basico"; }
+}

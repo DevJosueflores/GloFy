@@ -1,0 +1,13 @@
+// glofy::screen — tela, resolucao e brilho, proprio GloFy, do zero.
+component GloFyStdScreen {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_pixels(width_px: Decimal, height_px: Decimal) -> Decimal { return width_px * height_px; }
+    method megapixels(width_px: Decimal, height_px: Decimal) -> Decimal { return width_px * height_px * 0.000001; }
+    method aspect_ratio(width: Decimal, height: Decimal) -> Decimal { require(height != 0, "height must not be zero"); return width / height; }
+    method pixel_density_ppi(diagonal_px: Decimal, diagonal_inches: Decimal) -> Decimal { require(diagonal_inches > 0, "size must be positive"); return diagonal_px / diagonal_inches; }
+    method resolution_label(width_px: Decimal) -> String { if (width_px >= 3840) { return "4k"; } if (width_px >= 2560) { return "qhd"; } if (width_px >= 1920) { return "full hd"; } if (width_px >= 1280) { return "hd"; } return "baixa"; }
+    method brightness_percent(brightness: Decimal, max_brightness: Decimal) -> Decimal { require(max_brightness != 0, "max_brightness must not be zero"); return brightness / max_brightness * 100; }
+    method diagonal_cm(diagonal_inches: Decimal) -> Decimal { return diagonal_inches * 2.54; }
+    method high_refresh(refresh_hz: Decimal) -> Bool { return refresh_hz >= 120; }
+}

@@ -1,0 +1,37 @@
+// glofy::simpleinterest — juros simples, proprio GloFy, do zero.
+component GloFyStdSimpleinterest {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_principal(per_item_principal: Decimal, item_count: Decimal) -> Decimal { return per_item_principal * item_count; }
+    method average_principal(principal_readings: List<Decimal>) -> Decimal { require(principal_readings.len() > 0, "list must not be empty"); let total = 0; for entry in principal_readings { total = total + entry; } return total / principal_readings.len(); }
+    method principal_percent_of_target(current_principal: Decimal, target_principal: Decimal) -> Decimal { require(target_principal != 0, "target must not be zero"); return current_principal / target_principal * 100; }
+    method principal_label(value: Decimal) -> String { if (value >= 25000) { return "alta"; } if (value >= 12500) { return "moderada"; } if (value >= 5000) { return "baixa"; } return "minima"; }
+    method interest_estimate(principal_value: Decimal) -> Decimal { return principal_value * 0.05; }
+}
+component GloFyStdSimpleinterestRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method principal_per_hour(total_principal: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_principal / hours; }
+    method principal_change_percent(previous_principal: Decimal, current_principal: Decimal) -> Decimal { require(previous_principal != 0, "previous must not be zero"); return (current_principal - previous_principal) / previous_principal * 100; }
+    method average_daily_principal(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method principal_rate_label(rate: Decimal) -> String { if (rate >= 2500) { return "alta"; } if (rate >= 1250) { return "moderada"; } if (rate >= 500) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdSimpleinterestGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_principal: Decimal, goal_principal: Decimal) -> Decimal { require(goal_principal != 0, "goal must not be zero"); return current_principal / goal_principal * 100; }
+    method remaining_principal(goal_principal: Decimal, current_principal: Decimal) -> Decimal { return goal_principal - current_principal; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_principal: Decimal, goal_principal: Decimal) -> Bool { return current_principal >= goal_principal; }
+}
+component GloFyStdSimpleinterestReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_principal(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method principal_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method principal_range(highest_principal: Decimal, lowest_principal: Decimal) -> Decimal { return highest_principal - lowest_principal; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 25000) { return "alta"; } if (average_value >= 12500) { return "moderada"; } if (average_value >= 5000) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

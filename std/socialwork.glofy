@@ -1,0 +1,37 @@
+// glofy::socialwork — servico social e familias atendidas, proprio GloFy, do zero.
+component GloFyStdSocialwork {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_families_assisted(families_assisted_per_period: Decimal, period_count: Decimal) -> Decimal { return families_assisted_per_period * period_count; }
+    method average_families_assisted(families_assisted_readings: List<Decimal>) -> Decimal { require(families_assisted_readings.len() > 0, "list must not be empty"); let total = 0; for entry in families_assisted_readings { total = total + entry; } return total / families_assisted_readings.len(); }
+    method families_assisted_percent_of_target(current_families_assisted: Decimal, target_families_assisted: Decimal) -> Decimal { require(target_families_assisted != 0, "target must not be zero"); return current_families_assisted / target_families_assisted * 100; }
+    method families_assisted_label(value: Decimal) -> String { if (value >= 180) { return "alta"; } if (value >= 90) { return "moderada"; } if (value >= 45) { return "baixa"; } return "minima"; }
+    method monthly_families_assisted(families_assisted_value: Decimal) -> Decimal { return families_assisted_value * 30; }
+}
+component GloFyStdSocialworkRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method families_assisted_per_hour(total_families_assisted: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_families_assisted / hours; }
+    method families_assisted_change_percent(previous_families_assisted: Decimal, current_families_assisted: Decimal) -> Decimal { require(previous_families_assisted != 0, "previous must not be zero"); return (current_families_assisted - previous_families_assisted) / previous_families_assisted * 100; }
+    method average_daily_families_assisted(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method families_assisted_rate_label(rate: Decimal) -> String { if (rate >= 45) { return "alta"; } if (rate >= 22.5) { return "moderada"; } if (rate >= 9) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdSocialworkGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_families_assisted: Decimal, goal_families_assisted: Decimal) -> Decimal { require(goal_families_assisted != 0, "goal must not be zero"); return current_families_assisted / goal_families_assisted * 100; }
+    method remaining_families_assisted(goal_families_assisted: Decimal, current_families_assisted: Decimal) -> Decimal { return goal_families_assisted - current_families_assisted; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_families_assisted: Decimal, goal_families_assisted: Decimal) -> Bool { return current_families_assisted >= goal_families_assisted; }
+}
+component GloFyStdSocialworkReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_families_assisted(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method families_assisted_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method families_assisted_range(highest_families_assisted: Decimal, lowest_families_assisted: Decimal) -> Decimal { return highest_families_assisted - lowest_families_assisted; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 180) { return "alta"; } if (average_value >= 90) { return "moderada"; } if (average_value >= 45) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

@@ -1,0 +1,37 @@
+// glofy::sculptors — escultores, pedra, bronze e argila, proprio GloFy, do zero.
+component GloFyStdSculptors {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method sculpture_income(pieces_sold: Decimal, average_piece_price: Decimal) -> Decimal { return pieces_sold * average_piece_price; }
+    method material_left_kg(material_bought_kg: Decimal, material_used_kg: Decimal) -> Decimal { return material_bought_kg - material_used_kg; }
+    method bronze_share_percent(bronze_pieces: Decimal, total_pieces: Decimal) -> Decimal { require(total_pieces != 0, "total_pieces must not be zero"); return bronze_pieces / total_pieces * 100; }
+    method average_piece_weight_kg(piece_weights_kg: List<Decimal>) -> Decimal { let total = 0; let count = 0; for item in piece_weights_kg { total = total + item; count = count + 1; } require(count > 0, "piece_weights_kg must not be empty"); return total / count; }
+    method sculptor_label(pieces_per_year: Decimal) -> String { if (pieces_per_year >= 40) { return "experiente"; } if (pieces_per_year >= 12) { return "medio"; } return "iniciante"; }
+}
+component GloFyStdSculptorsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method sculptor_rate_percent(part_amount: Decimal, total_amount: Decimal) -> Decimal { require(total_amount != 0, "total_amount must not be zero"); return part_amount / total_amount * 100; }
+    method sculptor_fee_amount(base_amount: Decimal, rate_percent: Decimal) -> Decimal { return base_amount * rate_percent / 100; }
+    method sculptor_net_after_fee(base_amount: Decimal, rate_percent: Decimal) -> Decimal { return base_amount - base_amount * rate_percent / 100; }
+    method sculptor_per_unit(total_amount: Decimal, units: Decimal) -> Decimal { require(units > 0, "units must be positive"); return total_amount / units; }
+    method sculptor_rate_is_fair(rate_percent: Decimal) -> Bool { return rate_percent <= 15; }
+}
+component GloFyStdSculptorsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method sculptor_goal_progress(current_amount: Decimal, goal_amount: Decimal) -> Decimal { require(goal_amount != 0, "goal_amount must not be zero"); return current_amount / goal_amount * 100; }
+    method sculptor_goal_remaining(goal_amount: Decimal, current_amount: Decimal) -> Decimal { return goal_amount - current_amount; }
+    method sculptor_months_to_goal(goal_amount: Decimal, monthly_amount: Decimal) -> Decimal { require(monthly_amount > 0, "monthly_amount must be positive"); let periods = 0; let reached = 0; while (reached < goal_amount) { reached = reached + monthly_amount; periods = periods + 1; } return periods; }
+    method sculptor_average_goal(monthly_goals: List<Decimal>) -> Decimal { let total = 0; let count = 0; for item in monthly_goals { total = total + item; count = count + 1; } require(count > 0, "monthly_goals must not be empty"); return total / count; }
+    method sculptor_goal_label(progress_percent: Decimal) -> String { if (progress_percent >= 100) { return "atingida"; } if (progress_percent >= 75) { return "perto"; } if (progress_percent >= 50) { return "metade"; } return "inicio"; }
+}
+component GloFyStdSculptorsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method sculptor_review_average(scores: List<Decimal>) -> Decimal { let total = 0; let count = 0; for item in scores { total = total + item; count = count + 1; } require(count > 0, "scores must not be empty"); return total / count; }
+    method sculptor_approval_percent(approved_reviews: Decimal, total_reviews: Decimal) -> Decimal { require(total_reviews != 0, "total_reviews must not be zero"); return approved_reviews / total_reviews * 100; }
+    method sculptor_reviews_above(scores: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for item in scores { if (item >= threshold) { total = total + 1; } } return total; }
+    method sculptor_review_label(average_score: Decimal) -> String { if (average_score >= 4.5) { return "excelente"; } if (average_score >= 3.5) { return "bom"; } if (average_score >= 2.5) { return "regular"; } return "fraco"; }
+    method sculptor_is_recommended(average_score: Decimal) -> Bool { return average_score >= 4; }
+}

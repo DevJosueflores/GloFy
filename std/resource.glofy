@@ -1,0 +1,106 @@
+// glofy::resource — segurança de recursos geral, criada do zero.
+// Um recurso é qualquer quantidade do sistema: saldo de conta como
+// dado comum, estoque, vagas, cota, pontos. Nada de criptomoeda:
+// Parcel é uma quantidade com dono que não pode ser duplicada,
+// Store guarda a quantidade, Receipt é a vista somente-leitura.
+component GloFyStdAccount {
+    state {
+        store: Store,
+        total: Decimal,
+        owner: String,
+    }
+
+    limits {
+        max_transfer: 10000,
+        max_total: 10000000,
+        max_share_percent: 50
+    }
+
+    event Transfer(amount: Decimal);
+    event Funded(amount: Decimal);
+
+    init(name: String, amount: Decimal) -> Component {
+        let parcel = resource(name, amount);
+        return instantiate(Self {
+            store: Store::from(parcel),
+            total: amount,
+            owner: caller(),
+        });
+    }
+
+    method balance() -> Decimal {
+        return self.store.amount();
+    }
+
+    method total_now() -> Decimal {
+        return self.total;
+    }
+
+    #[only(owner)]
+    method fund(amount: Decimal) {
+        require(amount > 0, "amount must be positive");
+        self.store.increase(amount);
+        self.total = self.total + amount;
+        emit Funded(amount);
+    }
+
+    #[only(owner)]
+    method reduce(amount: Decimal) {
+        require(amount > 0, "amount must be positive");
+        require(amount <= self.store.amount(), "insufficient balance");
+        self.store.decrease(amount);
+        self.total = self.total - amount;
+    }
+
+    method withdraw(amount: Decimal) -> Parcel {
+        require(amount > 0, "amount must be positive");
+        require(amount <= self.store.amount(), "insufficient balance");
+        emit Transfer(amount);
+        return self.store.take(amount);
+    }
+
+    method deposit(parcel: Parcel) {
+        self.store.put(parcel);
+    }
+
+    method receipt() -> Receipt {
+        return self.store.receipt();
+    }
+}
+
+// Itens únicos de inventário (equipamentos, figurinhas, ingressos):
+// cada item tem id próprio e só existe uma vez no sistema.
+component GloFyStdInventory {
+    state {
+        store: Store,
+        owner: String,
+    }
+
+    event ItemTaken(id: Decimal);
+
+    init(name: String, count: Decimal) -> Component {
+        let parcel = unique_items(name, count);
+        return instantiate(Self {
+            store: Store::from(parcel),
+            owner: caller(),
+        });
+    }
+
+    method count() -> Decimal {
+        return self.store.amount();
+    }
+
+    #[only(owner)]
+    method take_item(id: Decimal) -> Parcel {
+        emit ItemTaken(id);
+        return self.store.take_item(id);
+    }
+
+    method deposit(parcel: Parcel) {
+        self.store.put(parcel);
+    }
+
+    method receipt() -> Receipt {
+        return self.store.receipt();
+    }
+}

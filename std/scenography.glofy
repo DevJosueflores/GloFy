@@ -1,0 +1,37 @@
+// glofy::scenography — cenografia e cenarios montados, proprio GloFy, do zero.
+component GloFyStdScenography {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_sets_built(sets_built_per_work: Decimal, work_count: Decimal) -> Decimal { return sets_built_per_work * work_count; }
+    method average_sets_built(sets_built_readings: List<Decimal>) -> Decimal { require(sets_built_readings.len() > 0, "list must not be empty"); let total = 0; for entry in sets_built_readings { total = total + entry; } return total / sets_built_readings.len(); }
+    method sets_built_percent_of_target(current_sets_built: Decimal, target_sets_built: Decimal) -> Decimal { require(target_sets_built != 0, "target must not be zero"); return current_sets_built / target_sets_built * 100; }
+    method sets_built_label(value: Decimal) -> String { if (value >= 8) { return "alta"; } if (value >= 4) { return "moderada"; } if (value >= 2) { return "baixa"; } return "minima"; }
+    method monthly_sets_built(sets_built_value: Decimal) -> Decimal { return sets_built_value * 30; }
+}
+component GloFyStdScenographyRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method sets_built_per_hour(total_sets_built: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_sets_built / hours; }
+    method sets_built_change_percent(previous_sets_built: Decimal, current_sets_built: Decimal) -> Decimal { require(previous_sets_built != 0, "previous must not be zero"); return (current_sets_built - previous_sets_built) / previous_sets_built * 100; }
+    method average_daily_sets_built(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method sets_built_rate_label(rate: Decimal) -> String { if (rate >= 2) { return "alta"; } if (rate >= 1) { return "moderada"; } if (rate >= 0.4) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdScenographyGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_sets_built: Decimal, goal_sets_built: Decimal) -> Decimal { require(goal_sets_built != 0, "goal must not be zero"); return current_sets_built / goal_sets_built * 100; }
+    method remaining_sets_built(goal_sets_built: Decimal, current_sets_built: Decimal) -> Decimal { return goal_sets_built - current_sets_built; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_sets_built: Decimal, goal_sets_built: Decimal) -> Bool { return current_sets_built >= goal_sets_built; }
+}
+component GloFyStdScenographyReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_sets_built(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method sets_built_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method sets_built_range(highest_sets_built: Decimal, lowest_sets_built: Decimal) -> Decimal { return highest_sets_built - lowest_sets_built; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 8) { return "alta"; } if (average_value >= 4) { return "moderada"; } if (average_value >= 2) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

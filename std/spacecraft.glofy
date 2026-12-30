@@ -1,0 +1,40 @@
+// glofy::spacecraft — naves, orbitas e missoes, proprio GloFy, do zero.
+component GloFyStdSpacecraft {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_distance_km(orbits: Decimal, km_per_orbit: Decimal) -> Decimal { return orbits * km_per_orbit; }
+    method speed_km_per_second(distance_km: Decimal, seconds: Decimal) -> Decimal { require(seconds > 0, "seconds must be positive"); return distance_km / seconds; }
+    method fuel_left_percent(fuel_left_kg: Decimal, fuel_start_kg: Decimal) -> Decimal { require(fuel_start_kg != 0, "fuel_start_kg must not be zero"); return fuel_left_kg / fuel_start_kg * 100; }
+    method average_orbit_minutes(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method mission_label(days: Decimal) -> String { if (days >= 365) { return "longa"; } if (days >= 90) { return "media"; } if (days >= 30) { return "curta"; } return "rapida"; }
+}
+
+component GloFyStdSpacecraftRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method mission_per_hour(amount: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return amount / hours; }
+    method mission_per_day(amount: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return amount / days; }
+    method mission_capacity_percent(used: Decimal, capacity: Decimal) -> Decimal { require(capacity != 0, "capacity must not be zero"); return used / capacity * 100; }
+    method average_mission_per_shift(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method mission_capacity_label(percent: Decimal) -> String { if (percent >= 90) { return "critica"; } if (percent >= 70) { return "alta"; } if (percent >= 40) { return "moderada"; } return "baixa"; }
+}
+
+component GloFyStdSpacecraftGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method mission_goal_progress_percent(current: Decimal, goal: Decimal) -> Decimal { require(goal != 0, "goal must not be zero"); return current / goal * 100; }
+    method mission_remaining_to_goal(goal: Decimal, current: Decimal) -> Decimal { return goal - current; }
+    method mission_needed_per_day(remaining: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return remaining / days; }
+    method average_mission_daily_progress(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method mission_goal_reached(current: Decimal, goal: Decimal) -> Bool { return current >= goal; }
+}
+
+component GloFyStdSpacecraftReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method average_mission_score(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method best_mission_score(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for item in values { if (item > best) { best = item; } } return best; }
+    method mission_pass_percent(passed: Decimal, total: Decimal) -> Decimal { require(total != 0, "total must not be zero"); return passed / total * 100; }
+    method mission_review_label(score: Decimal) -> String { if (score >= 90) { return "excelente"; } if (score >= 75) { return "bom"; } if (score >= 60) { return "regular"; } return "fraco"; }
+    method mission_approved(score: Decimal) -> Bool { return score >= 60; }
+}

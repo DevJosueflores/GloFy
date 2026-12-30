@@ -1,0 +1,13 @@
+// glofy::soil — solo, umidade e nutrientes, proprio GloFy, do zero.
+component GloFyStdSoil {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method moisture_percent(water_kg: Decimal, dry_soil_kg: Decimal) -> Decimal { require(dry_soil_kg != 0, "dry_soil_kg must not be zero"); return water_kg / dry_soil_kg * 100; }
+    method ph_label(ph: Decimal) -> String { if (ph >= 8) { return "alcalino"; } if (ph >= 7) { return "neutro"; } if (ph >= 6) { return "levemente acido"; } return "acido"; }
+    method fertilizer_kg(area_ha: Decimal, kg_per_ha: Decimal) -> Decimal { return area_ha * kg_per_ha; }
+    method nutrient_per_ha(total_kg: Decimal, area_ha: Decimal) -> Decimal { require(area_ha > 0, "area_ha must be positive"); return total_kg / area_ha; }
+    method organic_matter_percent(organic_kg: Decimal, soil_kg: Decimal) -> Decimal { require(soil_kg != 0, "soil_kg must not be zero"); return organic_kg / soil_kg * 100; }
+    method moisture_gap(ideal_percent: Decimal, current_percent: Decimal) -> Decimal { return ideal_percent - current_percent; }
+    method good_ph(ph: Decimal) -> Bool { return ph >= 5.5 && ph <= 7.5; }
+    method topsoil_volume_m3(area_m2: Decimal) -> Decimal { return area_m2 * 0.2; }
+}

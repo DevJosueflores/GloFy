@@ -1,0 +1,10 @@
+// glofy::roman — algarismos romanos, próprio GloFy, do zero.
+component GloFyStdRoman {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+
+    method to_roman(n: Decimal) -> String { require(n >= 1 && n <= 3999, "out of range"); let values = [1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1]; let symbols = ["M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV", "I"]; let rest = n; let out = ""; let i = 0; while (i < values.len()) { while (rest >= values.get(i)) { out = out + symbols.get(i); rest = rest - values.get(i); } i = i + 1; } return out; }
+    method symbol_value(ch: String) -> Decimal { if (ch == "I") { return 1; } if (ch == "V") { return 5; } if (ch == "X") { return 10; } if (ch == "L") { return 50; } if (ch == "C") { return 100; } if (ch == "D") { return 500; } if (ch == "M") { return 1000; } return 0; }
+    method from_roman(text: String) -> Decimal { let total = 0; let i = 0; while (i < text.len()) { let cur = self.symbol_value(text.char_at(i)); let next = 0; if (i + 1 < text.len()) { next = self.symbol_value(text.char_at(i + 1)); } if (cur < next) { total = total - cur; } else { total = total + cur; } i = i + 1; } return total; }
+    method is_valid(text: String) -> Bool { let i = 0; while (i < text.len()) { if (self.symbol_value(text.char_at(i)) == 0) { return false; } i = i + 1; } return text.len() > 0; }
+}

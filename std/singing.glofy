@@ -1,0 +1,37 @@
+// glofy::singing — canto e vocalizes praticados, proprio GloFy, do zero.
+component GloFyStdSinging {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_vocal_exercises(vocal_exercises_per_work: Decimal, work_count: Decimal) -> Decimal { return vocal_exercises_per_work * work_count; }
+    method average_vocal_exercises(vocal_exercises_readings: List<Decimal>) -> Decimal { require(vocal_exercises_readings.len() > 0, "list must not be empty"); let total = 0; for entry in vocal_exercises_readings { total = total + entry; } return total / vocal_exercises_readings.len(); }
+    method vocal_exercises_percent_of_target(current_vocal_exercises: Decimal, target_vocal_exercises: Decimal) -> Decimal { require(target_vocal_exercises != 0, "target must not be zero"); return current_vocal_exercises / target_vocal_exercises * 100; }
+    method vocal_exercises_label(value: Decimal) -> String { if (value >= 40) { return "alta"; } if (value >= 20) { return "moderada"; } if (value >= 10) { return "baixa"; } return "minima"; }
+    method weekly_vocal_exercises(vocal_exercises_value: Decimal) -> Decimal { return vocal_exercises_value * 7; }
+}
+component GloFyStdSingingRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method vocal_exercises_per_hour(total_vocal_exercises: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_vocal_exercises / hours; }
+    method vocal_exercises_change_percent(previous_vocal_exercises: Decimal, current_vocal_exercises: Decimal) -> Decimal { require(previous_vocal_exercises != 0, "previous must not be zero"); return (current_vocal_exercises - previous_vocal_exercises) / previous_vocal_exercises * 100; }
+    method average_daily_vocal_exercises(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method vocal_exercises_rate_label(rate: Decimal) -> String { if (rate >= 10) { return "alta"; } if (rate >= 5) { return "moderada"; } if (rate >= 2) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdSingingGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_vocal_exercises: Decimal, goal_vocal_exercises: Decimal) -> Decimal { require(goal_vocal_exercises != 0, "goal must not be zero"); return current_vocal_exercises / goal_vocal_exercises * 100; }
+    method remaining_vocal_exercises(goal_vocal_exercises: Decimal, current_vocal_exercises: Decimal) -> Decimal { return goal_vocal_exercises - current_vocal_exercises; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_vocal_exercises: Decimal, goal_vocal_exercises: Decimal) -> Bool { return current_vocal_exercises >= goal_vocal_exercises; }
+}
+component GloFyStdSingingReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_vocal_exercises(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method vocal_exercises_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method vocal_exercises_range(highest_vocal_exercises: Decimal, lowest_vocal_exercises: Decimal) -> Decimal { return highest_vocal_exercises - lowest_vocal_exercises; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 40) { return "alta"; } if (average_value >= 20) { return "moderada"; } if (average_value >= 10) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

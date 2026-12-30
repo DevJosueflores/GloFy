@@ -1,0 +1,37 @@
+// glofy::sociology — sociologia e entrevistas de campo, proprio GloFy, do zero.
+component GloFyStdSociology {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_field_interviews(field_interviews_per_period: Decimal, period_count: Decimal) -> Decimal { return field_interviews_per_period * period_count; }
+    method average_field_interviews(field_interviews_readings: List<Decimal>) -> Decimal { require(field_interviews_readings.len() > 0, "list must not be empty"); let total = 0; for entry in field_interviews_readings { total = total + entry; } return total / field_interviews_readings.len(); }
+    method field_interviews_percent_of_target(current_field_interviews: Decimal, target_field_interviews: Decimal) -> Decimal { require(target_field_interviews != 0, "target must not be zero"); return current_field_interviews / target_field_interviews * 100; }
+    method field_interviews_label(value: Decimal) -> String { if (value >= 160) { return "alta"; } if (value >= 80) { return "moderada"; } if (value >= 40) { return "baixa"; } return "minima"; }
+    method monthly_field_interviews(field_interviews_value: Decimal) -> Decimal { return field_interviews_value * 30; }
+}
+component GloFyStdSociologyRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method field_interviews_per_hour(total_field_interviews: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_field_interviews / hours; }
+    method field_interviews_change_percent(previous_field_interviews: Decimal, current_field_interviews: Decimal) -> Decimal { require(previous_field_interviews != 0, "previous must not be zero"); return (current_field_interviews - previous_field_interviews) / previous_field_interviews * 100; }
+    method average_daily_field_interviews(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method field_interviews_rate_label(rate: Decimal) -> String { if (rate >= 40) { return "alta"; } if (rate >= 20) { return "moderada"; } if (rate >= 8) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdSociologyGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_field_interviews: Decimal, goal_field_interviews: Decimal) -> Decimal { require(goal_field_interviews != 0, "goal must not be zero"); return current_field_interviews / goal_field_interviews * 100; }
+    method remaining_field_interviews(goal_field_interviews: Decimal, current_field_interviews: Decimal) -> Decimal { return goal_field_interviews - current_field_interviews; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_field_interviews: Decimal, goal_field_interviews: Decimal) -> Bool { return current_field_interviews >= goal_field_interviews; }
+}
+component GloFyStdSociologyReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_field_interviews(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method field_interviews_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method field_interviews_range(highest_field_interviews: Decimal, lowest_field_interviews: Decimal) -> Decimal { return highest_field_interviews - lowest_field_interviews; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 160) { return "alta"; } if (average_value >= 80) { return "moderada"; } if (average_value >= 40) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}
