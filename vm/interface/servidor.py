@@ -30,7 +30,7 @@ PORT = 8798
 # ISO grande esparsa sob demanda: o arquivo fica no disco do
 # hospedeiro (upload em fluxo) e a camada x86 em GloFy so recebe
 # os setores que o convidado pede (estado precisa_setor).
-ISO_MAX = 8 * 1024 * 1024 * 1024
+ISO_MAX = 16 * 1024 * 1024 * 1024
 # Limites sãos do loop determinístico (rerun a cada entrada nova):
 # quadros/respostas de rede, setores de HD sob demanda e áudio.
 REDE_MAX_QUADROS = 256
@@ -816,7 +816,7 @@ def _analisar_painel_extra(saida, estado):
 
 def bootar_iso_arquivo(caminho, nome, ram_paginas=256, maquina=None,
                        ram_gb=16, cfg=None):
-    """Boota ISO de qualquer tamanho (ate 8 GiB) entregando a
+    """Boota ISO de qualquer tamanho (ate 16 GiB) entregando a
     camada x86 em GloFy somente os setores pedidos pelo
     convidado. Quem analisa El Torito e boota e a GloFy; esta
     casca so le setores do arquivo sob demanda."""
@@ -824,7 +824,7 @@ def bootar_iso_arquivo(caminho, nome, ram_paginas=256, maquina=None,
     if total == 0:
         return {"erro": "arquivo vazio"}
     if total > ISO_MAX:
-        return {"erro": "ISO maior que 8 GiB (teto atual da interface)"}
+        return {"erro": "ISO maior que 16 GiB (teto atual da interface)"}
     ram_gb = max(1, min(2048, int(ram_gb or 2048)))
     # RAM montada em GB vira limite de paginas esparsas de 4 KiB
     ram_paginas = min(536870912, ram_gb * 262144)
@@ -936,10 +936,19 @@ def bootar_iso_arquivo(caminho, nome, ram_paginas=256, maquina=None,
             if m:
                 lba = int(m.group(1))
                 if lba not in fornecidos and lba * setor < total:
+                    # prefetch contiguo: ISO de SO pede milhares de
+                    # setores em sequencia; entregar 512 de uma vez
+                    # evita rerun quadratico setor a setor
                     with open(caminho, "rb") as f:
-                        f.seek(lba * setor)
-                        dados = f.read(setor)
-                    fornecidos[lba] = dados.ljust(setor, b"\0")
+                        for extra in range(lba, lba + 512):
+                            if extra * setor >= total:
+                                break
+                            if extra in fornecidos:
+                                continue
+                            f.seek(extra * setor)
+                            dados = f.read(setor)
+                            fornecidos[extra] = dados.ljust(
+                                setor, b"\0")
                     entrada_nova = True
 
             # Setor de HD sob demanda: lê do .img e injeta linha H
@@ -1206,11 +1215,11 @@ class Handler(BaseHTTPRequestHandler):
         tamanho = int(self.headers.get("Content-Length", 0))
         if self.path == "/api/iso":
             # upload em fluxo para arquivo temporario (ISO grande
-            # nao fica na memoria); teto 8 GiB
+            # nao fica na memoria); teto 16 GiB
             nome = self.headers.get("X-Filename", "imagem.iso")
             if tamanho > ISO_MAX:
                 self.responder(json.dumps(
-                    {"erro": "ISO maior que 8 GiB (teto atual)"}))
+                    {"erro": "ISO maior que 16 GiB (teto atual)"}))
                 return
             with tempfile.NamedTemporaryFile("wb", suffix=".iso",
                                              delete=False) as f:

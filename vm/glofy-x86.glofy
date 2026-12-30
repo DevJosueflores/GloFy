@@ -4440,8 +4440,15 @@ component MaquinaX86 {
             self.reg64_escrever(5, 64, lo, hi);
             return true;
         }
-        if (op == 204) {
-            if (!self.entregar_interrupcao(3)) {
+        if (op == 204 || op == 241) {
+            // CC=int3, F1=int1 (debug break do bootmgfw do Windows)
+            let vetor_dbg = 3;
+            if (op == 241) { vetor_dbg = 1; }
+            if (!self.entregar_interrupcao(vetor_dbg)) {
+                if (self.efi_ativo > 0) {
+                    // firmware EFI tem handler padrao que retorna
+                    return true;
+                }
                 self.armadilha("int3 sem IDT | int3 without IDT");
                 return false;
             }
