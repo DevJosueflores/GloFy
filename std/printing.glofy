@@ -1,0 +1,13 @@
+// glofy::printing — impressao, papel e tiragem, proprio GloFy, do zero.
+component GloFyStdPrinting {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method sheets_needed(copies: Decimal, pages_per_copy: Decimal) -> Decimal { return copies * pages_per_copy; }
+    method paper_packs(sheets: Decimal, sheets_per_pack: Decimal) -> Decimal { require(sheets_per_pack > 0, "sheets_per_pack must be positive"); let units = 0; let covered = 0; while (covered < sheets) { covered = covered + sheets_per_pack; units = units + 1; } return units; }
+    method print_cost(pages: Decimal, cost_per_page: Decimal) -> Decimal { return pages * cost_per_page; }
+    method color_pages_percent(color_pages: Decimal, total_pages: Decimal) -> Decimal { require(total_pages != 0, "total_pages must not be zero"); return color_pages / total_pages * 100; }
+    method run_label(copies: Decimal) -> String { if (copies >= 5000) { return "industrial"; } if (copies >= 1000) { return "grande"; } if (copies >= 200) { return "media"; } return "pequena"; }
+    method minutes_for_run(pages: Decimal, pages_per_minute: Decimal) -> Decimal { require(pages_per_minute > 0, "pages_per_minute must be positive"); return pages / pages_per_minute; }
+    method sheets_left(pack_sheets: Decimal, sheets_used: Decimal) -> Decimal { return pack_sheets - sheets_used; }
+    method bulk_run(copies: Decimal) -> Bool { return copies >= 1000; }
+}

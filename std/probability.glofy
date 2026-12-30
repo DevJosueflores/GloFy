@@ -1,0 +1,16 @@
+// glofy::probability — probabilidade, próprio GloFy, do zero.
+component GloFyStdProbability {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+
+    method factorial(n: Decimal) -> Decimal { let t = 1; let i = 2; while (i <= n) { t = t * i; i = i + 1; } return t; }
+    method combinations(n: Decimal, k: Decimal) -> Decimal { return self.factorial(n) / (self.factorial(k) * self.factorial(n - k)); }
+    method permutations(n: Decimal, k: Decimal) -> Decimal { return self.factorial(n) / self.factorial(n - k); }
+    method percent(part: Decimal, total: Decimal) -> Decimal { require(total != 0, "zero total"); return part / total * 100; }
+    method expected_value(values: List<Decimal>, probs: List<Decimal>) -> Decimal { let t = 0; let i = 0; while (i < values.len() && i < probs.len()) { t = t + values.get(i) * probs.get(i); i = i + 1; } return t; }
+    method complement(p: Decimal) -> Decimal { return 1 - p; }
+    method both(p: Decimal, q: Decimal) -> Decimal { return p * q; }
+    method either(p: Decimal, q: Decimal) -> Decimal { return p + q - p * q; }
+    method dice_at_least(target: Decimal, sides: Decimal) -> Decimal { return (sides - target + 1) / sides; }
+    method coin_heads(k: Decimal, n: Decimal) -> Decimal { let t = 1; let i = 0; while (i < n) { t = t / 2; i = i + 1; } return self.combinations(n, k) * t; }
+}

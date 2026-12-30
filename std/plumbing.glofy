@@ -1,0 +1,13 @@
+// glofy::plumbing — encanamento, tubos e pressao, proprio GloFy, do zero.
+component GloFyStdPlumbing {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method pipe_volume_liters(length_m: Decimal, liters_per_meter: Decimal) -> Decimal { return length_m * liters_per_meter; }
+    method flow_liters_per_minute(volume_liters: Decimal, minutes: Decimal) -> Decimal { require(minutes > 0, "minutes must be positive"); return volume_liters / minutes; }
+    method pressure_label(kpa: Decimal) -> String { if (kpa >= 500) { return "alta"; } if (kpa >= 300) { return "ideal"; } if (kpa >= 150) { return "baixa"; } return "minima"; }
+    method good_pressure_kpa(kpa: Decimal) -> Bool { return kpa >= 200 && kpa <= 500; }
+    method total_pipe_m(cold_pipe_m: Decimal, hot_pipe_m: Decimal) -> Decimal { return cold_pipe_m + hot_pipe_m; }
+    method pressure_drop_kpa(inlet_kpa: Decimal, outlet_kpa: Decimal) -> Decimal { return inlet_kpa - outlet_kpa; }
+    method pipe_lengths_needed(total_m: Decimal, length_per_piece_m: Decimal) -> Decimal { require(length_per_piece_m > 0, "length_per_piece_m must be positive"); let full = (total_m - total_m % length_per_piece_m) / length_per_piece_m; if (total_m % length_per_piece_m > 0) { return full + 1; } return full; }
+    method daily_water_liters(people: Decimal, liters_per_person: Decimal) -> Decimal { return people * liters_per_person; }
+}

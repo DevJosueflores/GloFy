@@ -1,0 +1,37 @@
+// glofy::quasars — quasares, nucleos galacticos ativos, proprio GloFy, do zero.
+component GloFyStdQuasars {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_distance_billion_light_years(distance_billion_light_years_per_unit: Decimal, unit_count: Decimal) -> Decimal { return distance_billion_light_years_per_unit * unit_count; }
+    method average_distance_billion_light_years(distance_billion_light_years_readings: List<Decimal>) -> Decimal { require(distance_billion_light_years_readings.len() > 0, "list must not be empty"); let total = 0; for entry in distance_billion_light_years_readings { total = total + entry; } return total / distance_billion_light_years_readings.len(); }
+    method distance_billion_light_years_percent_of_reference(current_distance_billion_light_years: Decimal, reference_distance_billion_light_years: Decimal) -> Decimal { require(reference_distance_billion_light_years != 0, "reference must not be zero"); return current_distance_billion_light_years / reference_distance_billion_light_years * 100; }
+    method distance_billion_light_years_label(value: Decimal) -> String { if (value >= 12) { return "alta"; } if (value >= 6) { return "moderada"; } if (value >= 1) { return "baixa"; } return "minima"; }
+    method million_light_years_from_billion(value: Decimal) -> Decimal { return value * 1000; }
+}
+component GloFyStdQuasarsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method distance_billion_light_years_per_day(total_distance_billion_light_years: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return total_distance_billion_light_years / days; }
+    method distance_billion_light_years_change_percent(previous_distance_billion_light_years: Decimal, current_distance_billion_light_years: Decimal) -> Decimal { require(previous_distance_billion_light_years != 0, "previous must not be zero"); return (current_distance_billion_light_years - previous_distance_billion_light_years) / previous_distance_billion_light_years * 100; }
+    method average_daily_distance_billion_light_years(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method distance_billion_light_years_rate_label(rate: Decimal) -> String { if (rate >= 1.2) { return "alta"; } if (rate >= 0.6) { return "moderada"; } if (rate >= 0.1) { return "baixa"; } return "minima"; }
+    method rate_meets_reference(rate: Decimal, reference_rate: Decimal) -> Bool { return rate >= reference_rate; }
+}
+component GloFyStdQuasarsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_distance_billion_light_years: Decimal, goal_distance_billion_light_years: Decimal) -> Decimal { require(goal_distance_billion_light_years != 0, "goal must not be zero"); return current_distance_billion_light_years / goal_distance_billion_light_years * 100; }
+    method remaining_distance_billion_light_years(goal_distance_billion_light_years: Decimal, current_distance_billion_light_years: Decimal) -> Decimal { return goal_distance_billion_light_years - current_distance_billion_light_years; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_distance_billion_light_years: Decimal, goal_distance_billion_light_years: Decimal) -> Bool { return current_distance_billion_light_years >= goal_distance_billion_light_years; }
+}
+component GloFyStdQuasarsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_distance_billion_light_years(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method distance_billion_light_years_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method distance_billion_light_years_range(highest_distance_billion_light_years: Decimal, lowest_distance_billion_light_years: Decimal) -> Decimal { return highest_distance_billion_light_years - lowest_distance_billion_light_years; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 12) { return "alta"; } if (average_value >= 6) { return "moderada"; } if (average_value >= 1) { return "baixa"; } return "minima"; }
+    method matches_place(place_name: String, expected_name: String) -> Bool { return place_name.trim().lower() == expected_name.trim().lower(); }
+}

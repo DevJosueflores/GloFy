@@ -1,0 +1,15 @@
+// glofy::path — caminhos de arquivo, próprio GloFy, do zero.
+component GloFyStdPath {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+
+    method file_name(path: String) -> String { let parts = path.split("/"); return parts.get(parts.len() - 1); }
+    method extension(path: String) -> String { let parts = self.file_name(path).split("."); if (parts.len() < 2) { return ""; } return parts.get(parts.len() - 1); }
+    method stem(path: String) -> String { return self.file_name(path).split(".").get(0); }
+    method parent(path: String) -> String { let name = self.file_name(path); if (path.len() == name.len()) { return ""; } return path.substring(0, path.len() - name.len() - 1); }
+    method join(a: String, b: String) -> String { if (a.ends_with("/")) { return a + b; } return a + "/" + b; }
+    method is_absolute(path: String) -> Bool { return path.starts_with("/"); }
+    method depth(path: String) -> Decimal { return path.split("/").len(); }
+    method has_extension(path: String, ext: String) -> Bool { return self.extension(path) == ext; }
+    method is_hidden(path: String) -> Bool { return self.file_name(path).starts_with("."); }
+}

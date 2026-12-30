@@ -1,0 +1,37 @@
+// glofy::owls — corujas noturnas silenciosas, proprio GloFy, do zero.
+component GloFyStdOwls {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_wingspan_m(wingspan_m_per_unit: Decimal, unit_count: Decimal) -> Decimal { return wingspan_m_per_unit * unit_count; }
+    method average_wingspan_m(wingspan_m_readings: List<Decimal>) -> Decimal { require(wingspan_m_readings.len() > 0, "list must not be empty"); let total = 0; for entry in wingspan_m_readings { total = total + entry; } return total / wingspan_m_readings.len(); }
+    method wingspan_m_percent_of_reference(current_wingspan_m: Decimal, reference_wingspan_m: Decimal) -> Decimal { require(reference_wingspan_m != 0, "reference must not be zero"); return current_wingspan_m / reference_wingspan_m * 100; }
+    method wingspan_m_label(value: Decimal) -> String { if (value >= 1.8) { return "alta"; } if (value >= 1.2) { return "moderada"; } if (value >= 0.6) { return "baixa"; } return "minima"; }
+    method feet_from_meters(value: Decimal) -> Decimal { return value * 3.281; }
+}
+component GloFyStdOwlsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method wingspan_m_per_day(total_wingspan_m: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return total_wingspan_m / days; }
+    method wingspan_m_change_percent(previous_wingspan_m: Decimal, current_wingspan_m: Decimal) -> Decimal { require(previous_wingspan_m != 0, "previous must not be zero"); return (current_wingspan_m - previous_wingspan_m) / previous_wingspan_m * 100; }
+    method average_daily_wingspan_m(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method wingspan_m_rate_label(rate: Decimal) -> String { if (rate >= 0.18) { return "alta"; } if (rate >= 0.12) { return "moderada"; } if (rate >= 0.06) { return "baixa"; } return "minima"; }
+    method rate_meets_reference(rate: Decimal, reference_rate: Decimal) -> Bool { return rate >= reference_rate; }
+}
+component GloFyStdOwlsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_wingspan_m: Decimal, goal_wingspan_m: Decimal) -> Decimal { require(goal_wingspan_m != 0, "goal must not be zero"); return current_wingspan_m / goal_wingspan_m * 100; }
+    method remaining_wingspan_m(goal_wingspan_m: Decimal, current_wingspan_m: Decimal) -> Decimal { return goal_wingspan_m - current_wingspan_m; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_wingspan_m: Decimal, goal_wingspan_m: Decimal) -> Bool { return current_wingspan_m >= goal_wingspan_m; }
+}
+component GloFyStdOwlsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_wingspan_m(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method wingspan_m_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method wingspan_m_range(highest_wingspan_m: Decimal, lowest_wingspan_m: Decimal) -> Decimal { return highest_wingspan_m - lowest_wingspan_m; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 1.8) { return "alta"; } if (average_value >= 1.2) { return "moderada"; } if (average_value >= 0.6) { return "baixa"; } return "minima"; }
+    method matches_place(place_name: String, expected_name: String) -> Bool { return place_name.trim().lower() == expected_name.trim().lower(); }
+}

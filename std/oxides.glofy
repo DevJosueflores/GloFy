@@ -1,0 +1,37 @@
+// glofy::oxides — oxidos de elementos quimicos, proprio GloFy, do zero.
+component GloFyStdOxides {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_oxygen_percent(oxygen_percent_per_unit: Decimal, unit_count: Decimal) -> Decimal { return oxygen_percent_per_unit * unit_count; }
+    method average_oxygen_percent(oxygen_percent_readings: List<Decimal>) -> Decimal { require(oxygen_percent_readings.len() > 0, "list must not be empty"); let total = 0; for entry in oxygen_percent_readings { total = total + entry; } return total / oxygen_percent_readings.len(); }
+    method oxygen_percent_percent_of_reference(current_oxygen_percent: Decimal, reference_oxygen_percent: Decimal) -> Decimal { require(reference_oxygen_percent != 0, "reference must not be zero"); return current_oxygen_percent / reference_oxygen_percent * 100; }
+    method oxygen_percent_label(value: Decimal) -> String { if (value >= 60) { return "alta"; } if (value >= 40) { return "moderada"; } if (value >= 20) { return "baixa"; } return "minima"; }
+    method fraction_from_percent(value: Decimal) -> Decimal { return value * 0.01; }
+}
+component GloFyStdOxidesRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method oxygen_percent_per_day(total_oxygen_percent: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return total_oxygen_percent / days; }
+    method oxygen_percent_change_percent(previous_oxygen_percent: Decimal, current_oxygen_percent: Decimal) -> Decimal { require(previous_oxygen_percent != 0, "previous must not be zero"); return (current_oxygen_percent - previous_oxygen_percent) / previous_oxygen_percent * 100; }
+    method average_daily_oxygen_percent(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method oxygen_percent_rate_label(rate: Decimal) -> String { if (rate >= 6) { return "alta"; } if (rate >= 4) { return "moderada"; } if (rate >= 2) { return "baixa"; } return "minima"; }
+    method rate_meets_reference(rate: Decimal, reference_rate: Decimal) -> Bool { return rate >= reference_rate; }
+}
+component GloFyStdOxidesGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_oxygen_percent: Decimal, goal_oxygen_percent: Decimal) -> Decimal { require(goal_oxygen_percent != 0, "goal must not be zero"); return current_oxygen_percent / goal_oxygen_percent * 100; }
+    method remaining_oxygen_percent(goal_oxygen_percent: Decimal, current_oxygen_percent: Decimal) -> Decimal { return goal_oxygen_percent - current_oxygen_percent; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_oxygen_percent: Decimal, goal_oxygen_percent: Decimal) -> Bool { return current_oxygen_percent >= goal_oxygen_percent; }
+}
+component GloFyStdOxidesReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_oxygen_percent(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method oxygen_percent_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method oxygen_percent_range(highest_oxygen_percent: Decimal, lowest_oxygen_percent: Decimal) -> Decimal { return highest_oxygen_percent - lowest_oxygen_percent; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 60) { return "alta"; } if (average_value >= 40) { return "moderada"; } if (average_value >= 20) { return "baixa"; } return "minima"; }
+    method matches_place(place_name: String, expected_name: String) -> Bool { return place_name.trim().lower() == expected_name.trim().lower(); }
+}

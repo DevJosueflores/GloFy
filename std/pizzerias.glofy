@@ -1,0 +1,37 @@
+// glofy::pizzerias — pizzarias, proprio GloFy, do zero.
+component GloFyStdPizzerias {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_pizzas(per_item_pizzas: Decimal, item_count: Decimal) -> Decimal { return per_item_pizzas * item_count; }
+    method average_pizzas(pizzas_readings: List<Decimal>) -> Decimal { require(pizzas_readings.len() > 0, "list must not be empty"); let total = 0; for entry in pizzas_readings { total = total + entry; } return total / pizzas_readings.len(); }
+    method pizzas_percent_of_target(current_pizzas: Decimal, target_pizzas: Decimal) -> Decimal { require(target_pizzas != 0, "target must not be zero"); return current_pizzas / target_pizzas * 100; }
+    method pizzas_label(value: Decimal) -> String { if (value >= 450) { return "alta"; } if (value >= 225) { return "moderada"; } if (value >= 90) { return "baixa"; } return "minima"; }
+    method box_count_needed(pizzas_value: Decimal) -> Decimal { return pizzas_value * 1; }
+}
+component GloFyStdPizzeriasRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method pizzas_per_hour(total_pizzas: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_pizzas / hours; }
+    method pizzas_change_percent(previous_pizzas: Decimal, current_pizzas: Decimal) -> Decimal { require(previous_pizzas != 0, "previous must not be zero"); return (current_pizzas - previous_pizzas) / previous_pizzas * 100; }
+    method average_daily_pizzas(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method pizzas_rate_label(rate: Decimal) -> String { if (rate >= 45) { return "alta"; } if (rate >= 22.5) { return "moderada"; } if (rate >= 9) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdPizzeriasGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_pizzas: Decimal, goal_pizzas: Decimal) -> Decimal { require(goal_pizzas != 0, "goal must not be zero"); return current_pizzas / goal_pizzas * 100; }
+    method remaining_pizzas(goal_pizzas: Decimal, current_pizzas: Decimal) -> Decimal { return goal_pizzas - current_pizzas; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_pizzas: Decimal, goal_pizzas: Decimal) -> Bool { return current_pizzas >= goal_pizzas; }
+}
+component GloFyStdPizzeriasReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_pizzas(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method pizzas_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method pizzas_range(highest_pizzas: Decimal, lowest_pizzas: Decimal) -> Decimal { return highest_pizzas - lowest_pizzas; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 450) { return "alta"; } if (average_value >= 225) { return "moderada"; } if (average_value >= 90) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

@@ -1,0 +1,37 @@
+// glofy::profilers — perfiladores e amostras coletadas, proprio GloFy, do zero.
+component GloFyStdProfilers {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_samples(samples_per_unit: Decimal, unit_count: Decimal) -> Decimal { return samples_per_unit * unit_count; }
+    method average_samples(samples_readings: List<Decimal>) -> Decimal { require(samples_readings.len() > 0, "list must not be empty"); let total = 0; for entry in samples_readings { total = total + entry; } return total / samples_readings.len(); }
+    method samples_percent_of_target(current_samples: Decimal, target_samples: Decimal) -> Decimal { require(target_samples != 0, "target must not be zero"); return current_samples / target_samples * 100; }
+    method samples_label(value: Decimal) -> String { if (value >= 10000) { return "alta"; } if (value >= 5000) { return "moderada"; } if (value >= 2000) { return "baixa"; } return "minima"; }
+    method samples_loss_estimate(samples_value: Decimal) -> Decimal { return samples_value * 0.01; }
+}
+component GloFyStdProfilersRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method samples_per_hour(total_samples: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_samples / hours; }
+    method samples_change_percent(previous_samples: Decimal, current_samples: Decimal) -> Decimal { require(previous_samples != 0, "previous must not be zero"); return (current_samples - previous_samples) / previous_samples * 100; }
+    method average_daily_samples(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method samples_rate_label(rate: Decimal) -> String { if (rate >= 1000) { return "alta"; } if (rate >= 500) { return "moderada"; } if (rate >= 200) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdProfilersGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_samples: Decimal, goal_samples: Decimal) -> Decimal { require(goal_samples != 0, "goal must not be zero"); return current_samples / goal_samples * 100; }
+    method remaining_samples(goal_samples: Decimal, current_samples: Decimal) -> Decimal { return goal_samples - current_samples; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_samples: Decimal, goal_samples: Decimal) -> Bool { return current_samples >= goal_samples; }
+}
+component GloFyStdProfilersReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_samples(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method samples_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method samples_range(highest_samples: Decimal, lowest_samples: Decimal) -> Decimal { return highest_samples - lowest_samples; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 10000) { return "alta"; } if (average_value >= 5000) { return "moderada"; } if (average_value >= 2000) { return "baixa"; } return "minima"; }
+    method matches_unit(unit_name: String, expected_name: String) -> Bool { return unit_name.trim().lower() == expected_name.trim().lower(); }
+}

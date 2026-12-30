@@ -1,0 +1,13 @@
+// glofy::painting — pintura, paredes e tinta, proprio GloFy, do zero.
+component GloFyStdPainting {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method wall_area_m2(width_m: Decimal, height_m: Decimal) -> Decimal { return width_m * height_m; }
+    method liters_needed(area_m2: Decimal, coverage_m2_per_liter: Decimal) -> Decimal { require(coverage_m2_per_liter > 0, "coverage_m2_per_liter must be positive"); return area_m2 / coverage_m2_per_liter; }
+    method cans_needed(liters: Decimal, liters_per_can: Decimal) -> Decimal { require(liters_per_can > 0, "liters_per_can must be positive"); let units = 0; let covered = 0; while (covered < liters) { covered = covered + liters_per_can; units = units + 1; } return units; }
+    method total_area_with_coats(area_m2: Decimal, coats: Decimal) -> Decimal { return area_m2 * coats; }
+    method painted_percent(painted_m2: Decimal, total_m2: Decimal) -> Decimal { require(total_m2 != 0, "total_m2 must not be zero"); return painted_m2 / total_m2 * 100; }
+    method area_left_m2(total_m2: Decimal, painted_m2: Decimal) -> Decimal { require(total_m2 >= painted_m2, "total_m2 must cover painted_m2"); return total_m2 - painted_m2; }
+    method room_label(area_m2: Decimal) -> String { if (area_m2 >= 120) { return "grande"; } if (area_m2 >= 60) { return "media"; } if (area_m2 >= 25) { return "pequena"; } return "minima"; }
+    method paint_cost(liters: Decimal, price_per_liter: Decimal) -> Decimal { return liters * price_per_liter; }
+}

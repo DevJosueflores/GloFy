@@ -1,0 +1,174 @@
+// glofy::quantum — computação quântica simulada própria GloFy.
+// Simulação honesta em computador comum: amplitudes reais de um
+// qubit e de um par emaranhado (estado de Bell), portas X/Z/H e
+// CNOT, probabilidades e medição com sorteio fornecido por quem
+// chama (roll entre 0 e 1). Não é hardware quântico real.
+// Precisão numérica de 6 casas decimais.
+component GloFyStdQubit {
+    state {
+        alpha: Decimal,
+        beta: Decimal,
+        owner: String,
+    }
+
+    init(alpha: Decimal, beta: Decimal) -> Component {
+        let total = alpha * alpha + beta * beta;
+        require(total > 0.999 && total < 1.001, "amplitudes must be normalized");
+        return instantiate(Self { alpha: alpha, beta: beta, owner: caller() });
+    }
+
+    method alpha_now() -> Decimal {
+        return self.alpha;
+    }
+
+    method beta_now() -> Decimal {
+        return self.beta;
+    }
+
+    method prob_zero() -> Decimal {
+        return self.mul6(self.alpha, self.alpha);
+    }
+
+    method prob_one() -> Decimal {
+        return self.mul6(self.beta, self.beta);
+    }
+
+    method apply_x() {
+        let tmp = self.alpha;
+        self.alpha = self.beta;
+        self.beta = tmp;
+    }
+
+    method apply_z() {
+        self.beta = 0 - self.beta;
+    }
+
+    method apply_hadamard() {
+        let factor = 0.707107;
+        let new_alpha = self.mul6(self.alpha + self.beta, factor);
+        let new_beta = self.mul6(self.alpha - self.beta, factor);
+        self.alpha = new_alpha;
+        self.beta = new_beta;
+    }
+
+    // Mede com sorteio fornecido (0 <= roll < 1) e colapsa o estado.
+    method measure(roll: Decimal) -> Decimal {
+        require(roll >= 0 && roll < 1, "roll must be between 0 and 1");
+        if (roll < self.prob_zero()) {
+            self.alpha = 1;
+            self.beta = 0;
+            return 0;
+        }
+        self.alpha = 0;
+        self.beta = 1;
+        return 1;
+    }
+
+    method trunc6(x: Decimal) -> Decimal {
+        return x - (x % 0.000001);
+    }
+
+    method mul6(a: Decimal, b: Decimal) -> Decimal {
+        return self.trunc6(a * b);
+    }
+}
+
+// Par de qubits com amplitudes reais a00, a01, a10, a11.
+component GloFyStdBellPair {
+    state {
+        a00: Decimal,
+        a01: Decimal,
+        a10: Decimal,
+        a11: Decimal,
+        owner: String,
+    }
+
+    init() -> Component {
+        return instantiate(Self {
+            a00: 1,
+            a01: 0,
+            a10: 0,
+            a11: 0,
+            owner: caller(),
+        });
+    }
+
+    method apply_hadamard_first() {
+        let factor = 0.707107;
+        let new_a00 = self.mul6(self.a00 + self.a10, factor);
+        let new_a10 = self.mul6(self.a00 - self.a10, factor);
+        let new_a01 = self.mul6(self.a01 + self.a11, factor);
+        let new_a11 = self.mul6(self.a01 - self.a11, factor);
+        self.a00 = new_a00;
+        self.a10 = new_a10;
+        self.a01 = new_a01;
+        self.a11 = new_a11;
+    }
+
+    method apply_cnot() {
+        let tmp = self.a10;
+        self.a10 = self.a11;
+        self.a11 = tmp;
+    }
+
+    method prob_00() -> Decimal {
+        return self.mul6(self.a00, self.a00);
+    }
+
+    method prob_01() -> Decimal {
+        return self.mul6(self.a01, self.a01);
+    }
+
+    method prob_10() -> Decimal {
+        return self.mul6(self.a10, self.a10);
+    }
+
+    method prob_11() -> Decimal {
+        return self.mul6(self.a11, self.a11);
+    }
+
+    // Emaranhado quando a00*a11 difere de a01*a10 (não fatorável).
+    method is_entangled() -> Bool {
+        let difference = self.mul6(self.a00, self.a11) - self.mul6(self.a01, self.a10);
+        if (difference < 0) {
+            difference = 0 - difference;
+        }
+        return difference > 0.000001;
+    }
+
+    method measure(roll: Decimal) -> String {
+        require(roll >= 0 && roll < 1, "roll must be between 0 and 1");
+        let limit = self.prob_00();
+        if (roll < limit) {
+            self.collapse(1, 0, 0, 0);
+            return "00";
+        }
+        limit = limit + self.prob_01();
+        if (roll < limit) {
+            self.collapse(0, 1, 0, 0);
+            return "01";
+        }
+        limit = limit + self.prob_10();
+        if (roll < limit) {
+            self.collapse(0, 0, 1, 0);
+            return "10";
+        }
+        self.collapse(0, 0, 0, 1);
+        return "11";
+    }
+
+    method collapse(v00: Decimal, v01: Decimal, v10: Decimal, v11: Decimal) {
+        self.a00 = v00;
+        self.a01 = v01;
+        self.a10 = v10;
+        self.a11 = v11;
+    }
+
+    method trunc6(x: Decimal) -> Decimal {
+        return x - (x % 0.000001);
+    }
+
+    method mul6(a: Decimal, b: Decimal) -> Decimal {
+        return self.trunc6(a * b);
+    }
+}

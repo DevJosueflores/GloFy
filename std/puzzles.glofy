@@ -1,0 +1,13 @@
+// glofy::puzzles — quebra-cabecas, pecas e solucao, proprio GloFy, do zero.
+component GloFyStdPuzzles {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_pieces(rows: Decimal, columns: Decimal) -> Decimal { return rows * columns; }
+    method done_percent(placed_pieces: Decimal, total_pieces: Decimal) -> Decimal { require(total_pieces != 0, "total_pieces must not be zero"); return placed_pieces / total_pieces * 100; }
+    method pieces_left(total_pieces: Decimal, placed_pieces: Decimal) -> Decimal { require(total_pieces >= placed_pieces, "total_pieces must cover placed_pieces"); return total_pieces - placed_pieces; }
+    method pieces_per_hour(placed_pieces: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return placed_pieces / hours; }
+    method hours_to_finish(pieces_left: Decimal, pieces_per_hour: Decimal) -> Decimal { require(pieces_per_hour > 0, "pieces_per_hour must be positive"); let periods = 0; let reached = 0; while (reached < pieces_left) { reached = reached + pieces_per_hour; periods = periods + 1; } return periods; }
+    method puzzle_label(pieces: Decimal) -> String { if (pieces >= 3000) { return "enorme"; } if (pieces >= 1500) { return "grande"; } if (pieces >= 750) { return "medio"; } return "pequeno"; }
+    method pieces_this_week(daily_pieces: List<Decimal>) -> Decimal { let total = 0; for item in daily_pieces { total = total + item; } return total; }
+    method almost_done(done_percent: Decimal) -> Bool { return done_percent >= 90; }
+}

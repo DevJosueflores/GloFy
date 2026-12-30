@@ -1,0 +1,13 @@
+// glofy::photography — fotografia, luz e composicao, proprio GloFy, do zero.
+component GloFyStdPhotography {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method megapixels(width_px: Decimal, height_px: Decimal) -> Decimal { return width_px * height_px * 0.000001; }
+    method aspect_ratio(width: Decimal, height: Decimal) -> Decimal { require(height != 0, "height must not be zero"); return width / height; }
+    method shutter_seconds(denominator: Decimal) -> Decimal { require(denominator > 0, "denominator must be positive"); return 1 / denominator; }
+    method sharp_photos_percent(sharp: Decimal, total_shots: Decimal) -> Decimal { require(total_shots != 0, "total_shots must not be zero"); return sharp / total_shots * 100; }
+    method storage_mb(photos: Decimal, mb_per_photo: Decimal) -> Decimal { return photos * mb_per_photo; }
+    method lens_label(focal_mm: Decimal) -> String { if (focal_mm >= 135) { return "tele longa"; } if (focal_mm >= 85) { return "retrato"; } if (focal_mm >= 35) { return "normal"; } if (focal_mm >= 18) { return "grande angular"; } return "ultra angular"; }
+    method photos_to_delete(total_shots: Decimal, keepers: Decimal) -> Decimal { return total_shots - keepers; }
+    method handheld_safe(shutter_denominator: Decimal) -> Bool { return shutter_denominator <= 60; }
+}

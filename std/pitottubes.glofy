@@ -1,0 +1,37 @@
+// glofy::pitottubes — tubos de pitot e pressao dinamica, proprio GloFy, do zero.
+component GloFyStdPitottubes {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_pascals(pascals_per_unit: Decimal, unit_count: Decimal) -> Decimal { return pascals_per_unit * unit_count; }
+    method average_pascals(pascals_readings: List<Decimal>) -> Decimal { require(pascals_readings.len() > 0, "list must not be empty"); let total = 0; for entry in pascals_readings { total = total + entry; } return total / pascals_readings.len(); }
+    method pascals_percent_of_target(current_pascals: Decimal, target_pascals: Decimal) -> Decimal { require(target_pascals != 0, "target must not be zero"); return current_pascals / target_pascals * 100; }
+    method pascals_label(value: Decimal) -> String { if (value >= 10000) { return "alta"; } if (value >= 5000) { return "moderada"; } if (value >= 2000) { return "baixa"; } return "minima"; }
+    method pascals_loss_estimate(pascals_value: Decimal) -> Decimal { return pascals_value * 0.01; }
+}
+component GloFyStdPitottubesRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method pascals_per_hour(total_pascals: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_pascals / hours; }
+    method pascals_change_percent(previous_pascals: Decimal, current_pascals: Decimal) -> Decimal { require(previous_pascals != 0, "previous must not be zero"); return (current_pascals - previous_pascals) / previous_pascals * 100; }
+    method average_daily_pascals(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method pascals_rate_label(rate: Decimal) -> String { if (rate >= 1000) { return "alta"; } if (rate >= 500) { return "moderada"; } if (rate >= 200) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdPitottubesGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_pascals: Decimal, goal_pascals: Decimal) -> Decimal { require(goal_pascals != 0, "goal must not be zero"); return current_pascals / goal_pascals * 100; }
+    method remaining_pascals(goal_pascals: Decimal, current_pascals: Decimal) -> Decimal { return goal_pascals - current_pascals; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_pascals: Decimal, goal_pascals: Decimal) -> Bool { return current_pascals >= goal_pascals; }
+}
+component GloFyStdPitottubesReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_pascals(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method pascals_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method pascals_range(highest_pascals: Decimal, lowest_pascals: Decimal) -> Decimal { return highest_pascals - lowest_pascals; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 10000) { return "alta"; } if (average_value >= 5000) { return "moderada"; } if (average_value >= 2000) { return "baixa"; } return "minima"; }
+    method matches_unit(unit_name: String, expected_name: String) -> Bool { return unit_name.trim().lower() == expected_name.trim().lower(); }
+}

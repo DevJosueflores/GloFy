@@ -1,0 +1,37 @@
+// glofy::periodontics — periodontia e bolsas gengivais, proprio GloFy, do zero.
+component GloFyStdPeriodontics {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_pocket_mm(pocket_mm_per_case: Decimal, case_count: Decimal) -> Decimal { return pocket_mm_per_case * case_count; }
+    method average_pocket_mm(pocket_mm_readings: List<Decimal>) -> Decimal { require(pocket_mm_readings.len() > 0, "list must not be empty"); let total = 0; for entry in pocket_mm_readings { total = total + entry; } return total / pocket_mm_readings.len(); }
+    method pocket_mm_percent_of_target(current_pocket_mm: Decimal, target_pocket_mm: Decimal) -> Decimal { require(target_pocket_mm != 0, "target must not be zero"); return current_pocket_mm / target_pocket_mm * 100; }
+    method pocket_mm_label(value: Decimal) -> String { if (value >= 8) { return "alta"; } if (value >= 4) { return "moderada"; } if (value >= 2) { return "baixa"; } return "minima"; }
+    method weekly_pocket_mm(pocket_mm_value: Decimal) -> Decimal { return pocket_mm_value * 7; }
+}
+component GloFyStdPeriodonticsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method pocket_mm_per_hour(total_pocket_mm: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_pocket_mm / hours; }
+    method pocket_mm_change_percent(previous_pocket_mm: Decimal, current_pocket_mm: Decimal) -> Decimal { require(previous_pocket_mm != 0, "previous must not be zero"); return (current_pocket_mm - previous_pocket_mm) / previous_pocket_mm * 100; }
+    method average_daily_pocket_mm(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method pocket_mm_rate_label(rate: Decimal) -> String { if (rate >= 2) { return "alta"; } if (rate >= 1) { return "moderada"; } if (rate >= 0.4) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdPeriodonticsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_pocket_mm: Decimal, goal_pocket_mm: Decimal) -> Decimal { require(goal_pocket_mm != 0, "goal must not be zero"); return current_pocket_mm / goal_pocket_mm * 100; }
+    method remaining_pocket_mm(goal_pocket_mm: Decimal, current_pocket_mm: Decimal) -> Decimal { return goal_pocket_mm - current_pocket_mm; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_pocket_mm: Decimal, goal_pocket_mm: Decimal) -> Bool { return current_pocket_mm >= goal_pocket_mm; }
+}
+component GloFyStdPeriodonticsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_pocket_mm(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method pocket_mm_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method pocket_mm_range(highest_pocket_mm: Decimal, lowest_pocket_mm: Decimal) -> Decimal { return highest_pocket_mm - lowest_pocket_mm; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 8) { return "alta"; } if (average_value >= 4) { return "moderada"; } if (average_value >= 2) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

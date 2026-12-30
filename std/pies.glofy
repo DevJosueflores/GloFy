@@ -1,0 +1,37 @@
+// glofy::pies — tortas, proprio GloFy, do zero.
+component GloFyStdPies {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_slices(per_item_slices: Decimal, item_count: Decimal) -> Decimal { return per_item_slices * item_count; }
+    method average_slices(slices_readings: List<Decimal>) -> Decimal { require(slices_readings.len() > 0, "list must not be empty"); let total = 0; for entry in slices_readings { total = total + entry; } return total / slices_readings.len(); }
+    method slices_percent_of_target(current_slices: Decimal, target_slices: Decimal) -> Decimal { require(target_slices != 0, "target must not be zero"); return current_slices / target_slices * 100; }
+    method slices_label(value: Decimal) -> String { if (value >= 40) { return "alta"; } if (value >= 20) { return "moderada"; } if (value >= 8) { return "baixa"; } return "minima"; }
+    method filling_grams_needed(slices_value: Decimal) -> Decimal { return slices_value * 45; }
+}
+component GloFyStdPiesRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method slices_per_hour(total_slices: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_slices / hours; }
+    method slices_change_percent(previous_slices: Decimal, current_slices: Decimal) -> Decimal { require(previous_slices != 0, "previous must not be zero"); return (current_slices - previous_slices) / previous_slices * 100; }
+    method average_daily_slices(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method slices_rate_label(rate: Decimal) -> String { if (rate >= 4) { return "alta"; } if (rate >= 2) { return "moderada"; } if (rate >= 0.8) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdPiesGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_slices: Decimal, goal_slices: Decimal) -> Decimal { require(goal_slices != 0, "goal must not be zero"); return current_slices / goal_slices * 100; }
+    method remaining_slices(goal_slices: Decimal, current_slices: Decimal) -> Decimal { return goal_slices - current_slices; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_slices: Decimal, goal_slices: Decimal) -> Bool { return current_slices >= goal_slices; }
+}
+component GloFyStdPiesReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_slices(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method slices_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method slices_range(highest_slices: Decimal, lowest_slices: Decimal) -> Decimal { return highest_slices - lowest_slices; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 40) { return "alta"; } if (average_value >= 20) { return "moderada"; } if (average_value >= 8) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

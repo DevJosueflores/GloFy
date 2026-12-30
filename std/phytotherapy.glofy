@@ -1,0 +1,37 @@
+// glofy::phytotherapy — fitoterapia e extratos vegetais, proprio GloFy, do zero.
+component GloFyStdPhytotherapy {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_extract_ml(extract_ml_per_session: Decimal, session_count: Decimal) -> Decimal { return extract_ml_per_session * session_count; }
+    method average_extract_ml(extract_ml_readings: List<Decimal>) -> Decimal { require(extract_ml_readings.len() > 0, "list must not be empty"); let total = 0; for entry in extract_ml_readings { total = total + entry; } return total / extract_ml_readings.len(); }
+    method extract_ml_percent_of_target(current_extract_ml: Decimal, target_extract_ml: Decimal) -> Decimal { require(target_extract_ml != 0, "target must not be zero"); return current_extract_ml / target_extract_ml * 100; }
+    method extract_ml_label(value: Decimal) -> String { if (value >= 60) { return "alta"; } if (value >= 30) { return "moderada"; } if (value >= 15) { return "baixa"; } return "minima"; }
+    method monthly_extract_ml(extract_ml_value: Decimal) -> Decimal { return extract_ml_value * 30; }
+}
+component GloFyStdPhytotherapyRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method extract_ml_per_hour(total_extract_ml: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_extract_ml / hours; }
+    method extract_ml_change_percent(previous_extract_ml: Decimal, current_extract_ml: Decimal) -> Decimal { require(previous_extract_ml != 0, "previous must not be zero"); return (current_extract_ml - previous_extract_ml) / previous_extract_ml * 100; }
+    method average_daily_extract_ml(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method extract_ml_rate_label(rate: Decimal) -> String { if (rate >= 15) { return "alta"; } if (rate >= 7.5) { return "moderada"; } if (rate >= 3) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdPhytotherapyGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_extract_ml: Decimal, goal_extract_ml: Decimal) -> Decimal { require(goal_extract_ml != 0, "goal must not be zero"); return current_extract_ml / goal_extract_ml * 100; }
+    method remaining_extract_ml(goal_extract_ml: Decimal, current_extract_ml: Decimal) -> Decimal { return goal_extract_ml - current_extract_ml; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_extract_ml: Decimal, goal_extract_ml: Decimal) -> Bool { return current_extract_ml >= goal_extract_ml; }
+}
+component GloFyStdPhytotherapyReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_extract_ml(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method extract_ml_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method extract_ml_range(highest_extract_ml: Decimal, lowest_extract_ml: Decimal) -> Decimal { return highest_extract_ml - lowest_extract_ml; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 60) { return "alta"; } if (average_value >= 30) { return "moderada"; } if (average_value >= 15) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

@@ -1,0 +1,37 @@
+// glofy::pharmacies — farmacias e dispensacao, proprio GloFy, do zero.
+component GloFyStdPharmacies {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method prescriptions_filled_per_hour(prescriptions: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return prescriptions / hours; }
+    method prescriptions_per_pharmacists(prescriptions: Decimal, pharmacists: Decimal) -> Decimal { require(pharmacists > 0, "pharmacists must be positive"); return prescriptions / pharmacists; }
+    method shelves_use_percent(used_shelves: Decimal, total_shelves: Decimal) -> Decimal { require(total_shelves != 0, "total_shelves must not be zero"); return used_shelves / total_shelves * 100; }
+    method average_prescriptions_per_day(prescriptions_per_day_readings: List<Decimal>) -> Decimal { require(prescriptions_per_day_readings.len() > 0, "list must not be empty"); let total = 0; for entry in prescriptions_per_day_readings { total = total + entry; } return total / prescriptions_per_day_readings.len(); }
+    method prescriptions_per_day_label(value: Decimal) -> String { if (value >= 800) { return "alto"; } if (value >= 400) { return "medio"; } if (value >= 150) { return "baixo"; } return "minimo"; }
+}
+component GloFyStdPharmaciesRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method prescriptions_per_1000_people(prescriptions: Decimal, population: Decimal) -> Decimal { require(population > 0, "population must be positive"); return prescriptions / population * 1000; }
+    method daily_prescriptions(total_prescriptions: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return total_prescriptions / days; }
+    method completion_rate_percent(completed_prescriptions: Decimal, total_prescriptions: Decimal) -> Decimal { require(total_prescriptions != 0, "total_prescriptions must not be zero"); return completed_prescriptions / total_prescriptions * 100; }
+    method change_percent(current_prescriptions: Decimal, previous_prescriptions: Decimal) -> Decimal { require(previous_prescriptions != 0, "previous_prescriptions must not be zero"); return (current_prescriptions - previous_prescriptions) / previous_prescriptions * 100; }
+    method rate_meets_target(rate_percent: Decimal, target_percent: Decimal) -> Bool { return rate_percent >= target_percent; }
+}
+component GloFyStdPharmaciesGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method goal_progress_percent(current_prescriptions: Decimal, goal_prescriptions: Decimal) -> Decimal { require(goal_prescriptions != 0, "goal_prescriptions must not be zero"); return current_prescriptions / goal_prescriptions * 100; }
+    method prescriptions_left_to_goal(goal_prescriptions: Decimal, current_prescriptions: Decimal) -> Decimal { return goal_prescriptions - current_prescriptions; }
+    method prescriptions_needed_per_day(remaining_prescriptions: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return remaining_prescriptions / days; }
+    method projected_prescriptions(current_prescriptions: Decimal, prescriptions_per_day: Decimal, days: Decimal) -> Decimal { return current_prescriptions + prescriptions_per_day * days; }
+    method goal_reached(current_prescriptions: Decimal, goal_prescriptions: Decimal) -> Bool { return current_prescriptions >= goal_prescriptions; }
+}
+component GloFyStdPharmaciesReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method average_review_score(scores: List<Decimal>) -> Decimal { require(scores.len() > 0, "list must not be empty"); let total = 0; for entry in scores { total = total + entry; } return total / scores.len(); }
+    method highest_review_score(scores: List<Decimal>) -> Decimal { require(scores.len() > 0, "list must not be empty"); let best = scores.get(0); for entry in scores { if (entry > best) { best = entry; } } return best; }
+    method scores_at_least(scores: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in scores { if (entry >= threshold) { total = total + 1; } } return total; }
+    method approval_percent(approved_reviews: Decimal, total_reviews: Decimal) -> Decimal { require(total_reviews != 0, "total_reviews must not be zero"); return approved_reviews / total_reviews * 100; }
+    method review_label(score: Decimal) -> String { if (score >= 90) { return "excelente"; } if (score >= 75) { return "bom"; } if (score >= 60) { return "regular"; } return "fraco"; }
+}

@@ -1,0 +1,35 @@
+// glofy::random — aleatório com semente próprio GloFy, do zero.
+// Mesma semente, mesma sequência (reprodutível). Não serve para
+// segredo nem sorteio que exija imprevisibilidade real.
+component GloFyStdRandom {
+    state { seed: Decimal, owner: String, }
+    init(seed: Decimal) -> Component {
+        return instantiate(Self { seed: seed % 2147483647, owner: caller() });
+    }
+    method next() -> Decimal {
+        self.seed = (self.seed * 48271) % 2147483647;
+        if (self.seed <= 0) { self.seed = self.seed + 2147483646; }
+        return self.seed;
+    }
+    method range(low: Decimal, high: Decimal) -> Decimal {
+        require(high >= low, "empty range");
+        return low + self.next() % (high - low + 1);
+    }
+    method dice(sides: Decimal) -> Decimal { return self.range(1, sides); }
+    method coin() -> String { if (self.range(0, 1) == 0) { return "cara"; } return "coroa"; }
+    method pick(values: List<String>) -> String {
+        require(values.len() > 0, "pick from empty list");
+        return values.get(self.range(0, values.len() - 1));
+    }
+    method shuffle(values: List<Decimal>) -> List<Decimal> {
+        let out = []; for v in values { out.push(v); }
+        let i = out.len() - 1;
+        while (i > 0) {
+            let j = self.range(0, i);
+            let t = out.get(i); out[i] = out.get(j); out[j] = t;
+            i = i - 1;
+        }
+        return out;
+    }
+    method percent_chance(percent: Decimal) -> Bool { return self.range(1, 100) <= percent; }
+}

@@ -1,0 +1,13 @@
+// glofy::processor — processador, nucleos e frequencia, proprio GloFy, do zero.
+component GloFyStdProcessor {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_threads(cores: Decimal, threads_per_core: Decimal) -> Decimal { return cores * threads_per_core; }
+    method ghz_to_mhz(ghz: Decimal) -> Decimal { return ghz * 1000; }
+    method usage_percent(busy_cycles: Decimal, total_cycles: Decimal) -> Decimal { require(total_cycles != 0, "total_cycles must not be zero"); return busy_cycles / total_cycles * 100; }
+    method chip_label(cores: Decimal) -> String { if (cores >= 16) { return "extremo"; } if (cores >= 8) { return "forte"; } if (cores >= 4) { return "medio"; } return "basico"; }
+    method operations_per_second(ghz: Decimal, ops_per_cycle: Decimal) -> Decimal { return ghz * ops_per_cycle * 1000000000; }
+    method temperature_headroom_c(limit_c: Decimal, current_c: Decimal) -> Decimal { return limit_c - current_c; }
+    method cool_enough(celsius: Decimal) -> Bool { return celsius <= 85; }
+    method average_core_usage(core_usage: List<Decimal>) -> Decimal { require(core_usage.len() > 0, "list must not be empty"); let total = 0; for item in core_usage { total = total + item; } return total / core_usage.len(); }
+}

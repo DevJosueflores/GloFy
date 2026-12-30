@@ -1,0 +1,37 @@
+// glofy::publicpolicy — politicas publicas e programas ativos, proprio GloFy, do zero.
+component GloFyStdPublicpolicy {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_active_programs(active_programs_per_period: Decimal, period_count: Decimal) -> Decimal { return active_programs_per_period * period_count; }
+    method average_active_programs(active_programs_readings: List<Decimal>) -> Decimal { require(active_programs_readings.len() > 0, "list must not be empty"); let total = 0; for entry in active_programs_readings { total = total + entry; } return total / active_programs_readings.len(); }
+    method active_programs_percent_of_target(current_active_programs: Decimal, target_active_programs: Decimal) -> Decimal { require(target_active_programs != 0, "target must not be zero"); return current_active_programs / target_active_programs * 100; }
+    method active_programs_label(value: Decimal) -> String { if (value >= 50) { return "alta"; } if (value >= 25) { return "moderada"; } if (value >= 12.5) { return "baixa"; } return "minima"; }
+    method annual_active_programs(active_programs_value: Decimal) -> Decimal { return active_programs_value * 12; }
+}
+component GloFyStdPublicpolicyRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method active_programs_per_hour(total_active_programs: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_active_programs / hours; }
+    method active_programs_change_percent(previous_active_programs: Decimal, current_active_programs: Decimal) -> Decimal { require(previous_active_programs != 0, "previous must not be zero"); return (current_active_programs - previous_active_programs) / previous_active_programs * 100; }
+    method average_daily_active_programs(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method active_programs_rate_label(rate: Decimal) -> String { if (rate >= 12.5) { return "alta"; } if (rate >= 6.25) { return "moderada"; } if (rate >= 2.5) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdPublicpolicyGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_active_programs: Decimal, goal_active_programs: Decimal) -> Decimal { require(goal_active_programs != 0, "goal must not be zero"); return current_active_programs / goal_active_programs * 100; }
+    method remaining_active_programs(goal_active_programs: Decimal, current_active_programs: Decimal) -> Decimal { return goal_active_programs - current_active_programs; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_active_programs: Decimal, goal_active_programs: Decimal) -> Bool { return current_active_programs >= goal_active_programs; }
+}
+component GloFyStdPublicpolicyReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_active_programs(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method active_programs_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method active_programs_range(highest_active_programs: Decimal, lowest_active_programs: Decimal) -> Decimal { return highest_active_programs - lowest_active_programs; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 50) { return "alta"; } if (average_value >= 25) { return "moderada"; } if (average_value >= 12.5) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

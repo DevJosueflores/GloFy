@@ -1,0 +1,37 @@
+// glofy::painmedicine — medicina da dor e bloqueios, proprio GloFy, do zero.
+component GloFyStdPainmedicine {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_nerve_blocks(nerve_blocks_per_case: Decimal, case_count: Decimal) -> Decimal { return nerve_blocks_per_case * case_count; }
+    method average_nerve_blocks(nerve_blocks_readings: List<Decimal>) -> Decimal { require(nerve_blocks_readings.len() > 0, "list must not be empty"); let total = 0; for entry in nerve_blocks_readings { total = total + entry; } return total / nerve_blocks_readings.len(); }
+    method nerve_blocks_percent_of_target(current_nerve_blocks: Decimal, target_nerve_blocks: Decimal) -> Decimal { require(target_nerve_blocks != 0, "target must not be zero"); return current_nerve_blocks / target_nerve_blocks * 100; }
+    method nerve_blocks_label(value: Decimal) -> String { if (value >= 14) { return "alta"; } if (value >= 7) { return "moderada"; } if (value >= 3.5) { return "baixa"; } return "minima"; }
+    method weekly_nerve_blocks(nerve_blocks_value: Decimal) -> Decimal { return nerve_blocks_value * 7; }
+}
+component GloFyStdPainmedicineRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method nerve_blocks_per_hour(total_nerve_blocks: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_nerve_blocks / hours; }
+    method nerve_blocks_change_percent(previous_nerve_blocks: Decimal, current_nerve_blocks: Decimal) -> Decimal { require(previous_nerve_blocks != 0, "previous must not be zero"); return (current_nerve_blocks - previous_nerve_blocks) / previous_nerve_blocks * 100; }
+    method average_daily_nerve_blocks(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method nerve_blocks_rate_label(rate: Decimal) -> String { if (rate >= 3.5) { return "alta"; } if (rate >= 1.75) { return "moderada"; } if (rate >= 0.7) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdPainmedicineGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_nerve_blocks: Decimal, goal_nerve_blocks: Decimal) -> Decimal { require(goal_nerve_blocks != 0, "goal must not be zero"); return current_nerve_blocks / goal_nerve_blocks * 100; }
+    method remaining_nerve_blocks(goal_nerve_blocks: Decimal, current_nerve_blocks: Decimal) -> Decimal { return goal_nerve_blocks - current_nerve_blocks; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_nerve_blocks: Decimal, goal_nerve_blocks: Decimal) -> Bool { return current_nerve_blocks >= goal_nerve_blocks; }
+}
+component GloFyStdPainmedicineReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_nerve_blocks(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method nerve_blocks_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method nerve_blocks_range(highest_nerve_blocks: Decimal, lowest_nerve_blocks: Decimal) -> Decimal { return highest_nerve_blocks - lowest_nerve_blocks; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 14) { return "alta"; } if (average_value >= 7) { return "moderada"; } if (average_value >= 3.5) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

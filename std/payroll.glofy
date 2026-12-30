@@ -1,0 +1,13 @@
+// glofy::payroll — folha de pagamento da equipe, proprio GloFy, do zero.
+component GloFyStdPayroll {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method gross_pay(hours: Decimal, hourly_rate: Decimal) -> Decimal { return hours * hourly_rate; }
+    method overtime_hours(hours: Decimal) -> Decimal { if (hours > 40) { return hours - 40; } return 0; }
+    method net_pay(gross: Decimal, deduction_percent: Decimal) -> Decimal { return gross - gross * deduction_percent / 100; }
+    method tax_withheld(gross: Decimal, rate_percent: Decimal) -> Decimal { let part = gross / 100 * rate_percent; return part; }
+    method total_payroll(salaries: List<Decimal>) -> Decimal { let total = 0; for item in salaries { total = total + item; } return total; }
+    method average_salary(salaries: List<Decimal>) -> Decimal { require(salaries.len() > 0, "list must not be empty"); let total = 0; for item in salaries { total = total + item; } return total / salaries.len(); }
+    method highest_salary(salaries: List<Decimal>) -> Decimal { require(salaries.len() > 0, "list must not be empty"); let best = salaries.get(0); for item in salaries { if (item > best) { best = item; } } return best; }
+    method earners_over(salaries: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for item in salaries { if (item >= threshold) { total = total + 1; } } return total; }
+}

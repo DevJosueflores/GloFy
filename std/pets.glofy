@@ -1,0 +1,13 @@
+// glofy::pets — animais de estimacao e cuidados, proprio GloFy, do zero.
+component GloFyStdPets {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method daily_food_grams(weight_kg: Decimal, percent: Decimal) -> Decimal { return weight_kg * percent / 100; }
+    method monthly_food_kg(daily_grams: Decimal, days: Decimal) -> Decimal { return daily_grams * days * 0.001; }
+    method age_in_human_years(pet_years: Decimal) -> Decimal { return pet_years * 7; }
+    method walk_minutes_week(minutes_per_walk: Decimal, walks: Decimal) -> Decimal { return minutes_per_walk * walks; }
+    method pet_size_label(weight_kg: Decimal) -> String { if (weight_kg >= 40) { return "grande"; } if (weight_kg >= 18) { return "medio"; } if (weight_kg >= 7) { return "pequeno"; } return "mini"; }
+    method months_since_vaccine(current_month: Decimal, vaccine_month: Decimal) -> Decimal { return current_month - vaccine_month; }
+    method vaccine_due(months_since_vaccine: Decimal) -> Bool { return months_since_vaccine >= 12; }
+    method food_per_pet_grams(total_grams: Decimal, pets: Decimal) -> Decimal { require(pets > 0, "pets must be positive"); return total_grams / pets; }
+}

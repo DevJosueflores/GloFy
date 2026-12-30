@@ -1,0 +1,40 @@
+// glofy::pumps — bombas e vazao, proprio GloFy, do zero.
+component GloFyStdPumps {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_liters(minutes: Decimal, liters_per_minute: Decimal) -> Decimal { return minutes * liters_per_minute; }
+    method liters_per_second(liters: Decimal, seconds: Decimal) -> Decimal { require(seconds > 0, "seconds must be positive"); return liters / seconds; }
+    method efficiency_percent(output_power_kw: Decimal, input_power_kw: Decimal) -> Decimal { require(input_power_kw != 0, "input_power_kw must not be zero"); return output_power_kw / input_power_kw * 100; }
+    method average_pressure_bar(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method flow_label(liters_per_minute: Decimal) -> String { if (liters_per_minute >= 1000) { return "alta"; } if (liters_per_minute >= 500) { return "media"; } if (liters_per_minute >= 100) { return "baixa"; } return "minima"; }
+}
+
+component GloFyStdPumpsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method liter_per_hour(amount: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return amount / hours; }
+    method liter_per_day(amount: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return amount / days; }
+    method liter_capacity_percent(used: Decimal, capacity: Decimal) -> Decimal { require(capacity != 0, "capacity must not be zero"); return used / capacity * 100; }
+    method average_liter_per_shift(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method liter_capacity_label(percent: Decimal) -> String { if (percent >= 90) { return "critica"; } if (percent >= 70) { return "alta"; } if (percent >= 40) { return "moderada"; } return "baixa"; }
+}
+
+component GloFyStdPumpsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method liter_goal_progress_percent(current: Decimal, goal: Decimal) -> Decimal { require(goal != 0, "goal must not be zero"); return current / goal * 100; }
+    method liter_remaining_to_goal(goal: Decimal, current: Decimal) -> Decimal { return goal - current; }
+    method liter_needed_per_day(remaining: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return remaining / days; }
+    method average_liter_daily_progress(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method liter_goal_reached(current: Decimal, goal: Decimal) -> Bool { return current >= goal; }
+}
+
+component GloFyStdPumpsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method average_liter_score(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method best_liter_score(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for item in values { if (item > best) { best = item; } } return best; }
+    method liter_pass_percent(passed: Decimal, total: Decimal) -> Decimal { require(total != 0, "total must not be zero"); return passed / total * 100; }
+    method liter_review_label(score: Decimal) -> String { if (score >= 90) { return "excelente"; } if (score >= 75) { return "bom"; } if (score >= 60) { return "regular"; } return "fraco"; }
+    method liter_approved(score: Decimal) -> Bool { return score >= 60; }
+}

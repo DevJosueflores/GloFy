@@ -1,0 +1,37 @@
+// glofy::pottery — ceramica artesanal e pecas moldadas, proprio GloFy, do zero.
+component GloFyStdPottery {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_pieces_molded(pieces_molded_per_work: Decimal, work_count: Decimal) -> Decimal { return pieces_molded_per_work * work_count; }
+    method average_pieces_molded(pieces_molded_readings: List<Decimal>) -> Decimal { require(pieces_molded_readings.len() > 0, "list must not be empty"); let total = 0; for entry in pieces_molded_readings { total = total + entry; } return total / pieces_molded_readings.len(); }
+    method pieces_molded_percent_of_target(current_pieces_molded: Decimal, target_pieces_molded: Decimal) -> Decimal { require(target_pieces_molded != 0, "target must not be zero"); return current_pieces_molded / target_pieces_molded * 100; }
+    method pieces_molded_label(value: Decimal) -> String { if (value >= 20) { return "alta"; } if (value >= 10) { return "moderada"; } if (value >= 5) { return "baixa"; } return "minima"; }
+    method weekly_pieces_molded(pieces_molded_value: Decimal) -> Decimal { return pieces_molded_value * 7; }
+}
+component GloFyStdPotteryRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method pieces_molded_per_hour(total_pieces_molded: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_pieces_molded / hours; }
+    method pieces_molded_change_percent(previous_pieces_molded: Decimal, current_pieces_molded: Decimal) -> Decimal { require(previous_pieces_molded != 0, "previous must not be zero"); return (current_pieces_molded - previous_pieces_molded) / previous_pieces_molded * 100; }
+    method average_daily_pieces_molded(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method pieces_molded_rate_label(rate: Decimal) -> String { if (rate >= 5) { return "alta"; } if (rate >= 2.5) { return "moderada"; } if (rate >= 1) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdPotteryGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_pieces_molded: Decimal, goal_pieces_molded: Decimal) -> Decimal { require(goal_pieces_molded != 0, "goal must not be zero"); return current_pieces_molded / goal_pieces_molded * 100; }
+    method remaining_pieces_molded(goal_pieces_molded: Decimal, current_pieces_molded: Decimal) -> Decimal { return goal_pieces_molded - current_pieces_molded; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_pieces_molded: Decimal, goal_pieces_molded: Decimal) -> Bool { return current_pieces_molded >= goal_pieces_molded; }
+}
+component GloFyStdPotteryReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_pieces_molded(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method pieces_molded_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method pieces_molded_range(highest_pieces_molded: Decimal, lowest_pieces_molded: Decimal) -> Decimal { return highest_pieces_molded - lowest_pieces_molded; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 20) { return "alta"; } if (average_value >= 10) { return "moderada"; } if (average_value >= 5) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

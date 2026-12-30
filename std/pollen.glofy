@@ -1,0 +1,37 @@
+// glofy::pollen — polen e polinizacao pelo vento, proprio GloFy, do zero.
+component GloFyStdPollen {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_grains_per_m3(grains_per_m3_per_unit: Decimal, unit_count: Decimal) -> Decimal { return grains_per_m3_per_unit * unit_count; }
+    method average_grains_per_m3(grains_per_m3_readings: List<Decimal>) -> Decimal { require(grains_per_m3_readings.len() > 0, "list must not be empty"); let total = 0; for entry in grains_per_m3_readings { total = total + entry; } return total / grains_per_m3_readings.len(); }
+    method grains_per_m3_percent_of_reference(current_grains_per_m3: Decimal, reference_grains_per_m3: Decimal) -> Decimal { require(reference_grains_per_m3 != 0, "reference must not be zero"); return current_grains_per_m3 / reference_grains_per_m3 * 100; }
+    method grains_per_m3_label(value: Decimal) -> String { if (value >= 500) { return "alta"; } if (value >= 200) { return "moderada"; } if (value >= 50) { return "baixa"; } return "minima"; }
+    method grains_per_liter_from_m3(value: Decimal) -> Decimal { return value * 0.001; }
+}
+component GloFyStdPollenRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method grains_per_m3_per_day(total_grains_per_m3: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return total_grains_per_m3 / days; }
+    method grains_per_m3_change_percent(previous_grains_per_m3: Decimal, current_grains_per_m3: Decimal) -> Decimal { require(previous_grains_per_m3 != 0, "previous must not be zero"); return (current_grains_per_m3 - previous_grains_per_m3) / previous_grains_per_m3 * 100; }
+    method average_daily_grains_per_m3(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method grains_per_m3_rate_label(rate: Decimal) -> String { if (rate >= 50) { return "alta"; } if (rate >= 20) { return "moderada"; } if (rate >= 5) { return "baixa"; } return "minima"; }
+    method rate_meets_reference(rate: Decimal, reference_rate: Decimal) -> Bool { return rate >= reference_rate; }
+}
+component GloFyStdPollenGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_grains_per_m3: Decimal, goal_grains_per_m3: Decimal) -> Decimal { require(goal_grains_per_m3 != 0, "goal must not be zero"); return current_grains_per_m3 / goal_grains_per_m3 * 100; }
+    method remaining_grains_per_m3(goal_grains_per_m3: Decimal, current_grains_per_m3: Decimal) -> Decimal { return goal_grains_per_m3 - current_grains_per_m3; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_grains_per_m3: Decimal, goal_grains_per_m3: Decimal) -> Bool { return current_grains_per_m3 >= goal_grains_per_m3; }
+}
+component GloFyStdPollenReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_grains_per_m3(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method grains_per_m3_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method grains_per_m3_range(highest_grains_per_m3: Decimal, lowest_grains_per_m3: Decimal) -> Decimal { return highest_grains_per_m3 - lowest_grains_per_m3; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 500) { return "alta"; } if (average_value >= 200) { return "moderada"; } if (average_value >= 50) { return "baixa"; } return "minima"; }
+    method matches_place(place_name: String, expected_name: String) -> Bool { return place_name.trim().lower() == expected_name.trim().lower(); }
+}

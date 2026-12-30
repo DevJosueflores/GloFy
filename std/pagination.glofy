@@ -1,0 +1,12 @@
+// glofy::pagination — paginação, próprio GloFy, do zero.
+component GloFyStdPagination {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+
+    method page_count(total: Decimal, per_page: Decimal) -> Decimal { require(per_page > 0, "per_page positive"); let pages = (total - total % per_page) / per_page; if (total % per_page > 0) { pages = pages + 1; } return pages; }
+    method offset(page: Decimal, per_page: Decimal) -> Decimal { return (page - 1) * per_page; }
+    method has_next(page: Decimal, total: Decimal, per_page: Decimal) -> Bool { return page < self.page_count(total, per_page); }
+    method has_prev(page: Decimal) -> Bool { return page > 1; }
+    method items_on_page(page: Decimal, total: Decimal, per_page: Decimal) -> Decimal { let start = self.offset(page, per_page); if (start >= total) { return 0; } let rest = total - start; if (rest < per_page) { return rest; } return per_page; }
+    method clamp_page(page: Decimal, total: Decimal, per_page: Decimal) -> Decimal { let max_page = self.page_count(total, per_page); if (page < 1) { return 1; } if (page > max_page) { return max_page; } return page; }
+}

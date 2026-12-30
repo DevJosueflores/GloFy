@@ -1,0 +1,13 @@
+// glofy::plants — plantas, crescimento e luz, proprio GloFy, do zero.
+component GloFyStdPlants {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method growth_cm(final_height_cm: Decimal, initial_height_cm: Decimal) -> Decimal { return final_height_cm - initial_height_cm; }
+    method growth_per_week_cm(growth_cm: Decimal, weeks: Decimal) -> Decimal { require(weeks > 0, "weeks must be positive"); return growth_cm / weeks; }
+    method water_per_week_liters(liters_per_day: Decimal, days: Decimal) -> Decimal { return liters_per_day * days; }
+    method germination_percent(sprouted: Decimal, seeds: Decimal) -> Decimal { require(seeds != 0, "seeds must not be zero"); return sprouted / seeds * 100; }
+    method light_label(sun_hours: Decimal) -> String { if (sun_hours >= 8) { return "sol pleno"; } if (sun_hours >= 5) { return "meia sombra"; } if (sun_hours >= 2) { return "sombra"; } return "pouca luz"; }
+    method height_forecast_cm(height_cm: Decimal, weekly_growth_cm: Decimal, weeks: Decimal) -> Decimal { return height_cm + weekly_growth_cm * weeks; }
+    method tall_plants(heights_cm: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for item in heights_cm { if (item >= threshold) { total = total + 1; } } return total; }
+    method good_temperature(celsius: Decimal) -> Bool { return celsius >= 18 && celsius <= 28; }
+}

@@ -1,0 +1,37 @@
+// glofy::philosophy — filosofia e textos estudados, proprio GloFy, do zero.
+component GloFyStdPhilosophy {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_texts_studied(texts_studied_per_period: Decimal, period_count: Decimal) -> Decimal { return texts_studied_per_period * period_count; }
+    method average_texts_studied(texts_studied_readings: List<Decimal>) -> Decimal { require(texts_studied_readings.len() > 0, "list must not be empty"); let total = 0; for entry in texts_studied_readings { total = total + entry; } return total / texts_studied_readings.len(); }
+    method texts_studied_percent_of_target(current_texts_studied: Decimal, target_texts_studied: Decimal) -> Decimal { require(target_texts_studied != 0, "target must not be zero"); return current_texts_studied / target_texts_studied * 100; }
+    method texts_studied_label(value: Decimal) -> String { if (value >= 48) { return "alta"; } if (value >= 24) { return "moderada"; } if (value >= 12) { return "baixa"; } return "minima"; }
+    method annual_texts_studied(texts_studied_value: Decimal) -> Decimal { return texts_studied_value * 12; }
+}
+component GloFyStdPhilosophyRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method texts_studied_per_hour(total_texts_studied: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_texts_studied / hours; }
+    method texts_studied_change_percent(previous_texts_studied: Decimal, current_texts_studied: Decimal) -> Decimal { require(previous_texts_studied != 0, "previous must not be zero"); return (current_texts_studied - previous_texts_studied) / previous_texts_studied * 100; }
+    method average_daily_texts_studied(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method texts_studied_rate_label(rate: Decimal) -> String { if (rate >= 12) { return "alta"; } if (rate >= 6) { return "moderada"; } if (rate >= 2.4) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdPhilosophyGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_texts_studied: Decimal, goal_texts_studied: Decimal) -> Decimal { require(goal_texts_studied != 0, "goal must not be zero"); return current_texts_studied / goal_texts_studied * 100; }
+    method remaining_texts_studied(goal_texts_studied: Decimal, current_texts_studied: Decimal) -> Decimal { return goal_texts_studied - current_texts_studied; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_texts_studied: Decimal, goal_texts_studied: Decimal) -> Bool { return current_texts_studied >= goal_texts_studied; }
+}
+component GloFyStdPhilosophyReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_texts_studied(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method texts_studied_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method texts_studied_range(highest_texts_studied: Decimal, lowest_texts_studied: Decimal) -> Decimal { return highest_texts_studied - lowest_texts_studied; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 48) { return "alta"; } if (average_value >= 24) { return "moderada"; } if (average_value >= 12) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

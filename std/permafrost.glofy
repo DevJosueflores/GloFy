@@ -1,0 +1,37 @@
+// glofy::permafrost — solo permanentemente congelado, proprio GloFy, do zero.
+component GloFyStdPermafrost {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_depth_m(depth_m_per_unit: Decimal, unit_count: Decimal) -> Decimal { return depth_m_per_unit * unit_count; }
+    method average_depth_m(depth_m_readings: List<Decimal>) -> Decimal { require(depth_m_readings.len() > 0, "list must not be empty"); let total = 0; for entry in depth_m_readings { total = total + entry; } return total / depth_m_readings.len(); }
+    method depth_m_percent_of_reference(current_depth_m: Decimal, reference_depth_m: Decimal) -> Decimal { require(reference_depth_m != 0, "reference must not be zero"); return current_depth_m / reference_depth_m * 100; }
+    method depth_m_label(value: Decimal) -> String { if (value >= 500) { return "alta"; } if (value >= 200) { return "moderada"; } if (value >= 50) { return "baixa"; } return "minima"; }
+    method feet_from_meters(value: Decimal) -> Decimal { return value * 3.281; }
+}
+component GloFyStdPermafrostRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method depth_m_per_day(total_depth_m: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return total_depth_m / days; }
+    method depth_m_change_percent(previous_depth_m: Decimal, current_depth_m: Decimal) -> Decimal { require(previous_depth_m != 0, "previous must not be zero"); return (current_depth_m - previous_depth_m) / previous_depth_m * 100; }
+    method average_daily_depth_m(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method depth_m_rate_label(rate: Decimal) -> String { if (rate >= 50) { return "alta"; } if (rate >= 20) { return "moderada"; } if (rate >= 5) { return "baixa"; } return "minima"; }
+    method rate_meets_reference(rate: Decimal, reference_rate: Decimal) -> Bool { return rate >= reference_rate; }
+}
+component GloFyStdPermafrostGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_depth_m: Decimal, goal_depth_m: Decimal) -> Decimal { require(goal_depth_m != 0, "goal must not be zero"); return current_depth_m / goal_depth_m * 100; }
+    method remaining_depth_m(goal_depth_m: Decimal, current_depth_m: Decimal) -> Decimal { return goal_depth_m - current_depth_m; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_depth_m: Decimal, goal_depth_m: Decimal) -> Bool { return current_depth_m >= goal_depth_m; }
+}
+component GloFyStdPermafrostReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_depth_m(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method depth_m_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method depth_m_range(highest_depth_m: Decimal, lowest_depth_m: Decimal) -> Decimal { return highest_depth_m - lowest_depth_m; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 500) { return "alta"; } if (average_value >= 200) { return "moderada"; } if (average_value >= 50) { return "baixa"; } return "minima"; }
+    method matches_place(place_name: String, expected_name: String) -> Bool { return place_name.trim().lower() == expected_name.trim().lower(); }
+}

@@ -1,0 +1,37 @@
+// glofy::propellers — helices e rotacao do eixo, proprio GloFy, do zero.
+component GloFyStdPropellers {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_rpm(rpm_per_unit: Decimal, unit_count: Decimal) -> Decimal { return rpm_per_unit * unit_count; }
+    method average_rpm(rpm_readings: List<Decimal>) -> Decimal { require(rpm_readings.len() > 0, "list must not be empty"); let total = 0; for entry in rpm_readings { total = total + entry; } return total / rpm_readings.len(); }
+    method rpm_percent_of_target(current_rpm: Decimal, target_rpm: Decimal) -> Decimal { require(target_rpm != 0, "target must not be zero"); return current_rpm / target_rpm * 100; }
+    method rpm_label(value: Decimal) -> String { if (value >= 5000) { return "alta"; } if (value >= 2500) { return "moderada"; } if (value >= 1000) { return "baixa"; } return "minima"; }
+    method rpm_loss_estimate(rpm_value: Decimal) -> Decimal { return rpm_value * 0.03; }
+}
+component GloFyStdPropellersRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method rpm_per_hour(total_rpm: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_rpm / hours; }
+    method rpm_change_percent(previous_rpm: Decimal, current_rpm: Decimal) -> Decimal { require(previous_rpm != 0, "previous must not be zero"); return (current_rpm - previous_rpm) / previous_rpm * 100; }
+    method average_daily_rpm(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method rpm_rate_label(rate: Decimal) -> String { if (rate >= 500) { return "alta"; } if (rate >= 250) { return "moderada"; } if (rate >= 100) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdPropellersGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_rpm: Decimal, goal_rpm: Decimal) -> Decimal { require(goal_rpm != 0, "goal must not be zero"); return current_rpm / goal_rpm * 100; }
+    method remaining_rpm(goal_rpm: Decimal, current_rpm: Decimal) -> Decimal { return goal_rpm - current_rpm; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_rpm: Decimal, goal_rpm: Decimal) -> Bool { return current_rpm >= goal_rpm; }
+}
+component GloFyStdPropellersReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_rpm(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method rpm_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method rpm_range(highest_rpm: Decimal, lowest_rpm: Decimal) -> Decimal { return highest_rpm - lowest_rpm; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 5000) { return "alta"; } if (average_value >= 2500) { return "moderada"; } if (average_value >= 1000) { return "baixa"; } return "minima"; }
+    method matches_unit(unit_name: String, expected_name: String) -> Bool { return unit_name.trim().lower() == expected_name.trim().lower(); }
+}

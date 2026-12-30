@@ -1,0 +1,13 @@
+// glofy::printer — impressora, paginas e tinta, proprio GloFy, do zero.
+component GloFyStdPrinter {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method minutes_for_job(pages: Decimal, pages_per_minute: Decimal) -> Decimal { require(pages_per_minute > 0, "pages_per_minute must be positive"); return pages / pages_per_minute; }
+    method paper_packs_needed(pages: Decimal, pages_per_pack: Decimal) -> Decimal { require(pages_per_pack > 0, "pages_per_pack must be positive"); let full = (pages - pages % pages_per_pack) / pages_per_pack; if (pages % pages_per_pack > 0) { return full + 1; } return full; }
+    method ink_left_percent(ink_ml: Decimal, cartridge_ml: Decimal) -> Decimal { require(cartridge_ml != 0, "cartridge_ml must not be zero"); return ink_ml / cartridge_ml * 100; }
+    method cost_per_month(pages_month: Decimal, cost_per_page: Decimal) -> Decimal { return pages_month * cost_per_page; }
+    method printer_label(pages_per_minute: Decimal) -> String { if (pages_per_minute >= 40) { return "rapida"; } if (pages_per_minute >= 24) { return "media"; } if (pages_per_minute >= 12) { return "lenta"; } return "domestica"; }
+    method pages_left_in_pack(pack_pages: Decimal, pages_printed: Decimal) -> Decimal { return pack_pages - pages_printed; }
+    method pages_this_week(daily_pages: List<Decimal>) -> Decimal { let total = 0; for item in daily_pages { total = total + item; } return total; }
+    method ink_low(ink_percent: Decimal) -> Bool { return ink_percent <= 15; }
+}

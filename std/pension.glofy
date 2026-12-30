@@ -1,0 +1,13 @@
+// glofy::pension — aposentadoria e previdencia, proprio GloFy, do zero.
+component GloFyStdPension {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method monthly_contribution(salary: Decimal, rate_percent: Decimal) -> Decimal { return salary * rate_percent / 100; }
+    method projected_fund(fund: Decimal, yearly_rate_percent: Decimal, years: Decimal) -> Decimal { let amount = fund; let i = 0; while (i < years) { amount = amount + amount * yearly_rate_percent / 100; i = i + 1; } return amount; }
+    method years_left(retirement_age: Decimal, current_age: Decimal) -> Decimal { return retirement_age - current_age; }
+    method total_contributed(monthly: Decimal, months: Decimal) -> Decimal { return monthly * months; }
+    method replacement_rate(pension: Decimal, last_salary: Decimal) -> Decimal { require(last_salary != 0, "last_salary must not be zero"); return pension / last_salary * 100; }
+    method fund_label(fund: Decimal) -> String { if (fund >= 500000) { return "solido"; } if (fund >= 200000) { return "crescendo"; } if (fund >= 50000) { return "inicial"; } return "comecando"; }
+    method yearly_contribution(monthly: Decimal) -> Decimal { require(monthly >= 0, "value must not be negative"); return monthly * 12; }
+    method gap_to_goal(goal: Decimal, fund: Decimal) -> Decimal { return goal - fund; }
+}

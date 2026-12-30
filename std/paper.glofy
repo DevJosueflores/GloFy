@@ -1,0 +1,40 @@
+// glofy::paper — papel, folhas e celulose, proprio GloFy, do zero.
+component GloFyStdPaper {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_sheets(reams: Decimal, sheets_per_ream: Decimal) -> Decimal { return reams * sheets_per_ream; }
+    method kg_per_ream(total_kg: Decimal, reams: Decimal) -> Decimal { require(reams > 0, "reams must be positive"); return total_kg / reams; }
+    method recycled_percent(recycled_kg: Decimal, total_kg: Decimal) -> Decimal { require(total_kg != 0, "total_kg must not be zero"); return recycled_kg / total_kg * 100; }
+    method average_thickness_um(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method weight_label(grams_per_m2: Decimal) -> String { if (grams_per_m2 >= 300) { return "cartao"; } if (grams_per_m2 >= 150) { return "pesado"; } if (grams_per_m2 >= 75) { return "comum"; } return "fino"; }
+}
+
+component GloFyStdPaperRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method sheet_per_hour(amount: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return amount / hours; }
+    method sheet_per_day(amount: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return amount / days; }
+    method sheet_capacity_percent(used: Decimal, capacity: Decimal) -> Decimal { require(capacity != 0, "capacity must not be zero"); return used / capacity * 100; }
+    method average_sheet_per_shift(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method sheet_capacity_label(percent: Decimal) -> String { if (percent >= 90) { return "critica"; } if (percent >= 70) { return "alta"; } if (percent >= 40) { return "moderada"; } return "baixa"; }
+}
+
+component GloFyStdPaperGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method sheet_goal_progress_percent(current: Decimal, goal: Decimal) -> Decimal { require(goal != 0, "goal must not be zero"); return current / goal * 100; }
+    method sheet_remaining_to_goal(goal: Decimal, current: Decimal) -> Decimal { return goal - current; }
+    method sheet_needed_per_day(remaining: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return remaining / days; }
+    method average_sheet_daily_progress(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method sheet_goal_reached(current: Decimal, goal: Decimal) -> Bool { return current >= goal; }
+}
+
+component GloFyStdPaperReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method average_sheet_score(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method best_sheet_score(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for item in values { if (item > best) { best = item; } } return best; }
+    method sheet_pass_percent(passed: Decimal, total: Decimal) -> Decimal { require(total != 0, "total must not be zero"); return passed / total * 100; }
+    method sheet_review_label(score: Decimal) -> String { if (score >= 90) { return "excelente"; } if (score >= 75) { return "bom"; } if (score >= 60) { return "regular"; } return "fraco"; }
+    method sheet_approved(score: Decimal) -> Bool { return score >= 60; }
+}

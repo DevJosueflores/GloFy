@@ -1,0 +1,37 @@
+// glofy::quilting — patchwork, proprio GloFy, do zero.
+component GloFyStdQuilting {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_blocks(per_item_blocks: Decimal, item_count: Decimal) -> Decimal { return per_item_blocks * item_count; }
+    method average_blocks(blocks_readings: List<Decimal>) -> Decimal { require(blocks_readings.len() > 0, "list must not be empty"); let total = 0; for entry in blocks_readings { total = total + entry; } return total / blocks_readings.len(); }
+    method blocks_percent_of_target(current_blocks: Decimal, target_blocks: Decimal) -> Decimal { require(target_blocks != 0, "target must not be zero"); return current_blocks / target_blocks * 100; }
+    method blocks_label(value: Decimal) -> String { if (value >= 240) { return "alta"; } if (value >= 120) { return "moderada"; } if (value >= 48) { return "baixa"; } return "minima"; }
+    method fabric_sqm_needed(blocks_value: Decimal) -> Decimal { return blocks_value * 0.12; }
+}
+component GloFyStdQuiltingRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method blocks_per_hour(total_blocks: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_blocks / hours; }
+    method blocks_change_percent(previous_blocks: Decimal, current_blocks: Decimal) -> Decimal { require(previous_blocks != 0, "previous must not be zero"); return (current_blocks - previous_blocks) / previous_blocks * 100; }
+    method average_daily_blocks(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method blocks_rate_label(rate: Decimal) -> String { if (rate >= 24) { return "alta"; } if (rate >= 12) { return "moderada"; } if (rate >= 4.8) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdQuiltingGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_blocks: Decimal, goal_blocks: Decimal) -> Decimal { require(goal_blocks != 0, "goal must not be zero"); return current_blocks / goal_blocks * 100; }
+    method remaining_blocks(goal_blocks: Decimal, current_blocks: Decimal) -> Decimal { return goal_blocks - current_blocks; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_blocks: Decimal, goal_blocks: Decimal) -> Bool { return current_blocks >= goal_blocks; }
+}
+component GloFyStdQuiltingReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_blocks(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method blocks_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method blocks_range(highest_blocks: Decimal, lowest_blocks: Decimal) -> Decimal { return highest_blocks - lowest_blocks; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 240) { return "alta"; } if (average_value >= 120) { return "moderada"; } if (average_value >= 48) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

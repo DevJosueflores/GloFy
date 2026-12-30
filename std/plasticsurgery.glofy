@@ -1,0 +1,37 @@
+// glofy::plasticsurgery — cirurgia plastica e procedimentos esteticos, proprio GloFy, do zero.
+component GloFyStdPlasticsurgery {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_aesthetic_procedures(aesthetic_procedures_per_case: Decimal, case_count: Decimal) -> Decimal { return aesthetic_procedures_per_case * case_count; }
+    method average_aesthetic_procedures(aesthetic_procedures_readings: List<Decimal>) -> Decimal { require(aesthetic_procedures_readings.len() > 0, "list must not be empty"); let total = 0; for entry in aesthetic_procedures_readings { total = total + entry; } return total / aesthetic_procedures_readings.len(); }
+    method aesthetic_procedures_percent_of_target(current_aesthetic_procedures: Decimal, target_aesthetic_procedures: Decimal) -> Decimal { require(target_aesthetic_procedures != 0, "target must not be zero"); return current_aesthetic_procedures / target_aesthetic_procedures * 100; }
+    method aesthetic_procedures_label(value: Decimal) -> String { if (value >= 10) { return "alta"; } if (value >= 5) { return "moderada"; } if (value >= 2.5) { return "baixa"; } return "minima"; }
+    method weekly_aesthetic_procedures(aesthetic_procedures_value: Decimal) -> Decimal { return aesthetic_procedures_value * 7; }
+}
+component GloFyStdPlasticsurgeryRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method aesthetic_procedures_per_hour(total_aesthetic_procedures: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_aesthetic_procedures / hours; }
+    method aesthetic_procedures_change_percent(previous_aesthetic_procedures: Decimal, current_aesthetic_procedures: Decimal) -> Decimal { require(previous_aesthetic_procedures != 0, "previous must not be zero"); return (current_aesthetic_procedures - previous_aesthetic_procedures) / previous_aesthetic_procedures * 100; }
+    method average_daily_aesthetic_procedures(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method aesthetic_procedures_rate_label(rate: Decimal) -> String { if (rate >= 2.5) { return "alta"; } if (rate >= 1.25) { return "moderada"; } if (rate >= 0.5) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdPlasticsurgeryGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_aesthetic_procedures: Decimal, goal_aesthetic_procedures: Decimal) -> Decimal { require(goal_aesthetic_procedures != 0, "goal must not be zero"); return current_aesthetic_procedures / goal_aesthetic_procedures * 100; }
+    method remaining_aesthetic_procedures(goal_aesthetic_procedures: Decimal, current_aesthetic_procedures: Decimal) -> Decimal { return goal_aesthetic_procedures - current_aesthetic_procedures; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_aesthetic_procedures: Decimal, goal_aesthetic_procedures: Decimal) -> Bool { return current_aesthetic_procedures >= goal_aesthetic_procedures; }
+}
+component GloFyStdPlasticsurgeryReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_aesthetic_procedures(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method aesthetic_procedures_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method aesthetic_procedures_range(highest_aesthetic_procedures: Decimal, lowest_aesthetic_procedures: Decimal) -> Decimal { return highest_aesthetic_procedures - lowest_aesthetic_procedures; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 10) { return "alta"; } if (average_value >= 5) { return "moderada"; } if (average_value >= 2.5) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

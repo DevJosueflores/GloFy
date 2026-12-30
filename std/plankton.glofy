@@ -1,0 +1,37 @@
+// glofy::plankton — plancton e vida microscopica, proprio GloFy, do zero.
+component GloFyStdPlankton {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_cells_per_liter(cells_per_liter_per_sample: Decimal, sample_count: Decimal) -> Decimal { return cells_per_liter_per_sample * sample_count; }
+    method average_cells_per_liter(cells_per_liter_readings: List<Decimal>) -> Decimal { require(cells_per_liter_readings.len() > 0, "list must not be empty"); let total = 0; for entry in cells_per_liter_readings { total = total + entry; } return total / cells_per_liter_readings.len(); }
+    method cells_per_liter_percent_of_target(current_cells_per_liter: Decimal, target_cells_per_liter: Decimal) -> Decimal { require(target_cells_per_liter != 0, "target must not be zero"); return current_cells_per_liter / target_cells_per_liter * 100; }
+    method cells_per_liter_label(value: Decimal) -> String { if (value >= 100000) { return "alta"; } if (value >= 50000) { return "moderada"; } if (value >= 10000) { return "baixa"; } return "minima"; }
+    method cells_per_ml(cells_per_liter_value: Decimal) -> Decimal { return cells_per_liter_value * 0.001; }
+}
+component GloFyStdPlanktonRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method cells_per_liter_per_hour(total_cells_per_liter: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_cells_per_liter / hours; }
+    method cells_per_liter_change_percent(previous_cells_per_liter: Decimal, current_cells_per_liter: Decimal) -> Decimal { require(previous_cells_per_liter != 0, "previous must not be zero"); return (current_cells_per_liter - previous_cells_per_liter) / previous_cells_per_liter * 100; }
+    method average_daily_cells_per_liter(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method cells_per_liter_rate_label(rate: Decimal) -> String { if (rate >= 10000) { return "alta"; } if (rate >= 5000) { return "moderada"; } if (rate >= 1000) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdPlanktonGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_cells_per_liter: Decimal, goal_cells_per_liter: Decimal) -> Decimal { require(goal_cells_per_liter != 0, "goal must not be zero"); return current_cells_per_liter / goal_cells_per_liter * 100; }
+    method remaining_cells_per_liter(goal_cells_per_liter: Decimal, current_cells_per_liter: Decimal) -> Decimal { return goal_cells_per_liter - current_cells_per_liter; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_cells_per_liter: Decimal, goal_cells_per_liter: Decimal) -> Bool { return current_cells_per_liter >= goal_cells_per_liter; }
+}
+component GloFyStdPlanktonReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_cells_per_liter(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method cells_per_liter_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method cells_per_liter_range(highest_cells_per_liter: Decimal, lowest_cells_per_liter: Decimal) -> Decimal { return highest_cells_per_liter - lowest_cells_per_liter; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 100000) { return "alta"; } if (average_value >= 50000) { return "moderada"; } if (average_value >= 10000) { return "baixa"; } return "minima"; }
+    method matches_site(site_name: String, expected_name: String) -> Bool { return site_name.trim().lower() == expected_name.trim().lower(); }
+}

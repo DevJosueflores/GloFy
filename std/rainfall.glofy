@@ -1,0 +1,37 @@
+// glofy::rainfall — chuva e pluviometria, proprio GloFy, do zero.
+component GloFyStdRainfall {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_mm(mm_per_gauge: Decimal, gauge_count: Decimal) -> Decimal { return mm_per_gauge * gauge_count; }
+    method average_mm(mm_readings: List<Decimal>) -> Decimal { require(mm_readings.len() > 0, "list must not be empty"); let total = 0; for entry in mm_readings { total = total + entry; } return total / mm_readings.len(); }
+    method mm_percent_of_target(current_mm: Decimal, target_mm: Decimal) -> Decimal { require(target_mm != 0, "target must not be zero"); return current_mm / target_mm * 100; }
+    method mm_label(value: Decimal) -> String { if (value >= 100) { return "alta"; } if (value >= 50) { return "moderada"; } if (value >= 20) { return "baixa"; } return "minima"; }
+    method rainfall_cm(mm_value: Decimal) -> Decimal { return mm_value * 0.1; }
+}
+component GloFyStdRainfallRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method mm_per_hour(total_mm: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_mm / hours; }
+    method mm_change_percent(previous_mm: Decimal, current_mm: Decimal) -> Decimal { require(previous_mm != 0, "previous must not be zero"); return (current_mm - previous_mm) / previous_mm * 100; }
+    method average_daily_mm(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method mm_rate_label(rate: Decimal) -> String { if (rate >= 10) { return "alta"; } if (rate >= 5) { return "moderada"; } if (rate >= 2) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdRainfallGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_mm: Decimal, goal_mm: Decimal) -> Decimal { require(goal_mm != 0, "goal must not be zero"); return current_mm / goal_mm * 100; }
+    method remaining_mm(goal_mm: Decimal, current_mm: Decimal) -> Decimal { return goal_mm - current_mm; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_mm: Decimal, goal_mm: Decimal) -> Bool { return current_mm >= goal_mm; }
+}
+component GloFyStdRainfallReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_mm(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method mm_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method mm_range(highest_mm: Decimal, lowest_mm: Decimal) -> Decimal { return highest_mm - lowest_mm; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 100) { return "alta"; } if (average_value >= 50) { return "moderada"; } if (average_value >= 20) { return "baixa"; } return "minima"; }
+    method matches_site(site_name: String, expected_name: String) -> Bool { return site_name.trim().lower() == expected_name.trim().lower(); }
+}

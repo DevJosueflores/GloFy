@@ -1,0 +1,13 @@
+// glofy::pricing — formacao de preco e margem, proprio GloFy, do zero.
+component GloFyStdPricing {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method markup_percent(price: Decimal, cost: Decimal) -> Decimal { require(cost != 0, "cost must not be zero"); return (price - cost) / cost * 100; }
+    method margin_percent(price: Decimal, cost: Decimal) -> Decimal { require(price != 0, "price must not be zero"); return (price - cost) / price * 100; }
+    method price_with_markup(cost: Decimal, markup_percent: Decimal) -> Decimal { return cost + cost * markup_percent / 100; }
+    method bulk_price(price: Decimal, discount_percent: Decimal) -> Decimal { require(discount_percent >= 0 && discount_percent <= 100, "percent out of range"); return price * (100 - discount_percent) / 100; }
+    method unit_price(pack_price: Decimal, units: Decimal) -> Decimal { require(units > 0, "units must be positive"); return pack_price / units; }
+    method bundle_price(unit_price: Decimal, units: Decimal) -> Decimal { return unit_price * units * 0.95; }
+    method price_label(price: Decimal) -> String { if (price >= 1000) { return "premium"; } if (price >= 300) { return "medio"; } if (price >= 100) { return "acessivel"; } return "popular"; }
+    method competitor_gap_percent(our_price: Decimal, their_price: Decimal) -> Decimal { require(their_price != 0, "their_price must not be zero"); return (our_price - their_price) / their_price * 100; }
+}

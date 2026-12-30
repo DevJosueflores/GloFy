@@ -1,0 +1,37 @@
+// glofy::perfumes — perfumes, essencias e frascos, proprio GloFy, do zero.
+component GloFyStdPerfumes {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method perfume_revenue(bottles_sold: Decimal, average_bottle_price: Decimal) -> Decimal { return bottles_sold * average_bottle_price; }
+    method price_per_ml(bottle_price: Decimal, bottle_ml: Decimal) -> Decimal { require(bottle_ml > 0, "bottle_ml must be positive"); return bottle_price / bottle_ml; }
+    method essence_percent(essence_ml: Decimal, bottle_ml: Decimal) -> Decimal { require(bottle_ml != 0, "bottle_ml must not be zero"); return essence_ml / bottle_ml * 100; }
+    method average_bottle_price_list(bottle_prices: List<Decimal>) -> Decimal { let total = 0; let count = 0; for item in bottle_prices { total = total + item; count = count + 1; } require(count > 0, "bottle_prices must not be empty"); return total / count; }
+    method perfume_label(essence_percent: Decimal) -> String { if (essence_percent >= 25) { return "intenso"; } if (essence_percent >= 12) { return "medio"; } return "suave"; }
+}
+component GloFyStdPerfumesRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method perfume_rate_percent(part_amount: Decimal, total_amount: Decimal) -> Decimal { require(total_amount != 0, "total_amount must not be zero"); return part_amount / total_amount * 100; }
+    method perfume_fee_amount(base_amount: Decimal, rate_percent: Decimal) -> Decimal { return base_amount * rate_percent / 100; }
+    method perfume_net_after_fee(base_amount: Decimal, rate_percent: Decimal) -> Decimal { return base_amount - base_amount * rate_percent / 100; }
+    method perfume_per_unit(total_amount: Decimal, units: Decimal) -> Decimal { require(units > 0, "units must be positive"); return total_amount / units; }
+    method perfume_rate_is_fair(rate_percent: Decimal) -> Bool { return rate_percent <= 15; }
+}
+component GloFyStdPerfumesGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method perfume_goal_progress(current_amount: Decimal, goal_amount: Decimal) -> Decimal { require(goal_amount != 0, "goal_amount must not be zero"); return current_amount / goal_amount * 100; }
+    method perfume_goal_remaining(goal_amount: Decimal, current_amount: Decimal) -> Decimal { return goal_amount - current_amount; }
+    method perfume_months_to_goal(goal_amount: Decimal, monthly_amount: Decimal) -> Decimal { require(monthly_amount > 0, "monthly_amount must be positive"); let periods = 0; let reached = 0; while (reached < goal_amount) { reached = reached + monthly_amount; periods = periods + 1; } return periods; }
+    method perfume_average_goal(monthly_goals: List<Decimal>) -> Decimal { let total = 0; let count = 0; for item in monthly_goals { total = total + item; count = count + 1; } require(count > 0, "monthly_goals must not be empty"); return total / count; }
+    method perfume_goal_label(progress_percent: Decimal) -> String { if (progress_percent >= 100) { return "atingida"; } if (progress_percent >= 75) { return "perto"; } if (progress_percent >= 50) { return "metade"; } return "inicio"; }
+}
+component GloFyStdPerfumesReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method perfume_review_average(scores: List<Decimal>) -> Decimal { let total = 0; let count = 0; for item in scores { total = total + item; count = count + 1; } require(count > 0, "scores must not be empty"); return total / count; }
+    method perfume_approval_percent(approved_reviews: Decimal, total_reviews: Decimal) -> Decimal { require(total_reviews != 0, "total_reviews must not be zero"); return approved_reviews / total_reviews * 100; }
+    method perfume_reviews_above(scores: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for item in scores { if (item >= threshold) { total = total + 1; } } return total; }
+    method perfume_review_label(average_score: Decimal) -> String { if (average_score >= 4.5) { return "excelente"; } if (average_score >= 3.5) { return "bom"; } if (average_score >= 2.5) { return "regular"; } return "fraco"; }
+    method perfume_is_recommended(average_score: Decimal) -> Bool { return average_score >= 4; }
+}

@@ -1,0 +1,37 @@
+// glofy::predators — predadores e caca natural, proprio GloFy, do zero.
+component GloFyStdPredators {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_kill_rate_percent(kill_rate_percent_per_unit: Decimal, unit_count: Decimal) -> Decimal { return kill_rate_percent_per_unit * unit_count; }
+    method average_kill_rate_percent(kill_rate_percent_readings: List<Decimal>) -> Decimal { require(kill_rate_percent_readings.len() > 0, "list must not be empty"); let total = 0; for entry in kill_rate_percent_readings { total = total + entry; } return total / kill_rate_percent_readings.len(); }
+    method kill_rate_percent_percent_of_reference(current_kill_rate_percent: Decimal, reference_kill_rate_percent: Decimal) -> Decimal { require(reference_kill_rate_percent != 0, "reference must not be zero"); return current_kill_rate_percent / reference_kill_rate_percent * 100; }
+    method kill_rate_percent_label(value: Decimal) -> String { if (value >= 50) { return "alta"; } if (value >= 25) { return "moderada"; } if (value >= 5) { return "baixa"; } return "minima"; }
+    method fraction_from_percent(value: Decimal) -> Decimal { return value * 0.01; }
+}
+component GloFyStdPredatorsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method kill_rate_percent_per_day(total_kill_rate_percent: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return total_kill_rate_percent / days; }
+    method kill_rate_percent_change_percent(previous_kill_rate_percent: Decimal, current_kill_rate_percent: Decimal) -> Decimal { require(previous_kill_rate_percent != 0, "previous must not be zero"); return (current_kill_rate_percent - previous_kill_rate_percent) / previous_kill_rate_percent * 100; }
+    method average_daily_kill_rate_percent(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method kill_rate_percent_rate_label(rate: Decimal) -> String { if (rate >= 5) { return "alta"; } if (rate >= 2.5) { return "moderada"; } if (rate >= 0.5) { return "baixa"; } return "minima"; }
+    method rate_meets_reference(rate: Decimal, reference_rate: Decimal) -> Bool { return rate >= reference_rate; }
+}
+component GloFyStdPredatorsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_kill_rate_percent: Decimal, goal_kill_rate_percent: Decimal) -> Decimal { require(goal_kill_rate_percent != 0, "goal must not be zero"); return current_kill_rate_percent / goal_kill_rate_percent * 100; }
+    method remaining_kill_rate_percent(goal_kill_rate_percent: Decimal, current_kill_rate_percent: Decimal) -> Decimal { return goal_kill_rate_percent - current_kill_rate_percent; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_kill_rate_percent: Decimal, goal_kill_rate_percent: Decimal) -> Bool { return current_kill_rate_percent >= goal_kill_rate_percent; }
+}
+component GloFyStdPredatorsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_kill_rate_percent(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method kill_rate_percent_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method kill_rate_percent_range(highest_kill_rate_percent: Decimal, lowest_kill_rate_percent: Decimal) -> Decimal { return highest_kill_rate_percent - lowest_kill_rate_percent; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 50) { return "alta"; } if (average_value >= 25) { return "moderada"; } if (average_value >= 5) { return "baixa"; } return "minima"; }
+    method matches_place(place_name: String, expected_name: String) -> Bool { return place_name.trim().lower() == expected_name.trim().lower(); }
+}

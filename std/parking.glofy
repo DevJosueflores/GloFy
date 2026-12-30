@@ -1,0 +1,13 @@
+// glofy::parking — estacionamento e vagas, proprio GloFy, do zero.
+component GloFyStdParking {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method parking_fee(hours: Decimal, hourly_rate: Decimal) -> Decimal { return hours * hourly_rate; }
+    method fee_with_grace(minutes: Decimal, hourly_rate: Decimal) -> Decimal { if (minutes <= 15) { return 0; } let hours = (minutes - minutes % 60) / 60; if (minutes % 60 > 0) { hours = hours + 1; } return hours * hourly_rate; }
+    method occupancy_percent(occupied_spots: Decimal, total_spots: Decimal) -> Decimal { require(total_spots != 0, "total_spots must not be zero"); return occupied_spots / total_spots * 100; }
+    method free_spots(total_spots: Decimal, occupied_spots: Decimal) -> Decimal { require(total_spots >= occupied_spots, "total_spots must cover occupied_spots"); return total_spots - occupied_spots; }
+    method monthly_pass_saving(daily_fee: Decimal) -> Decimal { return daily_fee * 22; }
+    method floors_needed(spots: Decimal, spots_per_floor: Decimal) -> Decimal { require(spots_per_floor > 0, "spots_per_floor must be positive"); let units = 0; let covered = 0; while (covered < spots) { covered = covered + spots_per_floor; units = units + 1; } return units; }
+    method lot_label(occupancy_percent: Decimal) -> String { if (occupancy_percent >= 95) { return "lotado"; } if (occupancy_percent >= 75) { return "cheio"; } if (occupancy_percent >= 40) { return "moderado"; } return "tranquilo"; }
+    method revenue_per_spot(daily_revenue: Decimal, spots: Decimal) -> Decimal { require(spots > 0, "spots must be positive"); return daily_revenue / spots; }
+}

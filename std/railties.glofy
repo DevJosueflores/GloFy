@@ -1,0 +1,37 @@
+// glofy::railties — dormentes e espacamento, proprio GloFy, do zero.
+component GloFyStdRailties {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_centimeters(centimeters_per_unit: Decimal, unit_count: Decimal) -> Decimal { return centimeters_per_unit * unit_count; }
+    method average_centimeters(centimeters_readings: List<Decimal>) -> Decimal { require(centimeters_readings.len() > 0, "list must not be empty"); let total = 0; for entry in centimeters_readings { total = total + entry; } return total / centimeters_readings.len(); }
+    method centimeters_percent_of_target(current_centimeters: Decimal, target_centimeters: Decimal) -> Decimal { require(target_centimeters != 0, "target must not be zero"); return current_centimeters / target_centimeters * 100; }
+    method centimeters_label(value: Decimal) -> String { if (value >= 200) { return "alta"; } if (value >= 100) { return "moderada"; } if (value >= 40) { return "baixa"; } return "minima"; }
+    method centimeters_loss_estimate(centimeters_value: Decimal) -> Decimal { return centimeters_value * 0.01; }
+}
+component GloFyStdRailtiesRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method centimeters_per_hour(total_centimeters: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_centimeters / hours; }
+    method centimeters_change_percent(previous_centimeters: Decimal, current_centimeters: Decimal) -> Decimal { require(previous_centimeters != 0, "previous must not be zero"); return (current_centimeters - previous_centimeters) / previous_centimeters * 100; }
+    method average_daily_centimeters(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method centimeters_rate_label(rate: Decimal) -> String { if (rate >= 20) { return "alta"; } if (rate >= 10) { return "moderada"; } if (rate >= 4) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdRailtiesGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_centimeters: Decimal, goal_centimeters: Decimal) -> Decimal { require(goal_centimeters != 0, "goal must not be zero"); return current_centimeters / goal_centimeters * 100; }
+    method remaining_centimeters(goal_centimeters: Decimal, current_centimeters: Decimal) -> Decimal { return goal_centimeters - current_centimeters; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_centimeters: Decimal, goal_centimeters: Decimal) -> Bool { return current_centimeters >= goal_centimeters; }
+}
+component GloFyStdRailtiesReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_centimeters(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method centimeters_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method centimeters_range(highest_centimeters: Decimal, lowest_centimeters: Decimal) -> Decimal { return highest_centimeters - lowest_centimeters; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 200) { return "alta"; } if (average_value >= 100) { return "moderada"; } if (average_value >= 40) { return "baixa"; } return "minima"; }
+    method matches_unit(unit_name: String, expected_name: String) -> Bool { return unit_name.trim().lower() == expected_name.trim().lower(); }
+}

@@ -1,0 +1,37 @@
+// glofy::pedagogy — pedagogia e planos de aula, proprio GloFy, do zero.
+component GloFyStdPedagogy {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_lesson_plans(lesson_plans_per_period: Decimal, period_count: Decimal) -> Decimal { return lesson_plans_per_period * period_count; }
+    method average_lesson_plans(lesson_plans_readings: List<Decimal>) -> Decimal { require(lesson_plans_readings.len() > 0, "list must not be empty"); let total = 0; for entry in lesson_plans_readings { total = total + entry; } return total / lesson_plans_readings.len(); }
+    method lesson_plans_percent_of_target(current_lesson_plans: Decimal, target_lesson_plans: Decimal) -> Decimal { require(target_lesson_plans != 0, "target must not be zero"); return current_lesson_plans / target_lesson_plans * 100; }
+    method lesson_plans_label(value: Decimal) -> String { if (value >= 40) { return "alta"; } if (value >= 20) { return "moderada"; } if (value >= 10) { return "baixa"; } return "minima"; }
+    method monthly_lesson_plans(lesson_plans_value: Decimal) -> Decimal { return lesson_plans_value * 30; }
+}
+component GloFyStdPedagogyRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method lesson_plans_per_hour(total_lesson_plans: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_lesson_plans / hours; }
+    method lesson_plans_change_percent(previous_lesson_plans: Decimal, current_lesson_plans: Decimal) -> Decimal { require(previous_lesson_plans != 0, "previous must not be zero"); return (current_lesson_plans - previous_lesson_plans) / previous_lesson_plans * 100; }
+    method average_daily_lesson_plans(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method lesson_plans_rate_label(rate: Decimal) -> String { if (rate >= 10) { return "alta"; } if (rate >= 5) { return "moderada"; } if (rate >= 2) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdPedagogyGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_lesson_plans: Decimal, goal_lesson_plans: Decimal) -> Decimal { require(goal_lesson_plans != 0, "goal must not be zero"); return current_lesson_plans / goal_lesson_plans * 100; }
+    method remaining_lesson_plans(goal_lesson_plans: Decimal, current_lesson_plans: Decimal) -> Decimal { return goal_lesson_plans - current_lesson_plans; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_lesson_plans: Decimal, goal_lesson_plans: Decimal) -> Bool { return current_lesson_plans >= goal_lesson_plans; }
+}
+component GloFyStdPedagogyReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_lesson_plans(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method lesson_plans_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method lesson_plans_range(highest_lesson_plans: Decimal, lowest_lesson_plans: Decimal) -> Decimal { return highest_lesson_plans - lowest_lesson_plans; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 40) { return "alta"; } if (average_value >= 20) { return "moderada"; } if (average_value >= 10) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

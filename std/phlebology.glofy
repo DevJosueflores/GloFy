@@ -1,0 +1,37 @@
+// glofy::phlebology — flebologia e veias tratadas, proprio GloFy, do zero.
+component GloFyStdPhlebology {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_veins_treated(veins_treated_per_case: Decimal, case_count: Decimal) -> Decimal { return veins_treated_per_case * case_count; }
+    method average_veins_treated(veins_treated_readings: List<Decimal>) -> Decimal { require(veins_treated_readings.len() > 0, "list must not be empty"); let total = 0; for entry in veins_treated_readings { total = total + entry; } return total / veins_treated_readings.len(); }
+    method veins_treated_percent_of_target(current_veins_treated: Decimal, target_veins_treated: Decimal) -> Decimal { require(target_veins_treated != 0, "target must not be zero"); return current_veins_treated / target_veins_treated * 100; }
+    method veins_treated_label(value: Decimal) -> String { if (value >= 24) { return "alta"; } if (value >= 12) { return "moderada"; } if (value >= 6) { return "baixa"; } return "minima"; }
+    method weekly_veins_treated(veins_treated_value: Decimal) -> Decimal { return veins_treated_value * 7; }
+}
+component GloFyStdPhlebologyRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method veins_treated_per_hour(total_veins_treated: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_veins_treated / hours; }
+    method veins_treated_change_percent(previous_veins_treated: Decimal, current_veins_treated: Decimal) -> Decimal { require(previous_veins_treated != 0, "previous must not be zero"); return (current_veins_treated - previous_veins_treated) / previous_veins_treated * 100; }
+    method average_daily_veins_treated(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method veins_treated_rate_label(rate: Decimal) -> String { if (rate >= 6) { return "alta"; } if (rate >= 3) { return "moderada"; } if (rate >= 1.2) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdPhlebologyGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_veins_treated: Decimal, goal_veins_treated: Decimal) -> Decimal { require(goal_veins_treated != 0, "goal must not be zero"); return current_veins_treated / goal_veins_treated * 100; }
+    method remaining_veins_treated(goal_veins_treated: Decimal, current_veins_treated: Decimal) -> Decimal { return goal_veins_treated - current_veins_treated; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_veins_treated: Decimal, goal_veins_treated: Decimal) -> Bool { return current_veins_treated >= goal_veins_treated; }
+}
+component GloFyStdPhlebologyReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_veins_treated(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method veins_treated_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method veins_treated_range(highest_veins_treated: Decimal, lowest_veins_treated: Decimal) -> Decimal { return highest_veins_treated - lowest_veins_treated; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 24) { return "alta"; } if (average_value >= 12) { return "moderada"; } if (average_value >= 6) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

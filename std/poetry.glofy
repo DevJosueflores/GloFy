@@ -1,0 +1,13 @@
+// glofy::poetry — poesia, versos e rimas, proprio GloFy, do zero.
+component GloFyStdPoetry {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method verse_lines(poem: String) -> Decimal { return poem.split("|").len(); }
+    method verse_words(verse: String) -> Decimal { let clean = verse.trim(); if (clean.len() == 0) { return 0; } return clean.split(" ").len(); }
+    method rhyme_letter_count(verse: String) -> Decimal { let total = 0; let i = 0; while (i < verse.len()) { if (verse.char_at(i) == "o") { total = total + 1; } i = i + 1; } return total; }
+    method syllable_estimate(word: String) -> Decimal { let vowels = "aeiou"; let total = 0; let i = 0; while (i < word.len()) { if (vowels.contains(word.char_at(i))) { total = total + 1; } i = i + 1; } if (total == 0) { return 1; } return total; }
+    method refrain(line: String, times: Decimal) -> String { require(times >= 0, "times must not be negative"); let out = ""; let i = 0; while (i < times) { out = out + line; i = i + 1; } return out; }
+    method poem_label(verses: Decimal) -> String { if (verses >= 30) { return "longo"; } if (verses >= 14) { return "medio"; } if (verses >= 4) { return "curto"; } return "minimo"; }
+    method words_per_verse(words: Decimal, verses: Decimal) -> Decimal { require(verses > 0, "verses must be positive"); return words / verses; }
+    method quoted_verse(verse: String) -> String { return "\"" + verse + "\""; }
+}

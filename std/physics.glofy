@@ -1,0 +1,298 @@
+// glofy::physics — física e engenharia próprias GloFy, do zero.
+// Modelagem e simulação: mecânica, projétil, órbita, foguete
+// (equação de Tsiolkovsky), estruturas (tensão, fator de segurança),
+// torque, eletricidade e engrenagens. É cálculo de engenharia para
+// projetar e simular — não certifica hardware nem foguete real.
+// Precisão numérica de 6 casas decimais.
+component GloFyStdPhysics {
+    state {
+        owner: String,
+    }
+
+    init() -> Component {
+        return instantiate(Self { owner: caller() });
+    }
+
+    method gravity_earth() -> Decimal {
+        return 9.81;
+    }
+
+    method velocity(distance: Decimal, time: Decimal) -> Decimal {
+        require(time > 0, "time must be positive");
+        return self.div_to(distance, time);
+    }
+
+    method acceleration(change_velocity: Decimal, time: Decimal) -> Decimal {
+        require(time > 0, "time must be positive");
+        return self.div_to(change_velocity, time);
+    }
+
+    method force(mass: Decimal, acceleration: Decimal) -> Decimal {
+        return self.mul6(mass, acceleration);
+    }
+
+    method weight(mass: Decimal) -> Decimal {
+        return self.mul6(mass, self.gravity_earth());
+    }
+
+    method kinetic_energy(mass: Decimal, velocity: Decimal) -> Decimal {
+        return self.mul6(self.mul6(self.mul6(0.5, mass), velocity), velocity);
+    }
+
+    method potential_energy(mass: Decimal, height: Decimal) -> Decimal {
+        return self.mul6(self.mul6(mass, self.gravity_earth()), height);
+    }
+
+    method pressure(force: Decimal, area: Decimal) -> Decimal {
+        require(area > 0, "area must be positive");
+        return self.div_to(force, area);
+    }
+
+    // Projétil lançado com velocidade e ângulo em graus (sem arrasto).
+    method projectile_time(velocity: Decimal, angle_degrees: Decimal) -> Decimal {
+        return self.div_to(self.mul6(self.mul6(2, velocity), self.sin_of(self.to_radians(angle_degrees))), self.gravity_earth());
+    }
+
+    method projectile_range(velocity: Decimal, angle_degrees: Decimal) -> Decimal {
+        let angle = self.to_radians(angle_degrees);
+        return self.div_to(self.mul6(self.mul6(velocity, velocity), self.sin_of(self.mul6(2, angle))), self.gravity_earth());
+    }
+
+    method projectile_height(velocity: Decimal, angle_degrees: Decimal) -> Decimal {
+        let vertical = self.mul6(velocity, self.sin_of(self.to_radians(angle_degrees)));
+        return self.div_to(self.mul6(vertical, vertical), self.mul6(2, self.gravity_earth()));
+    }
+
+    // Órbita circular: mu é o parâmetro gravitacional do corpo
+    // central e radius a distância ao centro, em unidades coerentes.
+    method orbital_velocity(mu: Decimal, radius: Decimal) -> Decimal {
+        require(mu > 0 && radius > 0, "mu and radius must be positive");
+        return self.sqrt_of(self.div_to(mu, radius));
+    }
+
+    method escape_velocity(mu: Decimal, radius: Decimal) -> Decimal {
+        return self.mul6(self.sqrt_of(2), self.orbital_velocity(mu, radius));
+    }
+
+    method orbital_period(mu: Decimal, radius: Decimal) -> Decimal {
+        require(mu > 0 && radius > 0, "mu and radius must be positive");
+        let cube = self.mul6(self.mul6(radius, radius), radius);
+        return self.mul6(self.mul6(2, 3.141593), self.sqrt_of(self.div_to(cube, mu)));
+    }
+
+    // Foguete: delta-v pela equação de Tsiolkovsky.
+    // specific_impulse em segundos, massas na mesma unidade.
+    method rocket_delta_v(specific_impulse: Decimal, mass_initial: Decimal, mass_final: Decimal) -> Decimal {
+        require(specific_impulse > 0, "specific impulse must be positive");
+        require(mass_initial > mass_final && mass_final > 0, "initial mass must exceed final mass");
+        return self.mul6(self.mul6(specific_impulse, self.gravity_earth()), self.ln_of(self.div_to(mass_initial, mass_final)));
+    }
+
+    method thrust(mass_flow: Decimal, exhaust_velocity: Decimal) -> Decimal {
+        return self.mul6(mass_flow, exhaust_velocity);
+    }
+
+    method mass_ratio(mass_initial: Decimal, mass_final: Decimal) -> Decimal {
+        require(mass_final > 0, "final mass must be positive");
+        return self.div_to(mass_initial, mass_final);
+    }
+
+    // Estruturas: tensão normal e fator de segurança.
+    method stress(force: Decimal, area: Decimal) -> Decimal {
+        require(area > 0, "area must be positive");
+        return self.div_to(force, area);
+    }
+
+    method safety_factor(limit: Decimal, applied: Decimal) -> Decimal {
+        require(applied > 0, "applied load must be positive");
+        return self.div_to(limit, applied);
+    }
+
+    method torque(force: Decimal, arm: Decimal) -> Decimal {
+        return self.mul6(force, arm);
+    }
+
+    // Eletricidade básica.
+    method ohm_voltage(current: Decimal, resistance: Decimal) -> Decimal {
+        return self.mul6(current, resistance);
+    }
+
+    method ohm_current(voltage: Decimal, resistance: Decimal) -> Decimal {
+        require(resistance > 0, "resistance must be positive");
+        return self.div_to(voltage, resistance);
+    }
+
+    method electric_power(voltage: Decimal, current: Decimal) -> Decimal {
+        return self.mul6(voltage, current);
+    }
+
+    method parallel_resistance(first: Decimal, second: Decimal) -> Decimal {
+        require(first > 0 && second > 0, "resistances must be positive");
+        return self.div_to(self.mul6(first, second), first + second);
+    }
+
+    method capacitor_energy(capacitance: Decimal, voltage: Decimal) -> Decimal {
+        return self.mul6(self.mul6(self.mul6(0.5, capacitance), voltage), voltage);
+    }
+
+    method gear_ratio(teeth_driven: Decimal, teeth_driver: Decimal) -> Decimal {
+        require(teeth_driver > 0, "driver teeth must be positive");
+        return self.div_to(teeth_driven, teeth_driver);
+    }
+
+    method round_to(x: Decimal, places: Decimal) -> Decimal {
+        require(places >= 0 && places <= 6, "places must be between 0 and 6");
+        let unit = 1;
+        let i = 0;
+        while (i < places) {
+            unit = unit * 0.1;
+            i = i + 1;
+        }
+        let remainder = x % unit;
+        let base = x - remainder;
+        if (remainder >= unit * 0.5) {
+            base = base + unit;
+        }
+        if (remainder <= 0 - unit * 0.5) {
+            base = base - unit;
+        }
+        return self.trunc6(base);
+    }
+
+    method to_radians(degrees: Decimal) -> Decimal {
+        return self.div_to(self.mul6(degrees, 3.141593), 180);
+    }
+
+    method sqrt_of(x: Decimal) -> Decimal {
+        require(x >= 0, "sqrt of a negative number");
+        if (x == 0) {
+            return 0;
+        }
+        let guess = self.trunc6(x);
+        if (guess < 1) {
+            guess = 1;
+        }
+        let i = 0;
+        while (i < 80) {
+            guess = self.mul6(guess + self.div_to(x, guess), 0.5);
+            i = i + 1;
+        }
+        return guess;
+    }
+
+    method ln_of(x: Decimal) -> Decimal {
+        require(x > 0, "ln of a non-positive number");
+        let value = self.trunc6(x);
+        let doublings = 0;
+        while (value > 1.5 || value < 0.75) {
+            value = self.sqrt_of(value);
+            doublings = doublings + 1;
+        }
+        let t = self.div_to(value - 1, value + 1);
+        let t2 = self.mul6(t, t);
+        let term = t;
+        let sum = 0;
+        let n = 1;
+        while (n <= 41) {
+            sum = self.trunc6(sum + self.div_to(term, n));
+            term = self.mul6(term, t2);
+            n = n + 2;
+        }
+        let factor = 1;
+        let i = 0;
+        while (i < doublings) {
+            factor = factor * 2;
+            i = i + 1;
+        }
+        return self.mul6(self.mul6(2, sum), factor);
+    }
+
+    method sin_of(x: Decimal) -> Decimal {
+        let angle2 = self.mul6(x, x);
+        let term = self.trunc6(x);
+        let sum = term;
+        let n = 1;
+        while (n <= 12) {
+            term = self.div_to(0 - self.mul6(term, angle2), (2 * n) * (2 * n + 1));
+            sum = self.trunc6(sum + term);
+            n = n + 1;
+        }
+        return sum;
+    }
+
+    // Aritmética numérica própria com 6 casas: divisão longa inteira
+    // e truncamento, para o resultado ser idêntico no simulador, no
+    // compilador em GloFy e no executável nativo.
+    method trunc6(x: Decimal) -> Decimal {
+        return x - (x % 0.000001);
+    }
+
+    method abs_of(x: Decimal) -> Decimal {
+        if (x < 0) {
+            return 0 - x;
+        }
+        return x;
+    }
+
+    method mul6(a: Decimal, b: Decimal) -> Decimal {
+        let product = a * b;
+        if (product >= 0) {
+            return self.trunc6(product + 0.0000005);
+        }
+        return self.trunc6(product - 0.0000005);
+    }
+
+    method div_to(a: Decimal, b: Decimal) -> Decimal {
+        require(b != 0, "division by zero");
+        let sign = 1;
+        if ((a < 0 && b > 0) || (a > 0 && b < 0)) {
+            sign = 0 - 1;
+        }
+        let scaled_a = self.trunc6(self.abs_of(a)) * 1000000;
+        let scaled_b = self.trunc6(self.abs_of(b)) * 1000000;
+        require(scaled_b > 0, "divisor too small");
+        let whole = self.div_int(scaled_a, scaled_b);
+        let remainder = scaled_a - whole * scaled_b;
+        let digits = 0;
+        let place = 0;
+        while (place < 7) {
+            remainder = remainder * 10;
+            let digit = 0;
+            while (remainder >= scaled_b) {
+                remainder = remainder - scaled_b;
+                digit = digit + 1;
+            }
+            digits = digits * 10 + digit;
+            place = place + 1;
+        }
+        let rounded = self.div_int(digits, 10);
+        if (digits % 10 >= 5) {
+            rounded = rounded + 1;
+        }
+        if (rounded >= 1000000) {
+            whole = whole + 1;
+            rounded = rounded - 1000000;
+        }
+        return sign * (whole + rounded / 1000000);
+    }
+
+    method div_int(a: Decimal, b: Decimal) -> Decimal {
+        let result = 0;
+        let remainder = a;
+        let multiple = b;
+        let count = 1;
+        while (multiple * 2 <= remainder) {
+            multiple = multiple * 2;
+            count = count * 2;
+        }
+        while (count >= 1) {
+            if (remainder >= multiple) {
+                remainder = remainder - multiple;
+                result = result + count;
+            }
+            multiple = multiple * 0.5;
+            count = count * 0.5;
+        }
+        return result;
+    }
+}
