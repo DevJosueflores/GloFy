@@ -1,0 +1,37 @@
+// glofy::mountainbiking — mountain bike, proprio GloFy, do zero.
+component GloFyStdMountainbiking {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_riders(per_item_riders: Decimal, item_count: Decimal) -> Decimal { return per_item_riders * item_count; }
+    method average_riders(riders_readings: List<Decimal>) -> Decimal { require(riders_readings.len() > 0, "list must not be empty"); let total = 0; for entry in riders_readings { total = total + entry; } return total / riders_readings.len(); }
+    method riders_percent_of_target(current_riders: Decimal, target_riders: Decimal) -> Decimal { require(target_riders != 0, "target must not be zero"); return current_riders / target_riders * 100; }
+    method riders_label(value: Decimal) -> String { if (value >= 100) { return "alta"; } if (value >= 50) { return "moderada"; } if (value >= 20) { return "baixa"; } return "minima"; }
+    method helmet_count_needed(riders_value: Decimal) -> Decimal { return riders_value * 1; }
+}
+component GloFyStdMountainbikingRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method riders_per_hour(total_riders: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_riders / hours; }
+    method riders_change_percent(previous_riders: Decimal, current_riders: Decimal) -> Decimal { require(previous_riders != 0, "previous must not be zero"); return (current_riders - previous_riders) / previous_riders * 100; }
+    method average_daily_riders(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method riders_rate_label(rate: Decimal) -> String { if (rate >= 10) { return "alta"; } if (rate >= 5) { return "moderada"; } if (rate >= 2) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdMountainbikingGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_riders: Decimal, goal_riders: Decimal) -> Decimal { require(goal_riders != 0, "goal must not be zero"); return current_riders / goal_riders * 100; }
+    method remaining_riders(goal_riders: Decimal, current_riders: Decimal) -> Decimal { return goal_riders - current_riders; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_riders: Decimal, goal_riders: Decimal) -> Bool { return current_riders >= goal_riders; }
+}
+component GloFyStdMountainbikingReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_riders(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method riders_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method riders_range(highest_riders: Decimal, lowest_riders: Decimal) -> Decimal { return highest_riders - lowest_riders; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 100) { return "alta"; } if (average_value >= 50) { return "moderada"; } if (average_value >= 20) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

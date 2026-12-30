@@ -1,0 +1,13 @@
+// glofy::nutrition — nutricao, calorias e refeicoes, proprio GloFy, do zero.
+component GloFyStdNutrition {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method meal_calories(protein_g: Decimal, carbs_g: Decimal, fat_g: Decimal) -> Decimal { return protein_g * 4 + carbs_g * 4 + fat_g * 9; }
+    method protein_share_percent(protein_calories: Decimal, total_calories: Decimal) -> Decimal { require(total_calories != 0, "total_calories must not be zero"); return protein_calories / total_calories * 100; }
+    method calories_left(daily_goal: Decimal, consumed: Decimal) -> Decimal { return daily_goal - consumed; }
+    method calories_per_serving(total_calories: Decimal, servings: Decimal) -> Decimal { require(servings > 0, "servings must be positive"); return total_calories / servings; }
+    method weekly_calories(daily_calories: Decimal, days: Decimal) -> Decimal { return daily_calories * days; }
+    method meal_label(calories: Decimal) -> String { if (calories >= 900) { return "pesada"; } if (calories >= 600) { return "completa"; } if (calories >= 300) { return "leve"; } return "lanche"; }
+    method water_glasses(liters: Decimal) -> Decimal { return liters * 4; }
+    method enough_protein(protein_g: Decimal) -> Bool { return protein_g >= 60; }
+}

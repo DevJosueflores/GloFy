@@ -1,0 +1,13 @@
+// glofy::ocean — oceano, mares e correntes, proprio GloFy, do zero.
+component GloFyStdOcean {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method pressure_at_depth_kpa(depth_m: Decimal) -> Decimal { return 101 + depth_m * 9.81; }
+    method depth_zone(depth_m: Decimal) -> String { if (depth_m >= 4000) { return "abissal"; } if (depth_m >= 1000) { return "profunda"; } if (depth_m >= 200) { return "media"; } return "superficie"; }
+    method tide_range_m(high_m: Decimal, factor: Decimal) -> Decimal { return high_m * factor; }
+    method tide_height_m(high_m: Decimal, low_m: Decimal) -> Decimal { return high_m - low_m; }
+    method salinity_ppt(salt_grams: Decimal) -> Decimal { return salt_grams * 0.001; }
+    method current_speed_kmh(distance_km: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return distance_km / hours; }
+    method ocean_cover_percent(ocean_area: Decimal, planet_area: Decimal) -> Decimal { require(planet_area != 0, "planet_area must not be zero"); return ocean_area / planet_area * 100; }
+    method deep_water(depth_m: Decimal) -> Bool { return depth_m >= 1000; }
+}

@@ -1,0 +1,13 @@
+// glofy::mortgage — financiamento de imovel, proprio GloFy, do zero.
+component GloFyStdMortgage {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method down_payment(price: Decimal, percent: Decimal) -> Decimal { return price * percent / 100; }
+    method loan_amount(price: Decimal, down_payment: Decimal) -> Decimal { require(price >= down_payment, "price must cover down_payment"); return price - down_payment; }
+    method monthly_principal(loan: Decimal, months: Decimal) -> Decimal { require(months > 0, "months must be positive"); return loan / months; }
+    method total_interest(loan: Decimal, rate_percent: Decimal, years: Decimal) -> Decimal { return loan * rate_percent / 100 * years; }
+    method monthly_property_tax(annual_tax: Decimal) -> Decimal { return annual_tax / 12; }
+    method monthly_home_insurance(annual_insurance: Decimal) -> Decimal { let each = annual_insurance / 12; return each; }
+    method equity_share(paid: Decimal, price: Decimal) -> Decimal { require(price != 0, "price must not be zero"); return paid / price * 100; }
+    method home_label(price: Decimal) -> String { if (price >= 1000000) { return "luxo"; } if (price >= 500000) { return "alto padrao"; } if (price >= 250000) { return "medio"; } return "popular"; }
+}

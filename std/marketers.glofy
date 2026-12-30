@@ -1,0 +1,37 @@
+// glofy::marketers — profissionais de marketing e campanhas, proprio GloFy, do zero.
+component GloFyStdMarketers {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method campaign_revenue(conversions: Decimal, value_per_conversion: Decimal) -> Decimal { return conversions * value_per_conversion; }
+    method cost_per_click(campaign_cost: Decimal, clicks: Decimal) -> Decimal { require(clicks > 0, "clicks must be positive"); return campaign_cost / clicks; }
+    method conversion_percent(conversions: Decimal, clicks: Decimal) -> Decimal { require(clicks != 0, "clicks must not be zero"); return conversions / clicks * 100; }
+    method average_campaign_days(campaign_days_list: List<Decimal>) -> Decimal { let total = 0; let count = 0; for item in campaign_days_list { total = total + item; count = count + 1; } require(count > 0, "campaign_days_list must not be empty"); return total / count; }
+    method marketer_label(campaigns_per_year: Decimal) -> String { if (campaigns_per_year >= 50) { return "experiente"; } if (campaigns_per_year >= 15) { return "medio"; } return "iniciante"; }
+}
+component GloFyStdMarketersRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method marketer_rate_percent(part_amount: Decimal, total_amount: Decimal) -> Decimal { require(total_amount != 0, "total_amount must not be zero"); return part_amount / total_amount * 100; }
+    method marketer_fee_amount(base_amount: Decimal, rate_percent: Decimal) -> Decimal { return base_amount * rate_percent / 100; }
+    method marketer_net_after_fee(base_amount: Decimal, rate_percent: Decimal) -> Decimal { return base_amount - base_amount * rate_percent / 100; }
+    method marketer_per_unit(total_amount: Decimal, units: Decimal) -> Decimal { require(units > 0, "units must be positive"); return total_amount / units; }
+    method marketer_rate_is_fair(rate_percent: Decimal) -> Bool { return rate_percent <= 12; }
+}
+component GloFyStdMarketersGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method marketer_goal_progress(current_amount: Decimal, goal_amount: Decimal) -> Decimal { require(goal_amount != 0, "goal_amount must not be zero"); return current_amount / goal_amount * 100; }
+    method marketer_goal_remaining(goal_amount: Decimal, current_amount: Decimal) -> Decimal { return goal_amount - current_amount; }
+    method marketer_months_to_goal(goal_amount: Decimal, monthly_amount: Decimal) -> Decimal { require(monthly_amount > 0, "monthly_amount must be positive"); let periods = 0; let reached = 0; while (reached < goal_amount) { reached = reached + monthly_amount; periods = periods + 1; } return periods; }
+    method marketer_average_goal(monthly_goals: List<Decimal>) -> Decimal { let total = 0; let count = 0; for item in monthly_goals { total = total + item; count = count + 1; } require(count > 0, "monthly_goals must not be empty"); return total / count; }
+    method marketer_goal_label(progress_percent: Decimal) -> String { if (progress_percent >= 100) { return "atingida"; } if (progress_percent >= 75) { return "perto"; } if (progress_percent >= 50) { return "metade"; } return "inicio"; }
+}
+component GloFyStdMarketersReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method marketer_review_average(scores: List<Decimal>) -> Decimal { let total = 0; let count = 0; for item in scores { total = total + item; count = count + 1; } require(count > 0, "scores must not be empty"); return total / count; }
+    method marketer_approval_percent(approved_reviews: Decimal, total_reviews: Decimal) -> Decimal { require(total_reviews != 0, "total_reviews must not be zero"); return approved_reviews / total_reviews * 100; }
+    method marketer_reviews_above(scores: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for item in scores { if (item >= threshold) { total = total + 1; } } return total; }
+    method marketer_review_label(average_score: Decimal) -> String { if (average_score >= 4.5) { return "excelente"; } if (average_score >= 3.5) { return "bom"; } if (average_score >= 2.5) { return "regular"; } return "fraco"; }
+    method marketer_is_recommended(average_score: Decimal) -> Bool { return average_score >= 4; }
+}

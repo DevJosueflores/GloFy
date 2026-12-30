@@ -1,0 +1,13 @@
+// glofy::lists — listas de itens e afazeres, proprio GloFy, do zero.
+component GloFyStdLists {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method item_count(items: List<String>) -> Decimal { return items.len(); }
+    method shopping_line(items: List<String>) -> String { let out = ""; let i = 0; while (i < items.len()) { if (i > 0) { out = out + ", "; } out = out + items.get(i); i = i + 1; } return out; }
+    method done_percent(done_items: Decimal, total_items: Decimal) -> Decimal { require(total_items != 0, "total_items must not be zero"); return done_items / total_items * 100; }
+    method items_left(total_items: Decimal, done_items: Decimal) -> Decimal { require(total_items >= done_items, "total_items must cover done_items"); return total_items - done_items; }
+    method total_quantity(quantities: List<Decimal>) -> Decimal { let total = 0; for item in quantities { total = total + item; } return total; }
+    method largest_quantity(quantities: List<Decimal>) -> Decimal { require(quantities.len() > 0, "list must not be empty"); let best = quantities.get(0); for item in quantities { if (item > best) { best = item; } } return best; }
+    method list_label(items: Decimal) -> String { if (items >= 30) { return "enorme"; } if (items >= 15) { return "grande"; } if (items >= 6) { return "media"; } return "pequena"; }
+    method first_item_label(item: String) -> String { return "- " + item + ""; }
+}

@@ -1,0 +1,37 @@
+// glofy::magnetotherapy — magnetoterapia e campo magnetico, proprio GloFy, do zero.
+component GloFyStdMagnetotherapy {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_field_gauss(field_gauss_per_session: Decimal, session_count: Decimal) -> Decimal { return field_gauss_per_session * session_count; }
+    method average_field_gauss(field_gauss_readings: List<Decimal>) -> Decimal { require(field_gauss_readings.len() > 0, "list must not be empty"); let total = 0; for entry in field_gauss_readings { total = total + entry; } return total / field_gauss_readings.len(); }
+    method field_gauss_percent_of_target(current_field_gauss: Decimal, target_field_gauss: Decimal) -> Decimal { require(target_field_gauss != 0, "target must not be zero"); return current_field_gauss / target_field_gauss * 100; }
+    method field_gauss_label(value: Decimal) -> String { if (value >= 100) { return "alta"; } if (value >= 50) { return "moderada"; } if (value >= 25) { return "baixa"; } return "minima"; }
+    method weekly_field_gauss(field_gauss_value: Decimal) -> Decimal { return field_gauss_value * 7; }
+}
+component GloFyStdMagnetotherapyRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method field_gauss_per_hour(total_field_gauss: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_field_gauss / hours; }
+    method field_gauss_change_percent(previous_field_gauss: Decimal, current_field_gauss: Decimal) -> Decimal { require(previous_field_gauss != 0, "previous must not be zero"); return (current_field_gauss - previous_field_gauss) / previous_field_gauss * 100; }
+    method average_daily_field_gauss(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method field_gauss_rate_label(rate: Decimal) -> String { if (rate >= 25) { return "alta"; } if (rate >= 12.5) { return "moderada"; } if (rate >= 5) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdMagnetotherapyGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_field_gauss: Decimal, goal_field_gauss: Decimal) -> Decimal { require(goal_field_gauss != 0, "goal must not be zero"); return current_field_gauss / goal_field_gauss * 100; }
+    method remaining_field_gauss(goal_field_gauss: Decimal, current_field_gauss: Decimal) -> Decimal { return goal_field_gauss - current_field_gauss; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_field_gauss: Decimal, goal_field_gauss: Decimal) -> Bool { return current_field_gauss >= goal_field_gauss; }
+}
+component GloFyStdMagnetotherapyReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_field_gauss(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method field_gauss_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method field_gauss_range(highest_field_gauss: Decimal, lowest_field_gauss: Decimal) -> Decimal { return highest_field_gauss - lowest_field_gauss; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 100) { return "alta"; } if (average_value >= 50) { return "moderada"; } if (average_value >= 25) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

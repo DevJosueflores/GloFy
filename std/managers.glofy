@@ -1,0 +1,37 @@
+// glofy::managers — gerentes, equipes e metas, proprio GloFy, do zero.
+component GloFyStdManagers {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method team_output(team_members: Decimal, output_per_member: Decimal) -> Decimal { return team_members * output_per_member; }
+    method budget_left(team_budget: Decimal, budget_spent: Decimal) -> Decimal { return team_budget - budget_spent; }
+    method goal_reached_percent(result_value: Decimal, goal_value: Decimal) -> Decimal { require(goal_value != 0, "goal_value must not be zero"); return result_value / goal_value * 100; }
+    method average_team_size(team_sizes: List<Decimal>) -> Decimal { let total = 0; let count = 0; for item in team_sizes { total = total + item; count = count + 1; } require(count > 0, "team_sizes must not be empty"); return total / count; }
+    method manager_label(team_members: Decimal) -> String { if (team_members >= 50) { return "grande"; } if (team_members >= 15) { return "medio"; } return "pequeno"; }
+}
+component GloFyStdManagersRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method manager_rate_percent(part_amount: Decimal, total_amount: Decimal) -> Decimal { require(total_amount != 0, "total_amount must not be zero"); return part_amount / total_amount * 100; }
+    method manager_fee_amount(base_amount: Decimal, rate_percent: Decimal) -> Decimal { return base_amount * rate_percent / 100; }
+    method manager_net_after_fee(base_amount: Decimal, rate_percent: Decimal) -> Decimal { return base_amount - base_amount * rate_percent / 100; }
+    method manager_per_unit(total_amount: Decimal, units: Decimal) -> Decimal { require(units > 0, "units must be positive"); return total_amount / units; }
+    method manager_rate_is_fair(rate_percent: Decimal) -> Bool { return rate_percent <= 10; }
+}
+component GloFyStdManagersGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method manager_goal_progress(current_amount: Decimal, goal_amount: Decimal) -> Decimal { require(goal_amount != 0, "goal_amount must not be zero"); return current_amount / goal_amount * 100; }
+    method manager_goal_remaining(goal_amount: Decimal, current_amount: Decimal) -> Decimal { return goal_amount - current_amount; }
+    method manager_months_to_goal(goal_amount: Decimal, monthly_amount: Decimal) -> Decimal { require(monthly_amount > 0, "monthly_amount must be positive"); let periods = 0; let reached = 0; while (reached < goal_amount) { reached = reached + monthly_amount; periods = periods + 1; } return periods; }
+    method manager_average_goal(monthly_goals: List<Decimal>) -> Decimal { let total = 0; let count = 0; for item in monthly_goals { total = total + item; count = count + 1; } require(count > 0, "monthly_goals must not be empty"); return total / count; }
+    method manager_goal_label(progress_percent: Decimal) -> String { if (progress_percent >= 100) { return "atingida"; } if (progress_percent >= 75) { return "perto"; } if (progress_percent >= 50) { return "metade"; } return "inicio"; }
+}
+component GloFyStdManagersReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method manager_review_average(scores: List<Decimal>) -> Decimal { let total = 0; let count = 0; for item in scores { total = total + item; count = count + 1; } require(count > 0, "scores must not be empty"); return total / count; }
+    method manager_approval_percent(approved_reviews: Decimal, total_reviews: Decimal) -> Decimal { require(total_reviews != 0, "total_reviews must not be zero"); return approved_reviews / total_reviews * 100; }
+    method manager_reviews_above(scores: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for item in scores { if (item >= threshold) { total = total + 1; } } return total; }
+    method manager_review_label(average_score: Decimal) -> String { if (average_score >= 4.5) { return "excelente"; } if (average_score >= 3.5) { return "bom"; } if (average_score >= 2.5) { return "regular"; } return "fraco"; }
+    method manager_is_recommended(average_score: Decimal) -> Bool { return average_score >= 4; }
+}

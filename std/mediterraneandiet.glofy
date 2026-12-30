@@ -1,0 +1,37 @@
+// glofy::mediterraneandiet — dieta mediterranea e azeite, proprio GloFy, do zero.
+component GloFyStdMediterraneandiet {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_olive_oil_ml(olive_oil_ml_per_day: Decimal, day_count: Decimal) -> Decimal { return olive_oil_ml_per_day * day_count; }
+    method average_olive_oil_ml(olive_oil_ml_readings: List<Decimal>) -> Decimal { require(olive_oil_ml_readings.len() > 0, "list must not be empty"); let total = 0; for entry in olive_oil_ml_readings { total = total + entry; } return total / olive_oil_ml_readings.len(); }
+    method olive_oil_ml_percent_of_target(current_olive_oil_ml: Decimal, target_olive_oil_ml: Decimal) -> Decimal { require(target_olive_oil_ml != 0, "target must not be zero"); return current_olive_oil_ml / target_olive_oil_ml * 100; }
+    method olive_oil_ml_label(value: Decimal) -> String { if (value >= 60) { return "alta"; } if (value >= 30) { return "moderada"; } if (value >= 15) { return "baixa"; } return "minima"; }
+    method weekly_olive_oil_ml(olive_oil_ml_value: Decimal) -> Decimal { return olive_oil_ml_value * 7; }
+}
+component GloFyStdMediterraneandietRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method olive_oil_ml_per_hour(total_olive_oil_ml: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_olive_oil_ml / hours; }
+    method olive_oil_ml_change_percent(previous_olive_oil_ml: Decimal, current_olive_oil_ml: Decimal) -> Decimal { require(previous_olive_oil_ml != 0, "previous must not be zero"); return (current_olive_oil_ml - previous_olive_oil_ml) / previous_olive_oil_ml * 100; }
+    method average_daily_olive_oil_ml(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method olive_oil_ml_rate_label(rate: Decimal) -> String { if (rate >= 15) { return "alta"; } if (rate >= 7.5) { return "moderada"; } if (rate >= 3) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdMediterraneandietGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_olive_oil_ml: Decimal, goal_olive_oil_ml: Decimal) -> Decimal { require(goal_olive_oil_ml != 0, "goal must not be zero"); return current_olive_oil_ml / goal_olive_oil_ml * 100; }
+    method remaining_olive_oil_ml(goal_olive_oil_ml: Decimal, current_olive_oil_ml: Decimal) -> Decimal { return goal_olive_oil_ml - current_olive_oil_ml; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_olive_oil_ml: Decimal, goal_olive_oil_ml: Decimal) -> Bool { return current_olive_oil_ml >= goal_olive_oil_ml; }
+}
+component GloFyStdMediterraneandietReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_olive_oil_ml(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method olive_oil_ml_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method olive_oil_ml_range(highest_olive_oil_ml: Decimal, lowest_olive_oil_ml: Decimal) -> Decimal { return highest_olive_oil_ml - lowest_olive_oil_ml; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 60) { return "alta"; } if (average_value >= 30) { return "moderada"; } if (average_value >= 15) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

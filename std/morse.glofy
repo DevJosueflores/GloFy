@@ -1,0 +1,11 @@
+// glofy::morse — código Morse, próprio GloFy, do zero.
+component GloFyStdMorse {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+
+    method encode_letter(ch: String) -> String { let letters = "abcdefghijklmnopqrstuvwxyz"; let codes = [".-", "-...", "-.-.", "-..", ".", "..-.", "--.", "....", "..", ".---", "-.-", ".-..", "--", "-.", "---", ".--.", "--.-", ".-.", "...", "-", "..-", "...-", ".--", "-..-", "-.--", "--.."]; let lower = ch.lower(); let i = 0; while (i < 26) { if (letters.char_at(i) == lower) { return codes.get(i); } i = i + 1; } return ""; }
+    method encode(text: String) -> String { let out = ""; let i = 0; while (i < text.len()) { let code = self.encode_letter(text.char_at(i)); if (code.len() > 0) { if (out.len() > 0) { out = out + " "; } out = out + code; } i = i + 1; } return out; }
+    method decode_letter(code: String) -> String { let letters = "abcdefghijklmnopqrstuvwxyz"; let codes = [".-", "-...", "-.-.", "-..", ".", "..-.", "--.", "....", "..", ".---", "-.-", ".-..", "--", "-.", "---", ".--.", "--.-", ".-.", "...", "-", "..-", "...-", ".--", "-..-", "-.--", "--.."]; let i = 0; while (i < 26) { if (codes.get(i) == code) { return letters.char_at(i); } i = i + 1; } return ""; }
+    method decode(text: String) -> String { let out = ""; for code in text.split(" ") { out = out + self.decode_letter(code); } return out; }
+    method sos() -> String { return self.encode("sos"); }
+}

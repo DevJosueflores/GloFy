@@ -1,0 +1,13 @@
+// glofy::memory — memoria, uso e capacidade, proprio GloFy, do zero.
+component GloFyStdMemory {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method used_percent(used_gb: Decimal, total_gb: Decimal) -> Decimal { require(total_gb != 0, "total_gb must not be zero"); return used_gb / total_gb * 100; }
+    method free_gb(total_gb: Decimal, used_gb: Decimal) -> Decimal { return total_gb - used_gb; }
+    method gb_to_mb(gb: Decimal) -> Decimal { return gb * 1024; }
+    method total_gb(sticks: Decimal, gb_per_stick: Decimal) -> Decimal { return sticks * gb_per_stick; }
+    method memory_label(total_gb: Decimal) -> String { if (total_gb >= 64) { return "extrema"; } if (total_gb >= 32) { return "alta"; } if (total_gb >= 16) { return "boa"; } if (total_gb >= 8) { return "basica"; } return "minima"; }
+    method app_usage_mb(apps_mb: List<Decimal>) -> Decimal { let total = 0; for item in apps_mb { total = total + item; } return total; }
+    method enough_for_work(total_gb: Decimal) -> Bool { return total_gb >= 16; }
+    method average_app_mb(total_mb: Decimal, apps: Decimal) -> Decimal { require(apps > 0, "apps must be positive"); return total_mb / apps; }
+}

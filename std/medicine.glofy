@@ -1,0 +1,13 @@
+// glofy::medicine — saude, doses e sinais vitais, proprio GloFy, do zero.
+component GloFyStdMedicine {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method dose_mg(weight_kg: Decimal, mg_per_kg: Decimal) -> Decimal { return weight_kg * mg_per_kg; }
+    method tablets_needed(total_mg: Decimal, mg_per_tablet: Decimal) -> Decimal { require(mg_per_tablet > 0, "mg_per_tablet must be positive"); let full = (total_mg - total_mg % mg_per_tablet) / mg_per_tablet; if (total_mg % mg_per_tablet > 0) { return full + 1; } return full; }
+    method doses_per_day(day_hours: Decimal, interval_hours: Decimal) -> Decimal { require(interval_hours > 0, "interval_hours must be positive"); return day_hours / interval_hours; }
+    method fever_label(celsius: Decimal) -> String { if (celsius >= 39) { return "febre alta"; } if (celsius >= 37.8) { return "febre"; } if (celsius >= 37.3) { return "subfebril"; } return "normal"; }
+    method normal_systolic(mmhg: Decimal) -> Bool { return mmhg >= 90 && mmhg <= 120; }
+    method pulse_pressure(systolic: Decimal, diastolic: Decimal) -> Decimal { return systolic - diastolic; }
+    method average_temperature(readings: List<Decimal>) -> Decimal { require(readings.len() > 0, "list must not be empty"); let total = 0; for item in readings { total = total + item; } return total / readings.len(); }
+    method course_total_mg(daily_mg: Decimal, days: Decimal) -> Decimal { return daily_mg * days; }
+}

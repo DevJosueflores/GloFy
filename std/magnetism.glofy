@@ -1,0 +1,13 @@
+// glofy::magnetism — magnetismo e campos, proprio GloFy, do zero.
+component GloFyStdMagnetism {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method field_from_current(current_a: Decimal, distance_m: Decimal) -> Decimal { require(distance_m > 0, "distance must be positive"); return 0.0000002 * current_a / distance_m; }
+    method magnetic_flux(field_tesla: Decimal, area_m2: Decimal) -> Decimal { return field_tesla * area_m2; }
+    method field_label(tesla: Decimal) -> String { if (tesla >= 3) { return "muito forte"; } if (tesla >= 1) { return "forte"; } if (tesla >= 0.1) { return "moderado"; } return "fraco"; }
+    method gauss_to_tesla(gauss: Decimal) -> Decimal { return gauss * 0.0001; }
+    method tesla_to_gauss(tesla: Decimal) -> Decimal { let result = tesla * 10000; return result; }
+    method field_drop(initial_tesla: Decimal, final_tesla: Decimal) -> Decimal { return initial_tesla - final_tesla; }
+    method field_remaining_percent(final_tesla: Decimal, initial_tesla: Decimal) -> Decimal { require(initial_tesla != 0, "initial_tesla must not be zero"); return final_tesla / initial_tesla * 100; }
+    method strong_field(tesla: Decimal) -> Bool { return tesla >= 1; }
+}

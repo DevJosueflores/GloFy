@@ -1,0 +1,37 @@
+// glofy::microbes — microbios invisiveis onipresentes, proprio GloFy, do zero.
+component GloFyStdMicrobes {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_count_billion(count_billion_per_unit: Decimal, unit_count: Decimal) -> Decimal { return count_billion_per_unit * unit_count; }
+    method average_count_billion(count_billion_readings: List<Decimal>) -> Decimal { require(count_billion_readings.len() > 0, "list must not be empty"); let total = 0; for entry in count_billion_readings { total = total + entry; } return total / count_billion_readings.len(); }
+    method count_billion_percent_of_reference(current_count_billion: Decimal, reference_count_billion: Decimal) -> Decimal { require(reference_count_billion != 0, "reference must not be zero"); return current_count_billion / reference_count_billion * 100; }
+    method count_billion_label(value: Decimal) -> String { if (value >= 100) { return "alta"; } if (value >= 10) { return "moderada"; } if (value >= 1) { return "baixa"; } return "minima"; }
+    method million_from_billion(value: Decimal) -> Decimal { return value * 1000; }
+}
+component GloFyStdMicrobesRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method count_billion_per_day(total_count_billion: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return total_count_billion / days; }
+    method count_billion_change_percent(previous_count_billion: Decimal, current_count_billion: Decimal) -> Decimal { require(previous_count_billion != 0, "previous must not be zero"); return (current_count_billion - previous_count_billion) / previous_count_billion * 100; }
+    method average_daily_count_billion(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method count_billion_rate_label(rate: Decimal) -> String { if (rate >= 10) { return "alta"; } if (rate >= 1) { return "moderada"; } if (rate >= 0.1) { return "baixa"; } return "minima"; }
+    method rate_meets_reference(rate: Decimal, reference_rate: Decimal) -> Bool { return rate >= reference_rate; }
+}
+component GloFyStdMicrobesGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_count_billion: Decimal, goal_count_billion: Decimal) -> Decimal { require(goal_count_billion != 0, "goal must not be zero"); return current_count_billion / goal_count_billion * 100; }
+    method remaining_count_billion(goal_count_billion: Decimal, current_count_billion: Decimal) -> Decimal { return goal_count_billion - current_count_billion; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_count_billion: Decimal, goal_count_billion: Decimal) -> Bool { return current_count_billion >= goal_count_billion; }
+}
+component GloFyStdMicrobesReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_count_billion(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method count_billion_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method count_billion_range(highest_count_billion: Decimal, lowest_count_billion: Decimal) -> Decimal { return highest_count_billion - lowest_count_billion; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 100) { return "alta"; } if (average_value >= 10) { return "moderada"; } if (average_value >= 1) { return "baixa"; } return "minima"; }
+    method matches_place(place_name: String, expected_name: String) -> Bool { return place_name.trim().lower() == expected_name.trim().lower(); }
+}

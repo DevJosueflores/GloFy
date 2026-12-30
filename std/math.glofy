@@ -1,0 +1,35 @@
+// glofy::math — matemática segura própria GloFy (sem divisão por zero,
+// sem resultado negativo onde não pode).
+component GloFyStdMath {
+    state {
+        owner: String,
+    }
+
+    init() -> Component {
+        return instantiate(Self { owner: caller() });
+    }
+
+    method add(a: Decimal, b: Decimal) -> Decimal {
+        return a + b;
+    }
+
+    method sub(a: Decimal, b: Decimal) -> Decimal {
+        require(a >= b, "result would be negative");
+        return a - b;
+    }
+
+    method mul(a: Decimal, b: Decimal) -> Decimal {
+        return a * b;
+    }
+
+    method div(a: Decimal, b: Decimal) -> Decimal {
+        require(b != 0, "division by zero");
+        return a / b;
+    }
+
+    method percent_of(amount: Decimal, percent: Decimal) -> Decimal {
+        require(percent >= 0, "percent must not be negative");
+        require(percent <= 100, "percent must not exceed 100");
+        return amount * percent / 100;
+    }
+}

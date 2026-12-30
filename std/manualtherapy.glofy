@@ -1,0 +1,37 @@
+// glofy::manualtherapy — terapia manual e tecnicas aplicadas, proprio GloFy, do zero.
+component GloFyStdManualtherapy {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_techniques(techniques_per_session: Decimal, session_count: Decimal) -> Decimal { return techniques_per_session * session_count; }
+    method average_techniques(techniques_readings: List<Decimal>) -> Decimal { require(techniques_readings.len() > 0, "list must not be empty"); let total = 0; for entry in techniques_readings { total = total + entry; } return total / techniques_readings.len(); }
+    method techniques_percent_of_target(current_techniques: Decimal, target_techniques: Decimal) -> Decimal { require(target_techniques != 0, "target must not be zero"); return current_techniques / target_techniques * 100; }
+    method techniques_label(value: Decimal) -> String { if (value >= 12) { return "alta"; } if (value >= 6) { return "moderada"; } if (value >= 3) { return "baixa"; } return "minima"; }
+    method weekly_techniques(techniques_value: Decimal) -> Decimal { return techniques_value * 7; }
+}
+component GloFyStdManualtherapyRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method techniques_per_hour(total_techniques: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_techniques / hours; }
+    method techniques_change_percent(previous_techniques: Decimal, current_techniques: Decimal) -> Decimal { require(previous_techniques != 0, "previous must not be zero"); return (current_techniques - previous_techniques) / previous_techniques * 100; }
+    method average_daily_techniques(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method techniques_rate_label(rate: Decimal) -> String { if (rate >= 3) { return "alta"; } if (rate >= 1.5) { return "moderada"; } if (rate >= 0.6) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdManualtherapyGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_techniques: Decimal, goal_techniques: Decimal) -> Decimal { require(goal_techniques != 0, "goal must not be zero"); return current_techniques / goal_techniques * 100; }
+    method remaining_techniques(goal_techniques: Decimal, current_techniques: Decimal) -> Decimal { return goal_techniques - current_techniques; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_techniques: Decimal, goal_techniques: Decimal) -> Bool { return current_techniques >= goal_techniques; }
+}
+component GloFyStdManualtherapyReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_techniques(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method techniques_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method techniques_range(highest_techniques: Decimal, lowest_techniques: Decimal) -> Decimal { return highest_techniques - lowest_techniques; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 12) { return "alta"; } if (average_value >= 6) { return "moderada"; } if (average_value >= 3) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

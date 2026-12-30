@@ -1,0 +1,13 @@
+// glofy::notes — anotacoes, lembretes e etiquetas, proprio GloFy, do zero.
+component GloFyStdNotes {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method note_words(note: String) -> Decimal { let clean = note.trim(); if (clean.len() == 0) { return 0; } return clean.split(" ").len(); }
+    method note_length(note: String) -> Decimal { return note.len(); }
+    method mentions_meeting(note: String) -> Bool { return note.contains("reuniao"); }
+    method note_slug(title: String) -> String { return title.lower().trim().replace(" ", "-"); }
+    method tag_line(tags: List<String>) -> String { let out = ""; let i = 0; while (i < tags.len()) { if (i > 0) { out = out + ", "; } out = out + tags.get(i); i = i + 1; } return out; }
+    method urgent_notes(priorities: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for item in priorities { if (item >= threshold) { total = total + 1; } } return total; }
+    method priority_label(priority: Decimal) -> String { if (priority >= 3) { return "urgente"; } if (priority >= 2) { return "alta"; } if (priority >= 1) { return "normal"; } return "baixa"; }
+    method reminder_text(task: String) -> String { return "Lembrete: " + task + ""; }
+}

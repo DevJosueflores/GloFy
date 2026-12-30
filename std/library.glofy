@@ -1,0 +1,13 @@
+// glofy::library — biblioteca, livros e emprestimos, proprio GloFy, do zero.
+component GloFyStdLibrary {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method shelf_capacity(shelves: Decimal, books_per_shelf: Decimal) -> Decimal { return shelves * books_per_shelf; }
+    method borrowed_percent(borrowed: Decimal, total_books: Decimal) -> Decimal { require(total_books != 0, "total_books must not be zero"); return borrowed / total_books * 100; }
+    method books_available(total_books: Decimal, borrowed: Decimal) -> Decimal { require(total_books >= borrowed, "total_books must cover borrowed"); return total_books - borrowed; }
+    method pages_per_day(pages: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return pages / days; }
+    method days_to_finish(pages: Decimal, pages_per_day: Decimal) -> Decimal { require(pages_per_day > 0, "pages_per_day must be positive"); let periods = 0; let reached = 0; while (reached < pages) { reached = reached + pages_per_day; periods = periods + 1; } return periods; }
+    method average_rating(ratings: List<Decimal>) -> Decimal { require(ratings.len() > 0, "list must not be empty"); let total = 0; for item in ratings { total = total + item; } return total / ratings.len(); }
+    method book_label(pages: Decimal) -> String { if (pages >= 600) { return "enorme"; } if (pages >= 350) { return "longo"; } if (pages >= 180) { return "medio"; } return "curto"; }
+    method late_fee(days_late: Decimal, fee_per_day: Decimal) -> Decimal { if (days_late <= 0) { return 0; } return days_late * fee_per_day; }
+}

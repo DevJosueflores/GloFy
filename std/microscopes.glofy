@@ -1,0 +1,40 @@
+// glofy::microscopes — microscopios, lentes e amostras, proprio GloFy, do zero.
+component GloFyStdMicroscopes {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_magnification(objective_x: Decimal, eyepiece_x: Decimal) -> Decimal { return objective_x * eyepiece_x; }
+    method um_per_pixel(sample_um: Decimal, pixels: Decimal) -> Decimal { require(pixels > 0, "pixels must be positive"); return sample_um / pixels; }
+    method focused_samples_percent(focused_samples: Decimal, total_samples: Decimal) -> Decimal { require(total_samples != 0, "total_samples must not be zero"); return focused_samples / total_samples * 100; }
+    method average_cell_um(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method magnification_label(magnification_x: Decimal) -> String { if (magnification_x >= 1000) { return "alta"; } if (magnification_x >= 400) { return "media"; } if (magnification_x >= 100) { return "baixa"; } return "basica"; }
+}
+
+component GloFyStdMicroscopesRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method microscope_per_hour(amount: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return amount / hours; }
+    method microscope_per_day(amount: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return amount / days; }
+    method microscope_capacity_percent(used: Decimal, capacity: Decimal) -> Decimal { require(capacity != 0, "capacity must not be zero"); return used / capacity * 100; }
+    method average_microscope_per_shift(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method microscope_capacity_label(percent: Decimal) -> String { if (percent >= 90) { return "critica"; } if (percent >= 70) { return "alta"; } if (percent >= 40) { return "moderada"; } return "baixa"; }
+}
+
+component GloFyStdMicroscopesGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method microscope_goal_progress_percent(current: Decimal, goal: Decimal) -> Decimal { require(goal != 0, "goal must not be zero"); return current / goal * 100; }
+    method microscope_remaining_to_goal(goal: Decimal, current: Decimal) -> Decimal { return goal - current; }
+    method microscope_needed_per_day(remaining: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return remaining / days; }
+    method average_microscope_daily_progress(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method microscope_goal_reached(current: Decimal, goal: Decimal) -> Bool { return current >= goal; }
+}
+
+component GloFyStdMicroscopesReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method average_microscope_score(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method best_microscope_score(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for item in values { if (item > best) { best = item; } } return best; }
+    method microscope_pass_percent(passed: Decimal, total: Decimal) -> Decimal { require(total != 0, "total must not be zero"); return passed / total * 100; }
+    method microscope_review_label(score: Decimal) -> String { if (score >= 90) { return "excelente"; } if (score >= 75) { return "bom"; } if (score >= 60) { return "regular"; } return "fraco"; }
+    method microscope_approved(score: Decimal) -> Bool { return score >= 60; }
+}

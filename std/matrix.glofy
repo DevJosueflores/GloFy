@@ -1,0 +1,16 @@
+// glofy::matrix — matrizes, próprio GloFy, do zero.
+component GloFyStdMatrix {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+
+    method det2(a: Decimal, b: Decimal, c: Decimal, d: Decimal) -> Decimal { return a * d - b * c; }
+    method trace2(a: Decimal, d: Decimal) -> Decimal { return a + d; }
+    method is_identity2(a: Decimal, b: Decimal, c: Decimal, d: Decimal) -> Bool { return a == 1 && d == 1 && b == 0 && c == 0; }
+    method sum_all(values: List<Decimal>) -> Decimal { let t = 0; for v in values { t = t + v; } return t; }
+    method scale(values: List<Decimal>, factor: Decimal) -> List<Decimal> { let out = []; for v in values { out.push(v * factor); } return out; }
+    method add_lists(a: List<Decimal>, b: List<Decimal>) -> List<Decimal> { let out = []; let i = 0; while (i < a.len() && i < b.len()) { out.push(a.get(i) + b.get(i)); i = i + 1; } return out; }
+    method diagonal_sum(values: List<Decimal>, size: Decimal) -> Decimal { let t = 0; let i = 0; while (i < size) { t = t + values.get(i * size + i); i = i + 1; } return t; }
+    method row_sum(values: List<Decimal>, row: Decimal, cols: Decimal) -> Decimal { let t = 0; let i = 0; while (i < cols) { t = t + values.get(row * cols + i); i = i + 1; } return t; }
+    method col_sum(values: List<Decimal>, col: Decimal, rows: Decimal, cols: Decimal) -> Decimal { let t = 0; let i = 0; while (i < rows) { t = t + values.get(i * cols + col); i = i + 1; } return t; }
+    method frobenius_sq(values: List<Decimal>) -> Decimal { let t = 0; for v in values { t = t + v * v; } return t; }
+}

@@ -1,0 +1,37 @@
+// glofy::masonry — alvenaria e resistencia do bloco, proprio GloFy, do zero.
+component GloFyStdMasonry {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_megapascals(megapascals_per_unit: Decimal, unit_count: Decimal) -> Decimal { return megapascals_per_unit * unit_count; }
+    method average_megapascals(megapascals_readings: List<Decimal>) -> Decimal { require(megapascals_readings.len() > 0, "list must not be empty"); let total = 0; for entry in megapascals_readings { total = total + entry; } return total / megapascals_readings.len(); }
+    method megapascals_percent_of_target(current_megapascals: Decimal, target_megapascals: Decimal) -> Decimal { require(target_megapascals != 0, "target must not be zero"); return current_megapascals / target_megapascals * 100; }
+    method megapascals_label(value: Decimal) -> String { if (value >= 100) { return "alta"; } if (value >= 50) { return "moderada"; } if (value >= 20) { return "baixa"; } return "minima"; }
+    method megapascals_loss_estimate(megapascals_value: Decimal) -> Decimal { return megapascals_value * 0.02; }
+}
+component GloFyStdMasonryRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method megapascals_per_hour(total_megapascals: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_megapascals / hours; }
+    method megapascals_change_percent(previous_megapascals: Decimal, current_megapascals: Decimal) -> Decimal { require(previous_megapascals != 0, "previous must not be zero"); return (current_megapascals - previous_megapascals) / previous_megapascals * 100; }
+    method average_daily_megapascals(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method megapascals_rate_label(rate: Decimal) -> String { if (rate >= 10) { return "alta"; } if (rate >= 5) { return "moderada"; } if (rate >= 2) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdMasonryGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_megapascals: Decimal, goal_megapascals: Decimal) -> Decimal { require(goal_megapascals != 0, "goal must not be zero"); return current_megapascals / goal_megapascals * 100; }
+    method remaining_megapascals(goal_megapascals: Decimal, current_megapascals: Decimal) -> Decimal { return goal_megapascals - current_megapascals; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_megapascals: Decimal, goal_megapascals: Decimal) -> Bool { return current_megapascals >= goal_megapascals; }
+}
+component GloFyStdMasonryReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_megapascals(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method megapascals_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method megapascals_range(highest_megapascals: Decimal, lowest_megapascals: Decimal) -> Decimal { return highest_megapascals - lowest_megapascals; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 100) { return "alta"; } if (average_value >= 50) { return "moderada"; } if (average_value >= 20) { return "baixa"; } return "minima"; }
+    method matches_unit(unit_name: String, expected_name: String) -> Bool { return unit_name.trim().lower() == expected_name.trim().lower(); }
+}

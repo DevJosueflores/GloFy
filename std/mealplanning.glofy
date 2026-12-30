@@ -1,0 +1,37 @@
+// glofy::mealplanning — planejamento de refeicoes semanais, proprio GloFy, do zero.
+component GloFyStdMealplanning {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_planned_meals(planned_meals_per_day: Decimal, day_count: Decimal) -> Decimal { return planned_meals_per_day * day_count; }
+    method average_planned_meals(planned_meals_readings: List<Decimal>) -> Decimal { require(planned_meals_readings.len() > 0, "list must not be empty"); let total = 0; for entry in planned_meals_readings { total = total + entry; } return total / planned_meals_readings.len(); }
+    method planned_meals_percent_of_target(current_planned_meals: Decimal, target_planned_meals: Decimal) -> Decimal { require(target_planned_meals != 0, "target must not be zero"); return current_planned_meals / target_planned_meals * 100; }
+    method planned_meals_label(value: Decimal) -> String { if (value >= 42) { return "alta"; } if (value >= 21) { return "moderada"; } if (value >= 10.5) { return "baixa"; } return "minima"; }
+    method monthly_planned_meals(planned_meals_value: Decimal) -> Decimal { return planned_meals_value * 30; }
+}
+component GloFyStdMealplanningRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method planned_meals_per_hour(total_planned_meals: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_planned_meals / hours; }
+    method planned_meals_change_percent(previous_planned_meals: Decimal, current_planned_meals: Decimal) -> Decimal { require(previous_planned_meals != 0, "previous must not be zero"); return (current_planned_meals - previous_planned_meals) / previous_planned_meals * 100; }
+    method average_daily_planned_meals(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method planned_meals_rate_label(rate: Decimal) -> String { if (rate >= 10.5) { return "alta"; } if (rate >= 5.25) { return "moderada"; } if (rate >= 2.1) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdMealplanningGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_planned_meals: Decimal, goal_planned_meals: Decimal) -> Decimal { require(goal_planned_meals != 0, "goal must not be zero"); return current_planned_meals / goal_planned_meals * 100; }
+    method remaining_planned_meals(goal_planned_meals: Decimal, current_planned_meals: Decimal) -> Decimal { return goal_planned_meals - current_planned_meals; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_planned_meals: Decimal, goal_planned_meals: Decimal) -> Bool { return current_planned_meals >= goal_planned_meals; }
+}
+component GloFyStdMealplanningReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_planned_meals(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method planned_meals_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method planned_meals_range(highest_planned_meals: Decimal, lowest_planned_meals: Decimal) -> Decimal { return highest_planned_meals - lowest_planned_meals; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 42) { return "alta"; } if (average_value >= 21) { return "moderada"; } if (average_value >= 10.5) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

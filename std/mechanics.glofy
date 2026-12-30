@@ -1,0 +1,13 @@
+// glofy::mechanics — mecanica, forca e movimento, proprio GloFy, do zero.
+component GloFyStdMechanics {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method force_newtons(mass_kg: Decimal, acceleration: Decimal) -> Decimal { return mass_kg * acceleration; }
+    method acceleration(force_newtons: Decimal, mass_kg: Decimal) -> Decimal { require(mass_kg > 0, "mass_kg must be positive"); return force_newtons / mass_kg; }
+    method kinetic_energy_joules(mass_kg: Decimal, speed_ms: Decimal) -> Decimal { return 0.5 * mass_kg * speed_ms * speed_ms; }
+    method potential_energy_joules(mass_kg: Decimal, height_m: Decimal) -> Decimal { return mass_kg * 9.81 * height_m; }
+    method momentum(mass_kg: Decimal, speed_ms: Decimal) -> Decimal { let total = mass_kg * speed_ms; return total; }
+    method average_speed_ms(distance_m: Decimal, seconds: Decimal) -> Decimal { require(seconds > 0, "seconds must be positive"); return distance_m / seconds; }
+    method work_joules(force_newtons: Decimal, distance_m: Decimal) -> Decimal { return force_newtons * distance_m; }
+    method speed_label(speed_kmh: Decimal) -> String { if (speed_kmh >= 200) { return "muito rapido"; } if (speed_kmh >= 90) { return "rapido"; } if (speed_kmh >= 40) { return "moderado"; } return "lento"; }
+}

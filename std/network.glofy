@@ -1,0 +1,40 @@
+// glofy::network — rede/servidor próprio GloFy, do zero.
+// Rotas e respostas; no simulador local é um serviço em memória,
+// na biblioteca nativa glofy_std o mesmo modelo de rotas.
+component GloFyStdServer {
+    state {
+        network: Network,
+        owner: String,
+        port: Decimal,
+    }
+
+    event Request(path: String);
+
+    init(port: Decimal) -> Component {
+        let net = network();
+        net.route("/", "GloFy server ok");
+        return instantiate(Self {
+            network: net,
+            owner: caller(),
+            port: port,
+        });
+    }
+
+    method handle(path: String) -> String {
+        emit Request(path);
+        return self.network.get(path);
+    }
+
+    #[only(owner)]
+    method add_route(path: String, response: String) {
+        self.network.route(path, response);
+    }
+
+    method requests() -> Decimal {
+        return self.network.count();
+    }
+
+    method port_now() -> Decimal {
+        return self.port;
+    }
+}

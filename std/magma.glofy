@@ -1,0 +1,37 @@
+// glofy::magma — magma, rocha fundida subterranea, proprio GloFy, do zero.
+component GloFyStdMagma {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_temp_c(temp_c_per_unit: Decimal, unit_count: Decimal) -> Decimal { return temp_c_per_unit * unit_count; }
+    method average_temp_c(temp_c_readings: List<Decimal>) -> Decimal { require(temp_c_readings.len() > 0, "list must not be empty"); let total = 0; for entry in temp_c_readings { total = total + entry; } return total / temp_c_readings.len(); }
+    method temp_c_percent_of_reference(current_temp_c: Decimal, reference_temp_c: Decimal) -> Decimal { require(reference_temp_c != 0, "reference must not be zero"); return current_temp_c / reference_temp_c * 100; }
+    method temp_c_label(value: Decimal) -> String { if (value >= 1200) { return "alta"; } if (value >= 900) { return "moderada"; } if (value >= 600) { return "baixa"; } return "minima"; }
+    method kelvin_rise_from_celsius_rise(value: Decimal) -> Decimal { return value * 1; }
+}
+component GloFyStdMagmaRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method temp_c_per_day(total_temp_c: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return total_temp_c / days; }
+    method temp_c_change_percent(previous_temp_c: Decimal, current_temp_c: Decimal) -> Decimal { require(previous_temp_c != 0, "previous must not be zero"); return (current_temp_c - previous_temp_c) / previous_temp_c * 100; }
+    method average_daily_temp_c(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method temp_c_rate_label(rate: Decimal) -> String { if (rate >= 120) { return "alta"; } if (rate >= 90) { return "moderada"; } if (rate >= 60) { return "baixa"; } return "minima"; }
+    method rate_meets_reference(rate: Decimal, reference_rate: Decimal) -> Bool { return rate >= reference_rate; }
+}
+component GloFyStdMagmaGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_temp_c: Decimal, goal_temp_c: Decimal) -> Decimal { require(goal_temp_c != 0, "goal must not be zero"); return current_temp_c / goal_temp_c * 100; }
+    method remaining_temp_c(goal_temp_c: Decimal, current_temp_c: Decimal) -> Decimal { return goal_temp_c - current_temp_c; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_temp_c: Decimal, goal_temp_c: Decimal) -> Bool { return current_temp_c >= goal_temp_c; }
+}
+component GloFyStdMagmaReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_temp_c(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method temp_c_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method temp_c_range(highest_temp_c: Decimal, lowest_temp_c: Decimal) -> Decimal { return highest_temp_c - lowest_temp_c; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 1200) { return "alta"; } if (average_value >= 900) { return "moderada"; } if (average_value >= 600) { return "baixa"; } return "minima"; }
+    method matches_place(place_name: String, expected_name: String) -> Bool { return place_name.trim().lower() == expected_name.trim().lower(); }
+}

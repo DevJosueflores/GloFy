@@ -1,0 +1,37 @@
+// glofy::origami — origami e dobras de papel, proprio GloFy, do zero.
+component GloFyStdOrigami {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_paper_folds(paper_folds_per_work: Decimal, work_count: Decimal) -> Decimal { return paper_folds_per_work * work_count; }
+    method average_paper_folds(paper_folds_readings: List<Decimal>) -> Decimal { require(paper_folds_readings.len() > 0, "list must not be empty"); let total = 0; for entry in paper_folds_readings { total = total + entry; } return total / paper_folds_readings.len(); }
+    method paper_folds_percent_of_target(current_paper_folds: Decimal, target_paper_folds: Decimal) -> Decimal { require(target_paper_folds != 0, "target must not be zero"); return current_paper_folds / target_paper_folds * 100; }
+    method paper_folds_label(value: Decimal) -> String { if (value >= 80) { return "alta"; } if (value >= 40) { return "moderada"; } if (value >= 20) { return "baixa"; } return "minima"; }
+    method weekly_paper_folds(paper_folds_value: Decimal) -> Decimal { return paper_folds_value * 7; }
+}
+component GloFyStdOrigamiRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method paper_folds_per_hour(total_paper_folds: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_paper_folds / hours; }
+    method paper_folds_change_percent(previous_paper_folds: Decimal, current_paper_folds: Decimal) -> Decimal { require(previous_paper_folds != 0, "previous must not be zero"); return (current_paper_folds - previous_paper_folds) / previous_paper_folds * 100; }
+    method average_daily_paper_folds(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method paper_folds_rate_label(rate: Decimal) -> String { if (rate >= 20) { return "alta"; } if (rate >= 10) { return "moderada"; } if (rate >= 4) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdOrigamiGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_paper_folds: Decimal, goal_paper_folds: Decimal) -> Decimal { require(goal_paper_folds != 0, "goal must not be zero"); return current_paper_folds / goal_paper_folds * 100; }
+    method remaining_paper_folds(goal_paper_folds: Decimal, current_paper_folds: Decimal) -> Decimal { return goal_paper_folds - current_paper_folds; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_paper_folds: Decimal, goal_paper_folds: Decimal) -> Bool { return current_paper_folds >= goal_paper_folds; }
+}
+component GloFyStdOrigamiReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_paper_folds(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method paper_folds_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method paper_folds_range(highest_paper_folds: Decimal, lowest_paper_folds: Decimal) -> Decimal { return highest_paper_folds - lowest_paper_folds; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 80) { return "alta"; } if (average_value >= 40) { return "moderada"; } if (average_value >= 20) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

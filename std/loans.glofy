@@ -1,0 +1,13 @@
+// glofy::loans — emprestimos e parcelas, proprio GloFy, do zero.
+component GloFyStdLoans {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method monthly_payment(principal: Decimal, rate_percent: Decimal, months: Decimal) -> Decimal { require(months > 0, "months must be positive"); return (principal + principal * rate_percent / 100) / months; }
+    method total_interest(principal: Decimal, rate_percent: Decimal, years: Decimal) -> Decimal { return principal * rate_percent / 100 * years; }
+    method remaining_balance(total_due: Decimal, paid: Decimal) -> Decimal { require(total_due >= paid, "total_due must cover paid"); return total_due - paid; }
+    method paid_share(paid: Decimal, total_due: Decimal) -> Decimal { require(total_due != 0, "total_due must not be zero"); return paid / total_due * 100; }
+    method payoff_months(balance: Decimal, monthly_payment: Decimal) -> Decimal { require(monthly_payment > 0, "monthly_payment must be positive"); let periods = 0; let reached = 0; while (reached < balance) { reached = reached + monthly_payment; periods = periods + 1; } return periods; }
+    method interest_share(interest: Decimal, total_due: Decimal) -> Decimal { require(total_due != 0, "total_due must not be zero"); return interest * 100 / total_due; }
+    method rate_label(rate_percent: Decimal) -> String { if (rate_percent >= 30) { return "muito alta"; } if (rate_percent >= 15) { return "alta"; } if (rate_percent >= 8) { return "media"; } return "baixa"; }
+    method balance_growth(principal: Decimal, rate_percent: Decimal, months: Decimal) -> Decimal { let amount = principal; let i = 0; while (i < months) { amount = amount + amount * rate_percent / 100; i = i + 1; } return amount; }
+}

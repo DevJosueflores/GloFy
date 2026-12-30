@@ -1,0 +1,13 @@
+// glofy::maps — mapas, escala e distancias, proprio GloFy, do zero.
+component GloFyStdMaps {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method real_distance_km(map_cm: Decimal, km_per_cm: Decimal) -> Decimal { return map_cm * km_per_cm; }
+    method map_distance_cm(real_km: Decimal, km_per_cm: Decimal) -> Decimal { require(km_per_cm > 0, "km_per_cm must be positive"); return real_km / km_per_cm; }
+    method grid_distance(dx: Decimal, dy: Decimal) -> Decimal { let ax = dx; if (ax < 0) { ax = 0 - ax; } let ay = dy; if (ay < 0) { ay = 0 - ay; } return ax + ay; }
+    method squared_distance(dx: Decimal, dy: Decimal) -> Decimal { return dx * dx + dy * dy; }
+    method km_to_miles(km: Decimal) -> Decimal { return km * 0.621371; }
+    method miles_to_km(miles: Decimal) -> Decimal { let result = miles * 1.609344; return result; }
+    method scale_label(km_per_cm: Decimal) -> String { if (km_per_cm >= 100) { return "continental"; } if (km_per_cm >= 10) { return "regional"; } if (km_per_cm >= 1) { return "urbana"; } return "detalhada"; }
+    method valid_latitude(latitude: Decimal) -> Bool { return latitude >= -90 && latitude <= 90; }
+}

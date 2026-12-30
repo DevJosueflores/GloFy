@@ -1,0 +1,16 @@
+// glofy::markdown — Markdown, próprio GloFy, do zero.
+component GloFyStdMarkdown {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+
+    method heading(level: Decimal, content: String) -> String { let marks = ""; let i = 0; while (i < level) { marks = marks + "#"; i = i + 1; } return marks + " " + content; }
+    method bold(content: String) -> String { return "**" + content + "**"; }
+    method italic(content: String) -> String { return "*" + content + "*"; }
+    method code_inline(content: String) -> String { return "`" + content + "`"; }
+    method link(text: String, url: String) -> String { return "[" + text + "](" + url + ")"; }
+    method image(alt: String, url: String) -> String { return "![" + alt + "](" + url + ")"; }
+    method bullet(content: String) -> String { return "- " + content; }
+    method task(content: String, done: Bool) -> String { if (done) { return "- [x] " + content; } return "- [ ] " + content; }
+    method quote(content: String) -> String { return "> " + content; }
+    method rule() -> String { return "---"; }
+}

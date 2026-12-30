@@ -1,0 +1,37 @@
+// glofy::mythology — mitologia e mitos catalogados, proprio GloFy, do zero.
+component GloFyStdMythology {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_myths(myths_per_period: Decimal, period_count: Decimal) -> Decimal { return myths_per_period * period_count; }
+    method average_myths(myths_readings: List<Decimal>) -> Decimal { require(myths_readings.len() > 0, "list must not be empty"); let total = 0; for entry in myths_readings { total = total + entry; } return total / myths_readings.len(); }
+    method myths_percent_of_target(current_myths: Decimal, target_myths: Decimal) -> Decimal { require(target_myths != 0, "target must not be zero"); return current_myths / target_myths * 100; }
+    method myths_label(value: Decimal) -> String { if (value >= 180) { return "alta"; } if (value >= 90) { return "moderada"; } if (value >= 45) { return "baixa"; } return "minima"; }
+    method annual_myths(myths_value: Decimal) -> Decimal { return myths_value * 12; }
+}
+component GloFyStdMythologyRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method myths_per_hour(total_myths: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_myths / hours; }
+    method myths_change_percent(previous_myths: Decimal, current_myths: Decimal) -> Decimal { require(previous_myths != 0, "previous must not be zero"); return (current_myths - previous_myths) / previous_myths * 100; }
+    method average_daily_myths(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method myths_rate_label(rate: Decimal) -> String { if (rate >= 45) { return "alta"; } if (rate >= 22.5) { return "moderada"; } if (rate >= 9) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdMythologyGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_myths: Decimal, goal_myths: Decimal) -> Decimal { require(goal_myths != 0, "goal must not be zero"); return current_myths / goal_myths * 100; }
+    method remaining_myths(goal_myths: Decimal, current_myths: Decimal) -> Decimal { return goal_myths - current_myths; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_myths: Decimal, goal_myths: Decimal) -> Bool { return current_myths >= goal_myths; }
+}
+component GloFyStdMythologyReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_myths(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method myths_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method myths_range(highest_myths: Decimal, lowest_myths: Decimal) -> Decimal { return highest_myths - lowest_myths; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 180) { return "alta"; } if (average_value >= 90) { return "moderada"; } if (average_value >= 45) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

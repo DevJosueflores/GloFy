@@ -1,0 +1,13 @@
+// glofy::logistics — logística, próprio GloFy, do zero.
+component GloFyStdLogistics {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+
+    method reorder_point(daily_use: Decimal, lead_days: Decimal, safety: Decimal) -> Decimal { return daily_use * lead_days + safety; }
+    method days_of_stock(stock: Decimal, daily_use: Decimal) -> Decimal { require(daily_use > 0, "use positive"); return stock / daily_use; }
+    method turnover(sold: Decimal, avg_stock: Decimal) -> Decimal { require(avg_stock > 0, "stock positive"); return sold / avg_stock; }
+    method fill_rate(fulfilled: Decimal, ordered: Decimal) -> Decimal { require(ordered > 0, "ordered positive"); return fulfilled / ordered * 100; }
+    method boxes_needed(items: Decimal, per_box: Decimal) -> Decimal { require(per_box > 0, "per box positive"); let boxes = (items - items % per_box) / per_box; if (items % per_box > 0) { boxes = boxes + 1; } return boxes; }
+    method freight_cost(weight_kg: Decimal, rate_per_kg: Decimal, fixed: Decimal) -> Decimal { return fixed + weight_kg * rate_per_kg; }
+    method capacity_use(used: Decimal, capacity: Decimal) -> Decimal { require(capacity > 0, "capacity positive"); return used / capacity * 100; }
+}

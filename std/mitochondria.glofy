@@ -1,0 +1,37 @@
+// glofy::mitochondria — mitocondrias, usinas celulares, proprio GloFy, do zero.
+component GloFyStdMitochondria {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_atp_per_glucose(atp_per_glucose_per_unit: Decimal, unit_count: Decimal) -> Decimal { return atp_per_glucose_per_unit * unit_count; }
+    method average_atp_per_glucose(atp_per_glucose_readings: List<Decimal>) -> Decimal { require(atp_per_glucose_readings.len() > 0, "list must not be empty"); let total = 0; for entry in atp_per_glucose_readings { total = total + entry; } return total / atp_per_glucose_readings.len(); }
+    method atp_per_glucose_percent_of_reference(current_atp_per_glucose: Decimal, reference_atp_per_glucose: Decimal) -> Decimal { require(reference_atp_per_glucose != 0, "reference must not be zero"); return current_atp_per_glucose / reference_atp_per_glucose * 100; }
+    method atp_per_glucose_label(value: Decimal) -> String { if (value >= 32) { return "alta"; } if (value >= 16) { return "moderada"; } if (value >= 4) { return "baixa"; } return "minima"; }
+    method atp_from_glucose_units(value: Decimal) -> Decimal { return value * 32; }
+}
+component GloFyStdMitochondriaRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method atp_per_glucose_per_day(total_atp_per_glucose: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return total_atp_per_glucose / days; }
+    method atp_per_glucose_change_percent(previous_atp_per_glucose: Decimal, current_atp_per_glucose: Decimal) -> Decimal { require(previous_atp_per_glucose != 0, "previous must not be zero"); return (current_atp_per_glucose - previous_atp_per_glucose) / previous_atp_per_glucose * 100; }
+    method average_daily_atp_per_glucose(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method atp_per_glucose_rate_label(rate: Decimal) -> String { if (rate >= 3.2) { return "alta"; } if (rate >= 1.6) { return "moderada"; } if (rate >= 0.4) { return "baixa"; } return "minima"; }
+    method rate_meets_reference(rate: Decimal, reference_rate: Decimal) -> Bool { return rate >= reference_rate; }
+}
+component GloFyStdMitochondriaGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_atp_per_glucose: Decimal, goal_atp_per_glucose: Decimal) -> Decimal { require(goal_atp_per_glucose != 0, "goal must not be zero"); return current_atp_per_glucose / goal_atp_per_glucose * 100; }
+    method remaining_atp_per_glucose(goal_atp_per_glucose: Decimal, current_atp_per_glucose: Decimal) -> Decimal { return goal_atp_per_glucose - current_atp_per_glucose; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_atp_per_glucose: Decimal, goal_atp_per_glucose: Decimal) -> Bool { return current_atp_per_glucose >= goal_atp_per_glucose; }
+}
+component GloFyStdMitochondriaReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_atp_per_glucose(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method atp_per_glucose_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method atp_per_glucose_range(highest_atp_per_glucose: Decimal, lowest_atp_per_glucose: Decimal) -> Decimal { return highest_atp_per_glucose - lowest_atp_per_glucose; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 32) { return "alta"; } if (average_value >= 16) { return "moderada"; } if (average_value >= 4) { return "baixa"; } return "minima"; }
+    method matches_place(place_name: String, expected_name: String) -> Bool { return place_name.trim().lower() == expected_name.trim().lower(); }
+}

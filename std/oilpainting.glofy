@@ -1,0 +1,37 @@
+// glofy::oilpainting — pintura a oleo e telas pintadas, proprio GloFy, do zero.
+component GloFyStdOilpainting {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_canvases(canvases_per_work: Decimal, work_count: Decimal) -> Decimal { return canvases_per_work * work_count; }
+    method average_canvases(canvases_readings: List<Decimal>) -> Decimal { require(canvases_readings.len() > 0, "list must not be empty"); let total = 0; for entry in canvases_readings { total = total + entry; } return total / canvases_readings.len(); }
+    method canvases_percent_of_target(current_canvases: Decimal, target_canvases: Decimal) -> Decimal { require(target_canvases != 0, "target must not be zero"); return current_canvases / target_canvases * 100; }
+    method canvases_label(value: Decimal) -> String { if (value >= 4) { return "alta"; } if (value >= 2) { return "moderada"; } if (value >= 1) { return "baixa"; } return "minima"; }
+    method monthly_canvases(canvases_value: Decimal) -> Decimal { return canvases_value * 30; }
+}
+component GloFyStdOilpaintingRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method canvases_per_hour(total_canvases: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_canvases / hours; }
+    method canvases_change_percent(previous_canvases: Decimal, current_canvases: Decimal) -> Decimal { require(previous_canvases != 0, "previous must not be zero"); return (current_canvases - previous_canvases) / previous_canvases * 100; }
+    method average_daily_canvases(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method canvases_rate_label(rate: Decimal) -> String { if (rate >= 1) { return "alta"; } if (rate >= 0.5) { return "moderada"; } if (rate >= 0.2) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdOilpaintingGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_canvases: Decimal, goal_canvases: Decimal) -> Decimal { require(goal_canvases != 0, "goal must not be zero"); return current_canvases / goal_canvases * 100; }
+    method remaining_canvases(goal_canvases: Decimal, current_canvases: Decimal) -> Decimal { return goal_canvases - current_canvases; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_canvases: Decimal, goal_canvases: Decimal) -> Bool { return current_canvases >= goal_canvases; }
+}
+component GloFyStdOilpaintingReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_canvases(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method canvases_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method canvases_range(highest_canvases: Decimal, lowest_canvases: Decimal) -> Decimal { return highest_canvases - lowest_canvases; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 4) { return "alta"; } if (average_value >= 2) { return "moderada"; } if (average_value >= 1) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

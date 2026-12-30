@@ -1,0 +1,37 @@
+// glofy::minerals — minerais e doses diarias, proprio GloFy, do zero.
+component GloFyStdMinerals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_mineral_mg(mineral_mg_per_day: Decimal, day_count: Decimal) -> Decimal { return mineral_mg_per_day * day_count; }
+    method average_mineral_mg(mineral_mg_readings: List<Decimal>) -> Decimal { require(mineral_mg_readings.len() > 0, "list must not be empty"); let total = 0; for entry in mineral_mg_readings { total = total + entry; } return total / mineral_mg_readings.len(); }
+    method mineral_mg_percent_of_target(current_mineral_mg: Decimal, target_mineral_mg: Decimal) -> Decimal { require(target_mineral_mg != 0, "target must not be zero"); return current_mineral_mg / target_mineral_mg * 100; }
+    method mineral_mg_label(value: Decimal) -> String { if (value >= 800) { return "alta"; } if (value >= 400) { return "moderada"; } if (value >= 200) { return "baixa"; } return "minima"; }
+    method monthly_mineral_mg(mineral_mg_value: Decimal) -> Decimal { return mineral_mg_value * 30; }
+}
+component GloFyStdMineralsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method mineral_mg_per_hour(total_mineral_mg: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_mineral_mg / hours; }
+    method mineral_mg_change_percent(previous_mineral_mg: Decimal, current_mineral_mg: Decimal) -> Decimal { require(previous_mineral_mg != 0, "previous must not be zero"); return (current_mineral_mg - previous_mineral_mg) / previous_mineral_mg * 100; }
+    method average_daily_mineral_mg(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method mineral_mg_rate_label(rate: Decimal) -> String { if (rate >= 200) { return "alta"; } if (rate >= 100) { return "moderada"; } if (rate >= 40) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdMineralsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_mineral_mg: Decimal, goal_mineral_mg: Decimal) -> Decimal { require(goal_mineral_mg != 0, "goal must not be zero"); return current_mineral_mg / goal_mineral_mg * 100; }
+    method remaining_mineral_mg(goal_mineral_mg: Decimal, current_mineral_mg: Decimal) -> Decimal { return goal_mineral_mg - current_mineral_mg; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_mineral_mg: Decimal, goal_mineral_mg: Decimal) -> Bool { return current_mineral_mg >= goal_mineral_mg; }
+}
+component GloFyStdMineralsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_mineral_mg(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method mineral_mg_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method mineral_mg_range(highest_mineral_mg: Decimal, lowest_mineral_mg: Decimal) -> Decimal { return highest_mineral_mg - lowest_mineral_mg; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 800) { return "alta"; } if (average_value >= 400) { return "moderada"; } if (average_value >= 200) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

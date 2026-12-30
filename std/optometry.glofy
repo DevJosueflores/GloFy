@@ -1,0 +1,37 @@
+// glofy::optometry — optometria e acuidade visual, proprio GloFy, do zero.
+component GloFyStdOptometry {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_acuity_percent(acuity_percent_per_case: Decimal, case_count: Decimal) -> Decimal { return acuity_percent_per_case * case_count; }
+    method average_acuity_percent(acuity_percent_readings: List<Decimal>) -> Decimal { require(acuity_percent_readings.len() > 0, "list must not be empty"); let total = 0; for entry in acuity_percent_readings { total = total + entry; } return total / acuity_percent_readings.len(); }
+    method acuity_percent_percent_of_target(current_acuity_percent: Decimal, target_acuity_percent: Decimal) -> Decimal { require(target_acuity_percent != 0, "target must not be zero"); return current_acuity_percent / target_acuity_percent * 100; }
+    method acuity_percent_label(value: Decimal) -> String { if (value >= 180) { return "alta"; } if (value >= 90) { return "moderada"; } if (value >= 45) { return "baixa"; } return "minima"; }
+    method annual_acuity_percent(acuity_percent_value: Decimal) -> Decimal { return acuity_percent_value * 12; }
+}
+component GloFyStdOptometryRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method acuity_percent_per_hour(total_acuity_percent: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_acuity_percent / hours; }
+    method acuity_percent_change_percent(previous_acuity_percent: Decimal, current_acuity_percent: Decimal) -> Decimal { require(previous_acuity_percent != 0, "previous must not be zero"); return (current_acuity_percent - previous_acuity_percent) / previous_acuity_percent * 100; }
+    method average_daily_acuity_percent(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method acuity_percent_rate_label(rate: Decimal) -> String { if (rate >= 45) { return "alta"; } if (rate >= 22.5) { return "moderada"; } if (rate >= 9) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdOptometryGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_acuity_percent: Decimal, goal_acuity_percent: Decimal) -> Decimal { require(goal_acuity_percent != 0, "goal must not be zero"); return current_acuity_percent / goal_acuity_percent * 100; }
+    method remaining_acuity_percent(goal_acuity_percent: Decimal, current_acuity_percent: Decimal) -> Decimal { return goal_acuity_percent - current_acuity_percent; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_acuity_percent: Decimal, goal_acuity_percent: Decimal) -> Bool { return current_acuity_percent >= goal_acuity_percent; }
+}
+component GloFyStdOptometryReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_acuity_percent(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method acuity_percent_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method acuity_percent_range(highest_acuity_percent: Decimal, lowest_acuity_percent: Decimal) -> Decimal { return highest_acuity_percent - lowest_acuity_percent; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 180) { return "alta"; } if (average_value >= 90) { return "moderada"; } if (average_value >= 45) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

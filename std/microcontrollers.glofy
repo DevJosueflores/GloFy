@@ -1,0 +1,37 @@
+// glofy::microcontrollers — microcontroladores e pinos, proprio GloFy, do zero.
+component GloFyStdMicrocontrollers {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_pins(pins_per_unit: Decimal, unit_count: Decimal) -> Decimal { return pins_per_unit * unit_count; }
+    method average_pins(pins_readings: List<Decimal>) -> Decimal { require(pins_readings.len() > 0, "list must not be empty"); let total = 0; for entry in pins_readings { total = total + entry; } return total / pins_readings.len(); }
+    method pins_percent_of_target(current_pins: Decimal, target_pins: Decimal) -> Decimal { require(target_pins != 0, "target must not be zero"); return current_pins / target_pins * 100; }
+    method pins_label(value: Decimal) -> String { if (value >= 200) { return "alta"; } if (value >= 100) { return "moderada"; } if (value >= 40) { return "baixa"; } return "minima"; }
+    method pins_loss_estimate(pins_value: Decimal) -> Decimal { return pins_value * 0.01; }
+}
+component GloFyStdMicrocontrollersRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method pins_per_hour(total_pins: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_pins / hours; }
+    method pins_change_percent(previous_pins: Decimal, current_pins: Decimal) -> Decimal { require(previous_pins != 0, "previous must not be zero"); return (current_pins - previous_pins) / previous_pins * 100; }
+    method average_daily_pins(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method pins_rate_label(rate: Decimal) -> String { if (rate >= 20) { return "alta"; } if (rate >= 10) { return "moderada"; } if (rate >= 4) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdMicrocontrollersGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_pins: Decimal, goal_pins: Decimal) -> Decimal { require(goal_pins != 0, "goal must not be zero"); return current_pins / goal_pins * 100; }
+    method remaining_pins(goal_pins: Decimal, current_pins: Decimal) -> Decimal { return goal_pins - current_pins; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_pins: Decimal, goal_pins: Decimal) -> Bool { return current_pins >= goal_pins; }
+}
+component GloFyStdMicrocontrollersReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_pins(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method pins_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method pins_range(highest_pins: Decimal, lowest_pins: Decimal) -> Decimal { return highest_pins - lowest_pins; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 200) { return "alta"; } if (average_value >= 100) { return "moderada"; } if (average_value >= 40) { return "baixa"; } return "minima"; }
+    method matches_unit(unit_name: String, expected_name: String) -> Bool { return unit_name.trim().lower() == expected_name.trim().lower(); }
+}

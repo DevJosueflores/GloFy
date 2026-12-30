@@ -1,0 +1,13 @@
+// glofy::optics — otica, luz e lentes, proprio GloFy, do zero.
+component GloFyStdOptics {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method lens_power_diopters(focal_m: Decimal) -> Decimal { require(focal_m != 0, "focal length must not be zero"); return 1 / focal_m; }
+    method magnification(image_size: Decimal, object_size: Decimal) -> Decimal { require(object_size != 0, "object size must not be zero"); return image_size / object_size; }
+    method light_km_per_second(seconds: Decimal) -> Decimal { return seconds * 299792; }
+    method light_travel_seconds(distance_km: Decimal) -> Decimal { return distance_km / 299792; }
+    method transmission_percent(passed_light: Decimal, incoming_light: Decimal) -> Decimal { require(incoming_light != 0, "incoming_light must not be zero"); return passed_light / incoming_light * 100; }
+    method absorbed_percent(incoming_percent: Decimal, transmitted_percent: Decimal) -> Decimal { return incoming_percent - transmitted_percent; }
+    method brightness_label(lux: Decimal) -> String { if (lux >= 10000) { return "sol forte"; } if (lux >= 1000) { return "claro"; } if (lux >= 100) { return "interno"; } return "escuro"; }
+    method visible_wavelength_nm(wavelength_nm: Decimal) -> Bool { return wavelength_nm >= 380 && wavelength_nm <= 750; }
+}

@@ -1,0 +1,37 @@
+// glofy::musictherapy — musicoterapia e sessoes musicais, proprio GloFy, do zero.
+component GloFyStdMusictherapy {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_songs_used(songs_used_per_session: Decimal, session_count: Decimal) -> Decimal { return songs_used_per_session * session_count; }
+    method average_songs_used(songs_used_readings: List<Decimal>) -> Decimal { require(songs_used_readings.len() > 0, "list must not be empty"); let total = 0; for entry in songs_used_readings { total = total + entry; } return total / songs_used_readings.len(); }
+    method songs_used_percent_of_target(current_songs_used: Decimal, target_songs_used: Decimal) -> Decimal { require(target_songs_used != 0, "target must not be zero"); return current_songs_used / target_songs_used * 100; }
+    method songs_used_label(value: Decimal) -> String { if (value >= 16) { return "alta"; } if (value >= 8) { return "moderada"; } if (value >= 4) { return "baixa"; } return "minima"; }
+    method weekly_songs_used(songs_used_value: Decimal) -> Decimal { return songs_used_value * 7; }
+}
+component GloFyStdMusictherapyRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method songs_used_per_hour(total_songs_used: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_songs_used / hours; }
+    method songs_used_change_percent(previous_songs_used: Decimal, current_songs_used: Decimal) -> Decimal { require(previous_songs_used != 0, "previous must not be zero"); return (current_songs_used - previous_songs_used) / previous_songs_used * 100; }
+    method average_daily_songs_used(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method songs_used_rate_label(rate: Decimal) -> String { if (rate >= 4) { return "alta"; } if (rate >= 2) { return "moderada"; } if (rate >= 0.8) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdMusictherapyGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_songs_used: Decimal, goal_songs_used: Decimal) -> Decimal { require(goal_songs_used != 0, "goal must not be zero"); return current_songs_used / goal_songs_used * 100; }
+    method remaining_songs_used(goal_songs_used: Decimal, current_songs_used: Decimal) -> Decimal { return goal_songs_used - current_songs_used; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_songs_used: Decimal, goal_songs_used: Decimal) -> Bool { return current_songs_used >= goal_songs_used; }
+}
+component GloFyStdMusictherapyReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_songs_used(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method songs_used_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method songs_used_range(highest_songs_used: Decimal, lowest_songs_used: Decimal) -> Decimal { return highest_songs_used - lowest_songs_used; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 16) { return "alta"; } if (average_value >= 8) { return "moderada"; } if (average_value >= 4) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

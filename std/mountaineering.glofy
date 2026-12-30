@@ -1,0 +1,37 @@
+// glofy::mountaineering — montanhismo e altitude alcancada, proprio GloFy, do zero.
+component GloFyStdMountaineering {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_altitude_meters(altitude_meters_per_match: Decimal, match_count: Decimal) -> Decimal { return altitude_meters_per_match * match_count; }
+    method average_altitude_meters(altitude_meters_readings: List<Decimal>) -> Decimal { require(altitude_meters_readings.len() > 0, "list must not be empty"); let total = 0; for entry in altitude_meters_readings { total = total + entry; } return total / altitude_meters_readings.len(); }
+    method altitude_meters_percent_of_target(current_altitude_meters: Decimal, target_altitude_meters: Decimal) -> Decimal { require(target_altitude_meters != 0, "target must not be zero"); return current_altitude_meters / target_altitude_meters * 100; }
+    method altitude_meters_label(value: Decimal) -> String { if (value >= 6000) { return "alta"; } if (value >= 3000) { return "moderada"; } if (value >= 1500) { return "baixa"; } return "minima"; }
+    method annual_altitude_meters(altitude_meters_value: Decimal) -> Decimal { return altitude_meters_value * 12; }
+}
+component GloFyStdMountaineeringRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method altitude_meters_per_hour(total_altitude_meters: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_altitude_meters / hours; }
+    method altitude_meters_change_percent(previous_altitude_meters: Decimal, current_altitude_meters: Decimal) -> Decimal { require(previous_altitude_meters != 0, "previous must not be zero"); return (current_altitude_meters - previous_altitude_meters) / previous_altitude_meters * 100; }
+    method average_daily_altitude_meters(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method altitude_meters_rate_label(rate: Decimal) -> String { if (rate >= 1500) { return "alta"; } if (rate >= 750) { return "moderada"; } if (rate >= 300) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdMountaineeringGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_altitude_meters: Decimal, goal_altitude_meters: Decimal) -> Decimal { require(goal_altitude_meters != 0, "goal must not be zero"); return current_altitude_meters / goal_altitude_meters * 100; }
+    method remaining_altitude_meters(goal_altitude_meters: Decimal, current_altitude_meters: Decimal) -> Decimal { return goal_altitude_meters - current_altitude_meters; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_altitude_meters: Decimal, goal_altitude_meters: Decimal) -> Bool { return current_altitude_meters >= goal_altitude_meters; }
+}
+component GloFyStdMountaineeringReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_altitude_meters(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method altitude_meters_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method altitude_meters_range(highest_altitude_meters: Decimal, lowest_altitude_meters: Decimal) -> Decimal { return highest_altitude_meters - lowest_altitude_meters; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 6000) { return "alta"; } if (average_value >= 3000) { return "moderada"; } if (average_value >= 1500) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}
