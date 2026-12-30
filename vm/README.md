@@ -84,6 +84,17 @@ flags, ciclos), RAM e disco. Não é decorativa: cada botão executa o
 binário nativo real da VM (modo de sessão `// GLOFYVM-SESSION` no
 `main` do `glofy-vm.glofy`, com orçamento de ciclos, pausa e
 snapshot/restaurar reais) e mostra o painel que ela imprime.
+Card **Criar máquina · montar computador** (topo da interface):
+nome, tipo, RAM do convidado (1–64 GB montados, páginas esparsas
+sob demanda na camada x86) e disco/ISO (ISO de teste ou arquivo
+do computador, até 8 GiB, setores sob demanda); botão **Criar máquina e ligar**, máquina
+criada fica salva na lista. A ISO sobe para
+o servidor local, é entregue em hex ao binário nativo da camada x86
+(modo `// GLOFYVM-BOOT-ISO` no `glofy-x86.glofy`), que analisa o
+El Torito, boota isolada e devolve a tela VGA + registradores x86
+para a interface mostrar. Tipo **emulador de jogos/APK Android**
+aparece como futuro (desabilitado): próximo degrau na mesma caixa
+isolada e leve, ainda não implementado.
 
 ```bash
 cd interface && python3 servidor.py   # http://127.0.0.1:8798/
@@ -108,9 +119,9 @@ cd interface && python3 servidor.py   # http://127.0.0.1:8798/
   ela; a camada x86 (abaixo) boota setor de boot e ISO El Torito
   em modo real, e sistema de terceiros só roda se o boot loader
   dele usar o subconjunto suportado.
-- RAM/disco são células numéricas (decimal exato da GloFy), não
-  bytes; a tela é texto, sem modo gráfico; sem rede virtual,
-  USB, áudio ou pastas compartilhadas ainda.
+- Na CPU virtual própria, RAM/disco são células numéricas; a
+  camada x86 trabalha com bytes, vídeo texto+gráfico, rede,
+  USB e áudio virtuais (limites na seção da camada x86).
 - O disco persiste entre desligar/ligar dentro da mesma execução;
   ainda não grava em arquivo `.vdi` no disco real.
 - Um snapshot por máquina por vez (restaurável várias vezes);
@@ -120,7 +131,7 @@ cd interface && python3 servidor.py   # http://127.0.0.1:8798/
 
 ## Camada x86 — computador real isolado dentro da VM
 
-`glofy-x86.glofy` (~1.970 linhas, somente GloFy) é um sistema novo
+`glofy-x86.glofy` (~4.100 linhas, somente GloFy) é um sistema novo
 e isolado dentro da GloFy VM, diferente da CPU virtual própria: o
 convidado só enxerga CPU x86 em modo real de 16 bits, BIOS,
 memória paginada esparsa, VGA texto, teclado e disco virtuais.
@@ -149,8 +160,7 @@ Não há caminho do convidado para o hospedeiro.
 ./glofy-x86
 ```
 
-Provas (2026-12-30, iguais no simulador, no compilador em GloFy
-e no binário nativo, 6 PASS): ISO9660/El Torito gerada e validada
+Provas (2026-12-30, simulador e binário nativo, 10 PASS): ISO9660/El Torito gerada e validada
 em GloFy (45.056 bytes, boot LBA 20); boot ISO completo — setor
 de boot imprime via BIOS, lê o segundo estágio via `int 13h
 AH=42h`, escreve direto na VGA, lê a tecla `G`, `BOOT ISO OK`;
@@ -160,9 +170,67 @@ leveza (2/256 páginas); boot disquete/HD; isolamento (setor sem
 reconhecida fora da VM como `ISO 9660 CD-ROM filesystem data
 'GLOFY_VM_X86' (bootable)`.
 
-Limites honestos da camada x86: modo real 16 bits apenas (sem
-modo protegido, paginação x86, FPU/SSE), subconjunto de
-instruções comum de boot loaders (não é 100% do x86), vídeo
-texto sem modo gráfico, sem rede/USB/áudio, sem hipervisor de
-hardware. ISO de terceiros só boota se o boot loader dela usar
-este subconjunto. Emulação em software, contida e isolada.
+Avanço 2026-12-30 (rumo a qualquer ISO): **modo protegido
+32 bits** com GDT/descritores, **paginação x86** (CR3,
+diretório+tabelas, falha de página vira trap), RAM alta esparsa
+além de 1 MiB (prova escreve/lê em 32 MiB com RAM montada de
+64 MiB usando 5 páginas), CPUID, **VGA gráfica modo 13h
+320x200** em `A0000h` (BIOS `AH=0Ch/0Dh` + escrita direta,
+canvas na interface), **rede do convidado** com quadros
+Ethernet pelas portas `C6h/C7h` e gateway virtual NAT
+`10.0.2.2` respondendo ARP e ICMP echo dentro da máquina, e
+**ISO grande esparsa sob demanda**: o arquivo fica no disco do
+hospedeiro (upload em fluxo, até 8 GiB) e a camada só recebe os
+setores que o convidado pede (estado `precisa_setor`, entrega e
+roda de novo, determinístico). Prova externa: ISO lógica de
+1,14 GiB bootou entregando 17 setores, em ~1,1 s.
+
+Limites honestos da camada x86: subconjunto 32 bits comum de
+boot loaders e kernels iniciais (sem modo longo 64 bits, sem
+FPU/SSE, sem interrupções de hardware/APIC, sem EFI), vídeo
+texto + modo 13h (sem VESA), rede do convidado termina no
+gateway virtual (sem bridge de pacotes para a internet ainda),
+sem hipervisor de hardware. ISO de terceiros só boota se o boot
+loader/kernel inicial dela usar este subconjunto — ainda não é
+"qualquer ISO" de sistema completo; é o degrau que faltava
+para kernels que entram em modo protegido com paginação.
+Emulação em software, contida e isolada.
+
+## Placas e conectores (Configurações)
+
+Botão **Configurações · placas e conectores** na interface, no
+padrão das opções de máquina virtual: abas Geral, Sistema,
+Monitor, Armazenamento, Áudio, Rede, USB e Pastas
+compartilhadas. Tudo funcional, nada decorativo:
+
+- **Rede**: NAT / bridge pelo cabo / Wi-Fi do hospedeiro /
+  desconectado, tipo de adaptador, MAC (gerável), modo
+  promíscuo e **cabo conectado** (desligar derruba o link).
+  "Testar conexão" verifica de verdade: NAT testa saída real,
+  bridge/Wi-Fi lista as interfaces reais do hospedeiro.
+- **Áudio**: placa Intel HD Audio / AC97 / SoundBlaster 16,
+  volume, entrada/saída, "Testar áudio" toca tom real e
+  "Detectar" lista o áudio do hospedeiro.
+- **USB**: OHCI/EHCI/xHCI e detecção dos dispositivos USB
+  reais do hospedeiro (`lsusb`).
+- **Monitor**: memória de vídeo 1–256 MB, monitores, resolução
+  (muda a tela da interface) e aceleração 3D (próximo degrau).
+- **Armazenamento**: IDE/SATA/NVMe/SCSI e criação de disco
+  virtual esparso real (tamanho montado em GB, ~0 MB reais).
+- **Sistema/Geral/Pastas**: núcleos 1–32, chipset, ordem de
+  boot, área de transferência (copia a tela), pasta
+  compartilhada verificada no hospedeiro.
+
+A configuração escolhida desce para a camada x86 em GloFy
+(portas virtuais C0h–C5h: rede com loopback isolado, áudio com
+notas contadas, USB, vídeo, armazenamento) e o painel devolve
+a linha `dispositivos:` provando o que foi montado. Prova
+`PASS dispositivos` na bateria da camada x86 (7 PASS).
+
+Limites honestos: rede do convidado tem quadros Ethernet e
+gateway ARP/ICMP, mas ainda sem bridge de pacotes reais para a
+internet nem DHCP/TCP do lado do gateway, áudio do convidado
+conta notas (sem síntese PCM do convidado), USB lista o
+hospedeiro (sem passthrough de dispositivo ao convidado
+ainda), vídeo texto + gráfico 13h (VESA/3D é próximo degrau) e
+EFI ainda não (boot BIOS modo real/protegido).
