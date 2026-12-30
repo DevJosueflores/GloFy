@@ -1,0 +1,37 @@
+// glofy::antioxidants — antioxidantes e porcoes ricas, proprio GloFy, do zero.
+component GloFyStdAntioxidants {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_rich_servings(rich_servings_per_day: Decimal, day_count: Decimal) -> Decimal { return rich_servings_per_day * day_count; }
+    method average_rich_servings(rich_servings_readings: List<Decimal>) -> Decimal { require(rich_servings_readings.len() > 0, "list must not be empty"); let total = 0; for entry in rich_servings_readings { total = total + entry; } return total / rich_servings_readings.len(); }
+    method rich_servings_percent_of_target(current_rich_servings: Decimal, target_rich_servings: Decimal) -> Decimal { require(target_rich_servings != 0, "target must not be zero"); return current_rich_servings / target_rich_servings * 100; }
+    method rich_servings_label(value: Decimal) -> String { if (value >= 8) { return "alta"; } if (value >= 4) { return "moderada"; } if (value >= 2) { return "baixa"; } return "minima"; }
+    method weekly_rich_servings(rich_servings_value: Decimal) -> Decimal { return rich_servings_value * 7; }
+}
+component GloFyStdAntioxidantsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method rich_servings_per_hour(total_rich_servings: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_rich_servings / hours; }
+    method rich_servings_change_percent(previous_rich_servings: Decimal, current_rich_servings: Decimal) -> Decimal { require(previous_rich_servings != 0, "previous must not be zero"); return (current_rich_servings - previous_rich_servings) / previous_rich_servings * 100; }
+    method average_daily_rich_servings(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method rich_servings_rate_label(rate: Decimal) -> String { if (rate >= 2) { return "alta"; } if (rate >= 1) { return "moderada"; } if (rate >= 0.4) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdAntioxidantsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_rich_servings: Decimal, goal_rich_servings: Decimal) -> Decimal { require(goal_rich_servings != 0, "goal must not be zero"); return current_rich_servings / goal_rich_servings * 100; }
+    method remaining_rich_servings(goal_rich_servings: Decimal, current_rich_servings: Decimal) -> Decimal { return goal_rich_servings - current_rich_servings; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_rich_servings: Decimal, goal_rich_servings: Decimal) -> Bool { return current_rich_servings >= goal_rich_servings; }
+}
+component GloFyStdAntioxidantsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_rich_servings(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method rich_servings_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method rich_servings_range(highest_rich_servings: Decimal, lowest_rich_servings: Decimal) -> Decimal { return highest_rich_servings - lowest_rich_servings; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 8) { return "alta"; } if (average_value >= 4) { return "moderada"; } if (average_value >= 2) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

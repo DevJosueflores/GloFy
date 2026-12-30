@@ -1,0 +1,13 @@
+// glofy::animation — animacao, quadros e movimento, proprio GloFy, do zero.
+component GloFyStdAnimation {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_frames(seconds: Decimal, frames_per_second: Decimal) -> Decimal { return seconds * frames_per_second; }
+    method frame_duration_ms(frames_per_second: Decimal) -> Decimal { require(frames_per_second > 0, "fps must be positive"); return 1000 / frames_per_second; }
+    method distance_per_frame_px(distance_px: Decimal, frames: Decimal) -> Decimal { require(frames > 0, "frames must be positive"); return distance_px / frames; }
+    method progress_percent(elapsed_ms: Decimal, duration_ms: Decimal) -> Decimal { require(duration_ms != 0, "duration_ms must not be zero"); return elapsed_ms / duration_ms * 100; }
+    method motion_label(duration_ms: Decimal) -> String { if (duration_ms >= 800) { return "lenta"; } if (duration_ms >= 400) { return "suave"; } if (duration_ms >= 180) { return "rapida"; } return "instantanea"; }
+    method ms_left(duration_ms: Decimal, elapsed_ms: Decimal) -> Decimal { return duration_ms - elapsed_ms; }
+    method smooth_animation(frames_per_second: Decimal) -> Bool { return frames_per_second >= 60; }
+    method ease_midpoint_px(start_px: Decimal, end_px: Decimal) -> Decimal { return (start_px + end_px) / 2; }
+}

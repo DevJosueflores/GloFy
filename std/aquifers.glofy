@@ -1,0 +1,37 @@
+// glofy::aquifers — aquiferos, reservatorios subterraneos de agua, proprio GloFy, do zero.
+component GloFyStdAquifers {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_volume_million_liters(volume_million_liters_per_unit: Decimal, unit_count: Decimal) -> Decimal { return volume_million_liters_per_unit * unit_count; }
+    method average_volume_million_liters(volume_million_liters_readings: List<Decimal>) -> Decimal { require(volume_million_liters_readings.len() > 0, "list must not be empty"); let total = 0; for entry in volume_million_liters_readings { total = total + entry; } return total / volume_million_liters_readings.len(); }
+    method volume_million_liters_percent_of_reference(current_volume_million_liters: Decimal, reference_volume_million_liters: Decimal) -> Decimal { require(reference_volume_million_liters != 0, "reference must not be zero"); return current_volume_million_liters / reference_volume_million_liters * 100; }
+    method volume_million_liters_label(value: Decimal) -> String { if (value >= 500) { return "alta"; } if (value >= 200) { return "moderada"; } if (value >= 50) { return "baixa"; } return "minima"; }
+    method liters_from_million_liters(value: Decimal) -> Decimal { return value * 1000000; }
+}
+component GloFyStdAquifersRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method volume_million_liters_per_day(total_volume_million_liters: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return total_volume_million_liters / days; }
+    method volume_million_liters_change_percent(previous_volume_million_liters: Decimal, current_volume_million_liters: Decimal) -> Decimal { require(previous_volume_million_liters != 0, "previous must not be zero"); return (current_volume_million_liters - previous_volume_million_liters) / previous_volume_million_liters * 100; }
+    method average_daily_volume_million_liters(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method volume_million_liters_rate_label(rate: Decimal) -> String { if (rate >= 50) { return "alta"; } if (rate >= 20) { return "moderada"; } if (rate >= 5) { return "baixa"; } return "minima"; }
+    method rate_meets_reference(rate: Decimal, reference_rate: Decimal) -> Bool { return rate >= reference_rate; }
+}
+component GloFyStdAquifersGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_volume_million_liters: Decimal, goal_volume_million_liters: Decimal) -> Decimal { require(goal_volume_million_liters != 0, "goal must not be zero"); return current_volume_million_liters / goal_volume_million_liters * 100; }
+    method remaining_volume_million_liters(goal_volume_million_liters: Decimal, current_volume_million_liters: Decimal) -> Decimal { return goal_volume_million_liters - current_volume_million_liters; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_volume_million_liters: Decimal, goal_volume_million_liters: Decimal) -> Bool { return current_volume_million_liters >= goal_volume_million_liters; }
+}
+component GloFyStdAquifersReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_volume_million_liters(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method volume_million_liters_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method volume_million_liters_range(highest_volume_million_liters: Decimal, lowest_volume_million_liters: Decimal) -> Decimal { return highest_volume_million_liters - lowest_volume_million_liters; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 500) { return "alta"; } if (average_value >= 200) { return "moderada"; } if (average_value >= 50) { return "baixa"; } return "minima"; }
+    method matches_place(place_name: String, expected_name: String) -> Bool { return place_name.trim().lower() == expected_name.trim().lower(); }
+}

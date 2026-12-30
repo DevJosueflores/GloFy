@@ -1,0 +1,13 @@
+// glofy::animals — animais, peso e alimentacao, proprio GloFy, do zero.
+component GloFyStdAnimals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method daily_food_kg(weight_kg: Decimal, percent: Decimal) -> Decimal { return weight_kg * percent / 100; }
+    method monthly_food_kg(daily_food_kg: Decimal, days: Decimal) -> Decimal { return daily_food_kg * days; }
+    method weight_gain_kg(final_kg: Decimal, initial_kg: Decimal) -> Decimal { return final_kg - initial_kg; }
+    method food_per_animal_kg(total_food_kg: Decimal, animals: Decimal) -> Decimal { require(animals > 0, "animals must be positive"); return total_food_kg / animals; }
+    method size_label(weight_kg: Decimal) -> String { if (weight_kg >= 500) { return "enorme"; } if (weight_kg >= 100) { return "grande"; } if (weight_kg >= 20) { return "medio"; } if (weight_kg >= 5) { return "pequeno"; } return "mini"; }
+    method lifespan_days(lifespan_years: Decimal) -> Decimal { return lifespan_years * 365; }
+    method young_share(young_count: Decimal, total_count: Decimal) -> Decimal { require(total_count != 0, "total_count must not be zero"); return young_count / total_count * 100; }
+    method needs_vet_visit(months_since_visit: Decimal) -> Bool { return months_since_visit >= 12; }
+}

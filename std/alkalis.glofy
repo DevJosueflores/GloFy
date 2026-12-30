@@ -1,0 +1,37 @@
+// glofy::alkalis — alcalis e bases quimicas, proprio GloFy, do zero.
+component GloFyStdAlkalis {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_ph_value(ph_value_per_unit: Decimal, unit_count: Decimal) -> Decimal { return ph_value_per_unit * unit_count; }
+    method average_ph_value(ph_value_readings: List<Decimal>) -> Decimal { require(ph_value_readings.len() > 0, "list must not be empty"); let total = 0; for entry in ph_value_readings { total = total + entry; } return total / ph_value_readings.len(); }
+    method ph_value_percent_of_reference(current_ph_value: Decimal, reference_ph_value: Decimal) -> Decimal { require(reference_ph_value != 0, "reference must not be zero"); return current_ph_value / reference_ph_value * 100; }
+    method ph_value_label(value: Decimal) -> String { if (value >= 14) { return "alta"; } if (value >= 12) { return "moderada"; } if (value >= 9) { return "baixa"; } return "minima"; }
+    method hydroxide_exponent_from_ph(value: Decimal) -> Decimal { return value * 1; }
+}
+component GloFyStdAlkalisRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method ph_value_per_day(total_ph_value: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return total_ph_value / days; }
+    method ph_value_change_percent(previous_ph_value: Decimal, current_ph_value: Decimal) -> Decimal { require(previous_ph_value != 0, "previous must not be zero"); return (current_ph_value - previous_ph_value) / previous_ph_value * 100; }
+    method average_daily_ph_value(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method ph_value_rate_label(rate: Decimal) -> String { if (rate >= 1.4) { return "alta"; } if (rate >= 1.2) { return "moderada"; } if (rate >= 0.9) { return "baixa"; } return "minima"; }
+    method rate_meets_reference(rate: Decimal, reference_rate: Decimal) -> Bool { return rate >= reference_rate; }
+}
+component GloFyStdAlkalisGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_ph_value: Decimal, goal_ph_value: Decimal) -> Decimal { require(goal_ph_value != 0, "goal must not be zero"); return current_ph_value / goal_ph_value * 100; }
+    method remaining_ph_value(goal_ph_value: Decimal, current_ph_value: Decimal) -> Decimal { return goal_ph_value - current_ph_value; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_ph_value: Decimal, goal_ph_value: Decimal) -> Bool { return current_ph_value >= goal_ph_value; }
+}
+component GloFyStdAlkalisReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_ph_value(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method ph_value_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method ph_value_range(highest_ph_value: Decimal, lowest_ph_value: Decimal) -> Decimal { return highest_ph_value - lowest_ph_value; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 14) { return "alta"; } if (average_value >= 12) { return "moderada"; } if (average_value >= 9) { return "baixa"; } return "minima"; }
+    method matches_place(place_name: String, expected_name: String) -> Bool { return place_name.trim().lower() == expected_name.trim().lower(); }
+}

@@ -1,0 +1,942 @@
+<!-- Fragmento: biblioteca completa + referência detalhada da linguagem GloFy.
+     Só <section>, classes existentes: card / grid / code / callout (+ elemento table).
+     Fatos verificados em std/*.glofy, SPEC.md e toolchain/src/{lib,main}.rs;
+     exemplos marcados data-executavel="sim" foram executados com target/release/glofy run. -->
+
+<section id="biblioteca-completa" data-busca="biblioteca completa modulos glofy access collections data events files math network resource tasks metodos assinaturas">
+<h2>Biblioteca própria completa, módulo a módulo</h2>
+<p>A biblioteca padrão da GloFy é própria, escrita em GloFy (<code>std/*.glofy</code>), e só entra no programa por importação explícita: <code>use glofy::modulo;</code>. Qualquer importação fora de <code>glofy::</code> é erro do compilador, com mensagem bilíngue. São <strong>9 módulos</strong> e <strong>10 componentes</strong> (o módulo <code>resource</code> traz dois: conta e inventário). Importar o mesmo módulo duas vezes não duplica o componente; importar um módulo inexistente para o programa com <code>módulo da biblioteca GloFy não encontrado: glofy::nome | GloFy library module not found: glofy::nome</code>.</p>
+<div class="callout"><strong>Como ler as tabelas:</strong> “quem pode chamar” distingue método aberto (qualquer <code>caller()</code>), método protegido por <code>#[only(campo)]</code> (só quem estiver guardado naquele campo de estado, em geral quem instanciou) e o que acontece quando a regra é quebrada. Método sem <code>-&gt; Tipo</code> não devolve valor útil (internamente devolve o valor vazio, que <code>print</code> mostra como <code>None</code>). Eventos emitidos aparecem no fim da saída de <code>glofy run</code>, na ordem em que foram emitidos, no formato <code>event Nome: valor</code>. Arquivos, rede e tarefas são serviços em memória do runtime local/nativo nesta versão: funcionam de verdade dentro do programa, mas ainda não são disco nem rede do sistema operacional.</div>
+<div class="grid">
+<div class="card"><h3><code>glofy::access</code></h3><p><code>GloFyStdAccess</code> — dono e administrador declarativos. 3 métodos.</p></div>
+<div class="card"><h3><code>glofy::collections</code></h3><p><code>GloFyStdRegistry</code> — lista de valores + mapa por nome. 5 métodos.</p></div>
+<div class="card"><h3><code>glofy::data</code></h3><p><code>GloFyStdTable</code> — tabela em memória com inserção, soma e busca. 5 métodos, evento <code>Inserted</code>.</p></div>
+<div class="card"><h3><code>glofy::events</code></h3><p><code>GloFyStdEventLog</code> — registro ordenado de acontecimentos. 4 métodos.</p></div>
+<div class="card"><h3><code>glofy::files</code></h3><p><code>GloFyStdFiles</code> — arquivos de texto nomeados. 5 métodos, evento <code>Written</code>.</p></div>
+<div class="card"><h3><code>glofy::math</code></h3><p><code>GloFyStdMath</code> — matemática segura, sem divisão por zero. 5 métodos.</p></div>
+<div class="card"><h3><code>glofy::network</code></h3><p><code>GloFyStdServer</code> — rotas e respostas de servidor. 4 métodos, evento <code>Request</code>.</p></div>
+<div class="card"><h3><code>glofy::resource</code></h3><p><code>GloFyStdAccount</code> (7 métodos, limites, eventos <code>Transfer</code>/<code>Funded</code>) e <code>GloFyStdInventory</code> (4 métodos, evento <code>ItemTaken</code>).</p></div>
+<div class="card"><h3><code>glofy::tasks</code></h3><p><code>GloFyStdTasks</code> — fila de tarefas em ordem. 5 métodos, evento <code>TaskDone</code>.</p></div>
+</div>
+
+<h3><code>glofy::access</code> — <code>GloFyStdAccess</code>: dono e administrador</h3>
+<p>Estado: <code>owner: String</code> e <code>admin: String</code>, ambos nascendo com o valor de <code>caller()</code> no momento da instanciação. Não declara eventos nem limites. É a peça para compor controle de acesso declarativo: guarde uma instância (ou copie o padrão de campos) e consulte <code>is_owner()</code>/<code>is_admin()</code> dentro dos seus métodos com <code>require(...)</code>, ou proteja métodos diretamente com <code>#[only(owner)]</code>/<code>#[role(admin)]</code> no seu próprio componente.</p>
+<table>
+<tr><th>Método</th><th>Parâmetros</th><th>Retorno</th><th>Quem pode chamar</th><th>Eventos, erros e efeito</th></tr>
+<tr><td><code>GloFyStdAccess::instantiate()</code></td><td>nenhum</td><td><code>Component</code></td><td>qualquer chamador; ele vira <code>owner</code> e <code>admin</code></td><td>sem evento; <code>init() -&gt; Component</code> guarda <code>caller()</code> nos dois campos</td></tr>
+<tr><td><code>set_admin(who)</code></td><td><code>who: String</code></td><td>—</td><td><strong>só o dono</strong> (<code>#[only(owner)]</code>); nem o administrador atual pode trocar o administrador</td><td>sem evento e sem <code>require</code> próprio; chamador errado recebe <code>acesso negado: set_admin é só de owner ("alice"), quem chamou foi "bob" | access denied: set_admin is #[only(owner)], caller is "bob"</code> e nada muda</td></tr>
+<tr><td><code>is_admin()</code></td><td>nenhum</td><td><code>Bool</code></td><td>qualquer chamador</td><td>devolve <code>caller() == self.admin</code>; não revela quem é o administrador, só responde sim/não para quem chamou</td></tr>
+<tr><td><code>is_owner()</code></td><td>nenhum</td><td><code>Bool</code></td><td>qualquer chamador</td><td>devolve <code>caller() == self.owner</code></td></tr>
+</table>
+<p><strong>Armadilhas:</strong> não existe método para transferir a posse (<code>owner</code> nunca muda depois do <code>init</code>), nem para ler <code>owner</code>/<code>admin</code> de fora — os campos de estado de um componente até são acessíveis por <code>objeto.campo</code> na linguagem, mas o desenho do módulo é consultar pelos dois métodos booleanos. Quem instancia com o chamador padrão do simulador (<code>"alice"</code>) e depois troca com <code>set_caller</code> perde o acesso de dono: defina o chamador antes de instanciar.</p>
+<div class="code"><pre data-executavel="sim">use glofy::access;
+
+main {
+    set_caller("alice");
+    let acesso = GloFyStdAccess::instantiate();
+    print(acesso.is_owner(), acesso.is_admin());
+    acesso.set_admin("bob");
+    set_caller("bob");
+    print(acesso.is_owner(), acesso.is_admin());
+}</pre></div>
+<div class="code"><pre>true true
+false true</pre></div>
+
+<h3><code>glofy::collections</code> — <code>GloFyStdRegistry</code>: lista e mapa juntos</h3>
+<p>Estado: <code>items: List&lt;Decimal&gt;</code>, <code>values: Map&lt;String&gt;</code> e <code>owner: String</code> (guardado na instanciação, mas nenhum método deste módulo é protegido por ele). Não declara eventos nem limites. Serve como registro simples: uma lista de valores somáveis e um mapa de saldos/contadores por nome.</p>
+<table>
+<tr><th>Método</th><th>Parâmetros</th><th>Retorno</th><th>Quem pode chamar</th><th>Eventos, erros e efeito</th></tr>
+<tr><td><code>GloFyStdRegistry::instantiate()</code></td><td>nenhum</td><td><code>Component</code></td><td>qualquer chamador</td><td>lista vazia, mapa vazio (<code>map()</code>), <code>owner = caller()</code></td></tr>
+<tr><td><code>add(value)</code></td><td><code>value: Decimal</code></td><td>—</td><td>qualquer chamador</td><td><code>self.items.push(value)</code>; aceita zero e negativos, sem <code>require</code></td></tr>
+<tr><td><code>total()</code></td><td>nenhum</td><td><code>Decimal</code></td><td>qualquer chamador</td><td>soma da lista (<code>items.sum()</code>); lista vazia soma <code>0</code></td></tr>
+<tr><td><code>count()</code></td><td>nenhum</td><td><code>Decimal</code></td><td>qualquer chamador</td><td>quantidade de itens da lista (<code>items.len()</code>), não do mapa</td></tr>
+<tr><td><code>add_to(who, amount)</code></td><td><code>who: String</code>, <code>amount: Decimal</code></td><td>—</td><td>qualquer chamador</td><td><code>require(amount &gt; 0, "amount must be positive")</code>; soma <code>amount</code> ao valor atual de <code>who</code> no mapa, criando a chave se não existir</td></tr>
+<tr><td><code>value_of(who)</code></td><td><code>who: String</code></td><td><code>Decimal</code></td><td>qualquer chamador</td><td>valor do mapa para <code>who</code>; chave inexistente devolve <code>0</code> (é o comportamento de <code>map.get</code>), sem erro</td></tr>
+</table>
+<p><strong>Armadilhas:</strong> <code>add</code> e <code>add_to</code> alimentam estruturas diferentes — <code>total()</code>/<code>count()</code> olham só a lista, <code>value_of</code> olha só o mapa; somar nos dois não mistura. Como <code>value_of</code> de quem nunca recebeu é <code>0</code>, não dá para distinguir “nunca existiu” de “existe com zero” por este módulo (para isso use um mapa próprio com <code>has</code>). Não há remoção nem listagem de chaves no componente; quem precisa disso usa <code>map()</code> direto no programa.</p>
+<div class="code"><pre data-executavel="sim">use glofy::collections;
+
+main {
+    let registro = GloFyStdRegistry::instantiate();
+    registro.add(10);
+    registro.add(2.5);
+    registro.add_to("bob", 40);
+    registro.add_to("bob", 2);
+    print(registro.total(), registro.count(),
+          registro.value_of("bob"), registro.value_of("ninguem"));
+}</pre></div>
+<div class="code"><pre>12.5 2 42 0</pre></div>
+
+<h3><code>glofy::data</code> — <code>GloFyStdTable</code>: tabela em memória</h3>
+<p>Estado: <code>table: Table</code> e <code>owner: String</code> (sem método protegido). Evento: <code>Inserted(name: String)</code>. Cada linha inserida é um mapa com exatamente duas chaves: <code>"name"</code> (texto) e <code>"value"</code> (decimal). É o modelo mínimo de banco de dados em memória: inserir, contar, somar a coluna de valores, contar linhas por nome e listar tudo.</p>
+<table>
+<tr><th>Método</th><th>Parâmetros</th><th>Retorno</th><th>Quem pode chamar</th><th>Eventos, erros e efeito</th></tr>
+<tr><td><code>GloFyStdTable::instantiate()</code></td><td>nenhum</td><td><code>Component</code></td><td>qualquer chamador</td><td>tabela vazia (<code>table()</code>), <code>owner = caller()</code></td></tr>
+<tr><td><code>insert(name, value)</code></td><td><code>name: String</code>, <code>value: Decimal</code></td><td>—</td><td>qualquer chamador</td><td>monta a linha <code>{name: name, value: value}</code>, insere e emite <code>Inserted(name)</code>; nomes repetidos são aceitos, cada inserção é uma linha nova</td></tr>
+<tr><td><code>count()</code></td><td>nenhum</td><td><code>Decimal</code></td><td>qualquer chamador</td><td>número de linhas</td></tr>
+<tr><td><code>total()</code></td><td>nenhum</td><td><code>Decimal</code></td><td>qualquer chamador</td><td>soma da coluna <code>"value"</code> de todas as linhas (<code>table.sum("value")</code>)</td></tr>
+<tr><td><code>find(name)</code></td><td><code>name: String</code></td><td><code>Decimal</code></td><td>qualquer chamador</td><td><strong>conta</strong> quantas linhas têm esse nome (<code>table.count_where("name", name)</code>); apesar do nome, não devolve as linhas</td></tr>
+<tr><td><code>rows()</code></td><td>nenhum</td><td><code>List&lt;Map&gt;</code></td><td>qualquer chamador</td><td>todas as linhas, na ordem de inserção (<code>table.all()</code>); cada linha é uma cópia do mapa guardado</td></tr>
+</table>
+<p><strong>Armadilhas:</strong> <code>find</code> é contagem, não busca de linhas — para obter as linhas de um nome, use a <code>Table</code> diretamente com <code>table.find("name", nome)</code> num componente seu. Não há apagar, atualizar nem ordenar neste componente; <code>value</code> negativo entra sem reclamação (não há <code>require</code> em <code>insert</code>), então <code>total()</code> pode diminuir. Como as linhas de <code>rows()</code> são cópias, alterar o mapa devolvido não altera a tabela.</p>
+<div class="code"><pre data-executavel="sim">use glofy::data;
+
+main {
+    let dados = GloFyStdTable::instantiate();
+    dados.insert("alice", 100);
+    dados.insert("bob", 250);
+    dados.insert("alice", 50);
+    print(dados.count(), dados.total(), dados.find("alice"));
+    print(dados.rows());
+}</pre></div>
+<div class="code"><pre>3 400 2
+[{name: alice, value: 100}, {name: bob, value: 250}, {name: alice, value: 50}]
+event Inserted: alice
+event Inserted: bob
+event Inserted: alice</pre></div>
+
+<h3><code>glofy::events</code> — <code>GloFyStdEventLog</code>: registro de acontecimentos</h3>
+<p>Estado: <code>log: EventLog</code> e <code>owner: String</code> (sem método protegido). Não declara eventos próprios nem limites — ele <em>é</em> o registro. Diferença importante: <code>event</code>/<code>emit</code> é o mecanismo da linguagem (registrado pelo runtime e impresso no fim do <code>run</code>); este módulo é um diário que o próprio programa lê durante a execução, na ordem em que foi escrito.</p>
+<table>
+<tr><th>Método</th><th>Parâmetros</th><th>Retorno</th><th>Quem pode chamar</th><th>Eventos, erros e efeito</th></tr>
+<tr><td><code>GloFyStdEventLog::instantiate()</code></td><td>nenhum</td><td><code>Component</code></td><td>qualquer chamador</td><td>registro vazio (<code>event_log()</code>), <code>owner = caller()</code></td></tr>
+<tr><td><code>record(name)</code></td><td><code>name: String</code></td><td>—</td><td>qualquer chamador</td><td>acrescenta o texto ao fim do registro; sem <code>require</code>, aceita texto vazio e repetido</td></tr>
+<tr><td><code>count()</code></td><td>nenhum</td><td><code>Decimal</code></td><td>qualquer chamador</td><td>quantidade de registros</td></tr>
+<tr><td><code>last()</code></td><td>nenhum</td><td><code>String</code></td><td>qualquer chamador</td><td>último texto registrado; registro vazio devolve <code>""</code> (texto vazio), sem erro</td></tr>
+<tr><td><code>all()</code></td><td>nenhum</td><td><code>List&lt;String&gt;</code></td><td>qualquer chamador</td><td>todos os textos, do primeiro ao último</td></tr>
+</table>
+<p><strong>Armadilhas:</strong> <code>last()</code> vazio é <code>""</code>, indistinguível de ter registrado um texto vazio — confira <code>count()</code> antes se a distinção importa. O registro guarda só texto: para guardar valores junto, monte o texto com concatenação (<code>"venda:" + text(valor)</code>) ou use <code>event</code>/<code>emit</code> com parâmetros tipados no seu componente.</p>
+<div class="code"><pre data-executavel="sim">use glofy::events;
+
+main {
+    let diario = GloFyStdEventLog::instantiate();
+    print("[" + diario.last() + "]", diario.count());
+    diario.record("inicio");
+    diario.record("fim");
+    print(diario.count(), diario.last(), diario.all());
+}</pre></div>
+<div class="code"><pre>[] 0
+2 fim [inicio, fim]</pre></div>
+</section>
+
+<section id="biblioteca-arquivos-rede-matematica" data-busca="biblioteca files arquivos network servidor rotas math matematica segura tasks tarefas fila">
+<h2>Biblioteca: arquivos, matemática, rede e tarefas</h2>
+
+<h3><code>glofy::files</code> — <code>GloFyStdFiles</code>: arquivos de texto nomeados</h3>
+<p>Estado: <code>files: Files</code> e <code>owner: String</code>. Evento: <code>Written(path: String)</code>, emitido depois de cada escrita. Nesta versão os arquivos vivem na memória do runtime (simulador e executável nativo têm o mesmo modelo); o nome é uma chave de texto livre — <code>"notas.txt"</code>, <code>"config/porta"</code>, qualquer texto serve, sem pastas de verdade por baixo.</p>
+<table>
+<tr><th>Método</th><th>Parâmetros</th><th>Retorno</th><th>Quem pode chamar</th><th>Eventos, erros e efeito</th></tr>
+<tr><td><code>GloFyStdFiles::instantiate()</code></td><td>nenhum</td><td><code>Component</code></td><td>qualquer chamador; vira o <code>owner</code></td><td>conjunto de arquivos vazio (<code>files()</code>)</td></tr>
+<tr><td><code>write(path, content)</code></td><td><code>path: String</code>, <code>content: String</code></td><td>—</td><td>qualquer chamador</td><td>cria ou <strong>sobrescreve</strong> o arquivo <code>path</code> com <code>content</code> e emite <code>Written(path)</code>; não há modo “acrescentar” — leia, concatene e escreva de volta</td></tr>
+<tr><td><code>read(path)</code></td><td><code>path: String</code></td><td><code>String</code></td><td>qualquer chamador</td><td>conteúdo atual; arquivo inexistente para o programa: <code>arquivo não encontrado: x | file not found: x</code></td></tr>
+<tr><td><code>exists(path)</code></td><td><code>path: String</code></td><td><code>Bool</code></td><td>qualquer chamador</td><td><code>true</code> se o nome já foi escrito e não foi apagado; é a forma segura de testar antes de <code>read</code></td></tr>
+<tr><td><code>list()</code></td><td>nenhum</td><td><code>List&lt;String&gt;</code></td><td>qualquer chamador</td><td>nomes de todos os arquivos, <strong>ordenados alfabeticamente</strong> (não na ordem de escrita)</td></tr>
+<tr><td><code>delete(path)</code></td><td><code>path: String</code></td><td><code>Bool</code></td><td><strong>só o dono</strong> (<code>#[only(owner)]</code>)</td><td>apaga e devolve <code>true</code>; nome inexistente devolve <code>false</code>, sem erro; chamador que não é o dono recebe o erro bilíngue de acesso negado</td></tr>
+</table>
+<p><strong>Armadilhas:</strong> escrever é aberto para qualquer chamador, apagar é só do dono — quem precisa de escrita protegida compõe o seu componente com <code>files()</code> direto e <code>#[only(owner)]</code> nos métodos de escrita. <code>read</code> sem <code>exists</code> antes é erro fatal do programa (não existe tratamento de exceção na linguagem; a defesa é <code>require(arquivos.exists(p), "...")</code> ou testar com <code>if</code>). Conteúdo é sempre texto; números vão e voltam com <code>text(valor)</code> e <code>number(texto)</code>.</p>
+<div class="code"><pre data-executavel="sim">use glofy::files;
+
+main {
+    set_caller("alice");
+    let arquivos = GloFyStdFiles::instantiate();
+    arquivos.write("b.txt", "dois");
+    arquivos.write("a.txt", "um");
+    arquivos.write("b.txt", "novo");
+    print(arquivos.read("b.txt"), arquivos.exists("a.txt"), arquivos.list());
+    print(arquivos.delete("a.txt"), arquivos.delete("x.txt"), arquivos.list());
+}</pre></div>
+<div class="code"><pre>novo true [a.txt, b.txt]
+true false [b.txt]
+event Written: b.txt
+event Written: a.txt
+event Written: b.txt</pre></div>
+
+<h3><code>glofy::math</code> — <code>GloFyStdMath</code>: matemática segura</h3>
+<p>Estado: só <code>owner: String</code> (nenhum método protegido, nenhum evento, nenhum limite). As cinco operações trabalham com decimal exato e barram, com <code>require</code>, os casos que a matemática comum do sistema considera proibidos: resultado negativo na subtração, divisão por zero e percentual fora de 0–100. Quem quer aritmética livre usa os operadores <code>+ - * / %</code> direto (a divisão por zero continua proibida até neles).</p>
+<table>
+<tr><th>Método</th><th>Parâmetros</th><th>Retorno</th><th>Quem pode chamar</th><th>Eventos, erros e efeito</th></tr>
+<tr><td><code>GloFyStdMath::instantiate()</code></td><td>nenhum</td><td><code>Component</code></td><td>qualquer chamador</td><td>guarda <code>owner = caller()</code>; o estado não guarda nenhum valor de cálculo</td></tr>
+<tr><td><code>add(a, b)</code></td><td><code>a: Decimal</code>, <code>b: Decimal</code></td><td><code>Decimal</code></td><td>qualquer chamador</td><td><code>a + b</code>, sem <code>require</code></td></tr>
+<tr><td><code>sub(a, b)</code></td><td><code>a: Decimal</code>, <code>b: Decimal</code></td><td><code>Decimal</code></td><td>qualquer chamador</td><td><code>require(a &gt;= b, "result would be negative")</code> e devolve <code>a - b</code>; <code>sub(5, 5)</code> é <code>0</code>, válido</td></tr>
+<tr><td><code>mul(a, b)</code></td><td><code>a: Decimal</code>, <code>b: Decimal</code></td><td><code>Decimal</code></td><td>qualquer chamador</td><td><code>a * b</code>, sem <code>require</code></td></tr>
+<tr><td><code>div(a, b)</code></td><td><code>a: Decimal</code>, <code>b: Decimal</code></td><td><code>Decimal</code></td><td>qualquer chamador</td><td><code>require(b != 0, "division by zero")</code> e devolve <code>a / b</code> em decimal exato</td></tr>
+<tr><td><code>percent_of(amount, percent)</code></td><td><code>amount: Decimal</code>, <code>percent: Decimal</code></td><td><code>Decimal</code></td><td>qualquer chamador</td><td>dois <code>require</code>: <code>percent &gt;= 0</code> (<code>"percent must not be negative"</code>) e <code>percent &lt;= 100</code> (<code>"percent must not exceed 100"</code>); devolve <code>amount * percent / 100</code></td></tr>
+</table>
+<p><strong>Armadilhas:</strong> os <code>require</code> deste módulo têm a mensagem só em inglês, então o erro final sai como <code>condição não cumprida: result would be negative | require failed: result would be negative</code>. <code>percent_of</code> não confere o sinal de <code>amount</code>: percentual de valor negativo devolve negativo. A divisão decimal guarda até 12 casas fracionárias truncando o resto (<code>1 / 3</code> é <code>0.333333333333</code>), igual no operador <code>/</code> e em <code>div</code>.</p>
+<div class="code"><pre data-executavel="sim">use glofy::math;
+
+main {
+    let matematica = GloFyStdMath::instantiate();
+    print(matematica.add(2, 3), matematica.sub(9, 4),
+          matematica.mul(2.5, 4), matematica.div(7, 2),
+          matematica.percent_of(200, 12.5));
+}</pre></div>
+<div class="code"><pre>5 5 10 3.5 25</pre></div>
+
+<h3><code>glofy::network</code> — <code>GloFyStdServer</code>: servidor de rotas</h3>
+<p>Estado: <code>network: Network</code>, <code>owner: String</code> e <code>port: Decimal</code>. Evento: <code>Request(path: String)</code>, emitido em cada <code>handle</code>. O <code>init(port)</code> já nasce com a rota <code>"/"</code> respondendo <code>"GloFy server ok"</code>. Nesta versão é um serviço de rotas em memória: <code>port</code> é guardado e consultável, mas nenhum soquete do sistema operacional é aberto ainda; o modelo (rota → resposta de texto, contagem de pedidos) é o mesmo que o backend nativo carrega.</p>
+<table>
+<tr><th>Método</th><th>Parâmetros</th><th>Retorno</th><th>Quem pode chamar</th><th>Eventos, erros e efeito</th></tr>
+<tr><td><code>GloFyStdServer::instantiate(port)</code></td><td><code>port: Decimal</code></td><td><code>Component</code></td><td>qualquer chamador; vira o <code>owner</code></td><td>cria a rede (<code>network()</code>), registra <code>"/" -&gt; "GloFy server ok"</code>, guarda <code>owner</code> e <code>port</code></td></tr>
+<tr><td><code>handle(path)</code></td><td><code>path: String</code></td><td><code>String</code></td><td>qualquer chamador</td><td>emite <code>Request(path)</code> e devolve a resposta da rota (<code>network.get(path)</code>), contando o pedido; rota inexistente para o programa: <code>rota não encontrada: /x | route not found: /x</code></td></tr>
+<tr><td><code>add_route(path, response)</code></td><td><code>path: String</code>, <code>response: String</code></td><td>—</td><td><strong>só o dono</strong> (<code>#[only(owner)]</code>)</td><td>registra a rota ou <strong>substitui</strong> a resposta de uma rota que já existe, inclusive a <code>"/"</code></td></tr>
+<tr><td><code>requests()</code></td><td>nenhum</td><td><code>Decimal</code></td><td>qualquer chamador</td><td>quantos pedidos <code>handle</code> já atendeu (<code>network.count()</code>)</td></tr>
+<tr><td><code>port_now()</code></td><td>nenhum</td><td><code>Decimal</code></td><td>qualquer chamador</td><td>a porta guardada na instanciação; não há método para trocá-la</td></tr>
+</table>
+<p><strong>Armadilhas:</strong> a rota é casada pelo texto exato — <code>"/status"</code>, <code>"/status/"</code> e <code>"status"</code> são três rotas diferentes, e não há parâmetro de rota nem texto de consulta neste modelo. <code>handle</code> emite o evento <em>antes</em> de procurar a rota, e o pedido é contado antes da resposta: um <code>handle</code> em rota inexistente já emitiu e já contou quando o erro para o programa. Para testar existência sem erro, use a <code>Network</code> direta com <code>has_route(path)</code> num componente seu.</p>
+<div class="code"><pre data-executavel="sim">use glofy::network;
+
+main {
+    set_caller("alice");
+    let servidor = GloFyStdServer::instantiate(8080);
+    print(servidor.port_now(), servidor.handle("/"));
+    servidor.add_route("/status", "online");
+    print(servidor.handle("/status"), servidor.requests());
+}</pre></div>
+<div class="code"><pre>8080 GloFy server ok
+online 2
+event Request: /
+event Request: /status</pre></div>
+
+<h3><code>glofy::tasks</code> — <code>GloFyStdTasks</code>: fila de tarefas</h3>
+<p>Estado: <code>tasks: Tasks</code>, <code>owner: String</code> (sem método protegido) e <code>done: Decimal</code>. Evento: <code>TaskDone(name: String)</code>, emitido a cada tarefa executada. A fila é estritamente em ordem de chegada: a primeira agendada é a primeira executada. “Executar” aqui é retirar da fila e registrar a conclusão — o trabalho de verdade associado ao nome é responsabilidade do programa que chama.</p>
+<table>
+<tr><th>Método</th><th>Parâmetros</th><th>Retorno</th><th>Quem pode chamar</th><th>Eventos, erros e efeito</th></tr>
+<tr><td><code>GloFyStdTasks::instantiate()</code></td><td>nenhum</td><td><code>Component</code></td><td>qualquer chamador</td><td>fila vazia (<code>task_queue()</code>), <code>done = 0</code></td></tr>
+<tr><td><code>schedule(name)</code></td><td><code>name: String</code></td><td>—</td><td>qualquer chamador</td><td>acrescenta <code>name</code> ao fim da fila; nomes repetidos entram quantas vezes forem agendados</td></tr>
+<tr><td><code>run_next()</code></td><td>nenhum</td><td><code>String</code></td><td>qualquer chamador</td><td>retira a primeira tarefa, soma 1 em <code>done</code>, emite <code>TaskDone(name)</code> e devolve o nome; fila vazia para o programa: <code>nenhuma tarefa pendente | no pending task</code></td></tr>
+<tr><td><code>run_all()</code></td><td>nenhum</td><td><code>Decimal</code></td><td>qualquer chamador</td><td>chama <code>run_next()</code> em laço até a fila esvaziar (emitindo um <code>TaskDone</code> por tarefa) e devolve quantas rodaram <em>nesta chamada</em>; fila já vazia devolve <code>0</code>, sem erro</td></tr>
+<tr><td><code>pending()</code></td><td>nenhum</td><td><code>Decimal</code></td><td>qualquer chamador</td><td>tarefas ainda na fila</td></tr>
+<tr><td><code>done_count()</code></td><td>nenhum</td><td><code>Decimal</code></td><td>qualquer chamador</td><td>total de tarefas já executadas desde a instanciação (o campo <code>done</code> do componente)</td></tr>
+</table>
+<p><strong>Armadilhas:</strong> <code>run_next()</code> em fila vazia é erro fatal, mas <code>run_all()</code> em fila vazia é <code>0</code> — para drenar sem risco, prefira <code>run_all()</code> ou teste <code>pending() &gt; 0</code>. <code>run_all()</code> devolve o tamanho do lote, não o acumulado; o acumulado é <code>done_count()</code>. Não há prioridade, cancelamento nem espiar a próxima tarefa neste componente (a <code>Tasks</code> direta tem <code>peek()</code> e <code>done_count()</code> próprios).</p>
+<div class="code"><pre data-executavel="sim">use glofy::tasks;
+
+main {
+    let tarefas = GloFyStdTasks::instantiate();
+    tarefas.schedule("backup");
+    tarefas.schedule("relatorio");
+    print(tarefas.pending(), tarefas.run_next(),
+          tarefas.pending(), tarefas.done_count());
+    tarefas.schedule("limpeza");
+    print(tarefas.run_all(), tarefas.pending(), tarefas.done_count());
+}</pre></div>
+<div class="code"><pre>2 backup 1 1
+2 0 3
+event TaskDone: backup
+event TaskDone: relatorio
+event TaskDone: limpeza</pre></div>
+</section>
+
+<section id="biblioteca-resource" data-busca="biblioteca resource conta inventario store parcel receipt limites max_transfer max_total max_share_percent seguranca recurso">
+<h2>Biblioteca: <code>glofy::resource</code> — conta e inventário seguros</h2>
+<p>Este é o módulo central de segurança da GloFy. Um <strong>recurso</strong> é qualquer quantidade do sistema — saldo de conta como dado comum, estoque, vagas, cota, pontos — ou um conjunto de itens únicos. A quantidade com dono chama-se <code>Parcel</code> e não pode ser duplicada nem gasta duas vezes: depois de depositada, ela fica vazia. Quem guarda a quantidade dentro do estado é o <code>Store</code>; a vista somente-leitura é o <code>Receipt</code>. O módulo traz dois componentes prontos sobre esse modelo.</p>
+
+<h3><code>GloFyStdAccount</code>: conta com limites declarados</h3>
+<p>Estado: <code>store: Store</code>, <code>total: Decimal</code> e <code>owner: String</code>. Limites declarados no componente: <code>limits { max_transfer: 10000, max_total: 10000000, max_share_percent: 50 }</code>. Eventos: <code>Transfer(amount: Decimal)</code> e <code>Funded(amount: Decimal)</code>. O <code>init(name, amount)</code> cria o recurso com <code>resource(name, amount)</code> e guarda o pacote com <code>Store::from(parcel)</code>: contas criadas com o mesmo <code>name</code> compartilham a mesma unidade e podem transferir pacotes entre si; contas de nomes diferentes não aceitam o pacote uma da outra.</p>
+<table>
+<tr><th>Método</th><th>Parâmetros</th><th>Retorno</th><th>Quem pode chamar</th><th>Eventos, erros e efeito</th></tr>
+<tr><td><code>GloFyStdAccount::instantiate(name, amount)</code></td><td><code>name: String</code>, <code>amount: Decimal</code></td><td><code>Component</code></td><td>qualquer chamador; vira o <code>owner</code></td><td>cria <code>amount</code> da unidade <code>name</code>; <code>amount</code> negativo é erro (<code>resource amount must not be negative</code>), <code>0</code> é válido; se o total da unidade passar de <code>max_total</code> (10000000), erro bilíngue de total máximo</td></tr>
+<tr><td><code>balance()</code></td><td>nenhum</td><td><code>Decimal</code></td><td>qualquer chamador</td><td>quantidade atual no <code>Store</code> (<code>store.amount()</code>)</td></tr>
+<tr><td><code>total_now()</code></td><td>nenhum</td><td><code>Decimal</code></td><td>qualquer chamador</td><td>o campo <code>total</code>: nasce igual a <code>amount</code>, sobe em <code>fund</code>, desce em <code>reduce</code>; <code>withdraw</code>/<code>deposit</code> não o alteram</td></tr>
+<tr><td><code>fund(amount)</code></td><td><code>amount: Decimal</code></td><td>—</td><td><strong>só o dono</strong> (<code>#[only(owner)]</code>)</td><td><code>require(amount &gt; 0, "amount must be positive")</code>; aumenta o recurso (<code>store.increase</code>, respeitando <code>max_total</code>), soma em <code>total</code> e emite <code>Funded(amount)</code></td></tr>
+<tr><td><code>reduce(amount)</code></td><td><code>amount: Decimal</code></td><td>—</td><td><strong>só o dono</strong> (<code>#[only(owner)]</code>)</td><td>dois <code>require</code>: <code>amount &gt; 0</code> e <code>amount &lt;= balance</code> (<code>"insufficient balance"</code>); diminui o recurso (<code>store.decrease</code>) e subtrai de <code>total</code>; <strong>não emite evento</strong></td></tr>
+<tr><td><code>withdraw(amount)</code></td><td><code>amount: Decimal</code></td><td><code>Parcel</code></td><td>qualquer chamador (método aberto por desenho; os limites abaixo são a trava)</td><td><code>require(amount &gt; 0)</code> e <code>require(amount &lt;= balance, "insufficient balance")</code>; emite <code>Transfer(amount)</code> e devolve o pacote retirado (<code>store.take(amount)</code>). Antes do corpo, o runtime confere <code>max_transfer</code> (10000 por retirada) e <code>max_share_percent</code> (no máximo 50% do campo <code>total</code> por retirada)</td></tr>
+<tr><td><code>deposit(parcel)</code></td><td><code>parcel: Parcel</code></td><td>—</td><td>qualquer chamador</td><td><code>store.put(parcel)</code>: soma o pacote ao saldo e esvazia o pacote; pacote de outra unidade para o programa: <code>recurso diferente não entra neste store | different resource does not belong in this store</code>; depositar o mesmo pacote de novo deposita <code>0</code></td></tr>
+<tr><td><code>receipt()</code></td><td>nenhum</td><td><code>Receipt</code></td><td>qualquer chamador</td><td>vista somente-leitura do saldo no instante da chamada (<code>store.receipt()</code>); responde <code>amount()</code> e <code>name()</code> e não move quantidade nenhuma</td></tr>
+</table>
+<p><strong>Armadilhas:</strong> <code>withdraw</code> é aberto — qualquer chamador retira da conta, limitado a 10000 e a 50% do <code>total</code> por vez; quem quer saque só do dono escreve o próprio componente com <code>#[only(owner)]</code> no saque (o <code>app bank</code> gerado faz exatamente isso). O teto de 50% é sobre o campo <code>total</code>, não sobre o saldo: numa conta de <code>total</code> 10, <code>withdraw(11)</code> para no limite de segurança (<code>limite de segurança: 11 passa de 50% do total (5) | safety limit: 11 exceeds 50% of total (5)</code>) antes mesmo do <code>require</code> de saldo. E como o nome identifica a unidade no programa inteiro, instanciar muitas contas <code>"saldo"</code> soma todas no total da unidade para o <code>max_total</code>.</p>
+
+<h3><code>GloFyStdInventory</code>: itens únicos</h3>
+<p>Estado: <code>store: Store</code> e <code>owner: String</code>. Evento: <code>ItemTaken(id: Decimal)</code>. Sem bloco <code>limits</code>. O <code>init(name, count)</code> cria <code>count</code> itens únicos com <code>unique_items(name, count)</code>, numerados de <code>1</code> até <code>count</code>, cada um existindo uma única vez: equipamentos, figurinhas, ingressos, vagas numeradas.</p>
+<table>
+<tr><th>Método</th><th>Parâmetros</th><th>Retorno</th><th>Quem pode chamar</th><th>Eventos, erros e efeito</th></tr>
+<tr><td><code>GloFyStdInventory::instantiate(name, count)</code></td><td><code>name: String</code>, <code>count: Decimal</code></td><td><code>Component</code></td><td>qualquer chamador; vira o <code>owner</code></td><td>cria os itens de id <code>1..count</code> da unidade <code>name</code> e guarda no <code>Store</code></td></tr>
+<tr><td><code>count()</code></td><td>nenhum</td><td><code>Decimal</code></td><td>qualquer chamador</td><td>quantos itens ainda estão no inventário (<code>store.amount()</code>)</td></tr>
+<tr><td><code>take_item(id)</code></td><td><code>id: Decimal</code></td><td><code>Parcel</code></td><td><strong>só o dono</strong> (<code>#[only(owner)]</code>)</td><td>emite <code>ItemTaken(id)</code> e devolve o pacote com aquele item (<code>store.take_item(id)</code>); id que não está no inventário para o programa: <code>item 9 não está neste store | item 9 is not in this store</code></td></tr>
+<tr><td><code>deposit(parcel)</code></td><td><code>parcel: Parcel</code></td><td>—</td><td>qualquer chamador</td><td>devolve itens ao inventário (<code>store.put(parcel)</code>) e esvazia o pacote; pacote de outro inventário/unidade é recusado com o erro bilíngue de recurso diferente</td></tr>
+<tr><td><code>receipt()</code></td><td>nenhum</td><td><code>Receipt</code></td><td>qualquer chamador</td><td>vista somente-leitura: <code>amount()</code> é a quantidade de itens no instante da chamada, <code>name()</code> é a unidade</td></tr>
+</table>
+<p><strong>Armadilhas:</strong> cada <code>unique_items</code> cria uma unidade nova, mesmo com o mesmo nome — dois inventários <code>"equipamento"</code> têm ids <code>1..count</code> repetidos, mas os pacotes de um não entram no outro. O pacote devolvido por <code>take_item</code> responde <code>amount()</code> (<code>1</code>), <code>item_ids()</code> (a lista com o id) e <code>name()</code>; depositá-lo de volta restaura a contagem e zera o pacote. <code>take_item</code> emite o evento antes de conferir o id, então uma tentativa inválida já emitiu quando o erro para o programa.</p>
+<div class="code"><pre data-executavel="sim">use glofy::resource;
+
+main {
+    set_caller("alice");
+    let conta = GloFyStdAccount::instantiate("saldo", 1000);
+    let outra = GloFyStdAccount::instantiate("saldo", 0);
+    conta.fund(500);
+    outra.deposit(conta.withdraw(250));
+    conta.reduce(50);
+    print(conta.balance(), conta.total_now(), outra.balance(),
+          conta.receipt().amount(), conta.receipt().name());
+
+    let inventario = GloFyStdInventory::instantiate("equipamento", 5);
+    let item = inventario.take_item(3);
+    print(inventario.count(), item.amount(), item.item_ids(),
+          inventario.receipt().amount());
+    inventario.deposit(item);
+    print(inventario.count(), item.amount());
+}</pre></div>
+<div class="code"><pre>1200 1450 250 1200 saldo
+4 1 [3] 4
+5 0
+event Funded: 500
+event Transfer: 250
+event ItemTaken: 3</pre></div>
+<div class="callout"><strong>Compondo com a biblioteca:</strong> os componentes da biblioteca são componentes comuns da linguagem. Um sistema pode guardar vários deles, importar vários módulos no mesmo arquivo e misturar com componentes próprios — por exemplo, <code>glofy::access</code> para decidir quem chama, <code>glofy::resource</code> para a quantidade que não duplica, <code>glofy::data</code> para o registro e <code>glofy::events</code> para o diário, tudo no mesmo programa. O exemplo <code>examples/biblioteca.glofy</code> importa os 9 módulos de uma vez e exercita os 10 componentes.</div>
+</section>
+
+<section id="referencia-gramatica" data-busca="referencia gramatica ebnf sintaxe palavras-chave literais escapes operadores precedencia tipos conversoes escopo">
+<h2>Referência detalhada da linguagem: gramática, tipos e escopo</h2>
+<p>A GloFy é uma linguagem própria e independente, geral e de longa escala, criada pelo Desenvolvedor Josué Flores. Arquivos têm extensão <code>.glofy</code>, comentários de linha começam com <code>//</code> e o ponto de entrada padrão é o bloco <code>main { ... }</code>. Um programa declara, em qualquer ordem, importações <code>use glofy::modulo;</code>, componentes, funções livres, aplicações de alto nível (<code>app ...</code>) e no máximo um <code>main</code> útil (se houver mais de um, o último é o que fica). Programa vazio é erro: <code>program must declare at least one component, function or main</code>.</p>
+
+<h3>Gramática (EBNF)</h3>
+<p>A gramática abaixo é a que o analisador da linguagem implementa, na ordem de precedência real das expressões. <code>{ x }</code> é repetição zero ou mais, <code>[ x ]</code> é opcional e <code>|</code> é alternativa.</p>
+<div class="code"><pre>programa      = { declaracao } ;
+declaracao    = importacao | componente | funcao | app | main ;
+importacao    = "use" "glofy" "::" identificador ";" ;
+main          = "main" bloco ;
+funcao        = "fn" identificador parametros [ "-&gt;" tipo ] bloco ;
+componente    = "component" identificador "{" { membro } "}" ;
+membro        = estado | limites | evento | init | metodo ;
+estado        = "state" "{" { identificador ":" tipo [ "," ] } "}" ;
+limites       = "limits" "{" { identificador ":" numero [ "," ] } "}" ;
+evento        = "event" identificador parametros ";" ;
+init          = "init" parametros [ "-&gt;" tipo ] bloco ;
+metodo        = { anotacao } "method" identificador parametros
+                [ "-&gt;" tipo ] bloco ;
+anotacao      = "#" "[" identificador [ "(" { argumento-anotacao [ "," ] } ")" ] "]" ;
+app           = "app" tipo-app identificador "{"
+                { identificador ":" valor-opcao [ ";" | "," ] } "}" ;
+tipo-app      = "bank" | "shop" | "game" | "server"
+              | "automation" | "database" ;
+valor-opcao   = numero | texto | identificador ;
+parametros    = "(" [ parametro { "," parametro } ] ")" ;
+parametro     = identificador ":" tipo ;
+tipo          = identificador [ "&lt;" tipo "&gt;" ] ;
+bloco         = "{" { comando } "}" ;
+
+comando       = "let" identificador [ ":" tipo ] "=" expressao ";"
+              | "emit" identificador argumentos ";"
+              | "return" [ expressao ] ";"
+              | "if" "(" expressao ")" bloco
+                [ "else" ( comando-if | bloco ) ]
+              | "while" "(" expressao ")" bloco
+              | "for" identificador "in" expressao bloco
+              | expressao [ "=" expressao ] ";" ;
+                (* com "=", o lado esquerdo só pode ser variável,
+                   campo ou índice: nome, objeto.campo, lista[i] *)
+
+expressao     = ou ;
+ou            = e { "||" e } ;
+e             = igualdade { "&&" igualdade } ;
+igualdade     = comparacao { ("==" | "!=") comparacao } ;
+comparacao    = aditiva { ("&lt;" | "&gt;" | "&lt;=" | "&gt;=") aditiva } ;
+aditiva       = multiplicativa { ("+" | "-") multiplicativa } ;
+multiplicativa = unaria { ("*" | "/" | "%") unaria } ;
+unaria        = ("!" | "-") unaria | posfixa ;
+posfixa       = primaria { "." identificador [ argumentos ]
+                         | "::" identificador argumentos
+                         | "[" expressao "]" } ;
+primaria      = numero | texto | "true" | "false" | "self"
+              | "(" expressao ")"
+              | "[" [ expressao { "," expressao } ] "]"
+              | "Self" "{" { identificador ":" expressao [ "," ] } "}"
+              | identificador [ argumentos ] ;
+argumentos    = "(" [ expressao { "," expressao } ] ")" ;
+identificador = (letra | "_") { letra | digito | "_" } ;
+numero        = digito { digito } [ "." digito { digito } ] ;
+texto         = '"' { caractere | escape } '"' ;</pre></div>
+<div class="grid">
+<div class="card"><h3>Pontuação que importa</h3><p>Comandos terminam com <code>;</code> (inclusive <code>let</code>, <code>return</code>, <code>emit</code> e chamada solta). Blocos de <code>if</code>/<code>while</code>/<code>for</code> sempre usam chaves; a condição de <code>if</code> e <code>while</code> sempre usa parênteses; o <code>for</code> não usa parênteses. Vírgula final é aceita em <code>state</code>, <code>limits</code> e <code>Self { ... }</code>, mas não em lista literal nem em argumentos.</p></div>
+<div class="card"><h3>O que não existe nesta versão</h3><p>Sem <code>break</code>/<code>continue</code>, sem operador ternário, sem atribuição composta (<code>+=</code>), sem incremento (<code>++</code>), sem potência nem operadores de bits, sem comentário de bloco, sem texto de aspas simples, sem literal de caractere e sem literal de “nada” — o valor vazio só aparece como retorno de quem não devolve valor. A saída de um laço é a condição, um <code>return</code> ou um <code>require</code> que falha.</p></div>
+</div>
+
+<h3>Palavras-chave e nomes</h3>
+<p>São palavras da linguagem, com significado fixo nas posições da gramática: <code>use</code>, <code>component</code>, <code>state</code>, <code>limits</code>, <code>event</code>, <code>init</code>, <code>method</code>, <code>fn</code>, <code>app</code>, <code>main</code>, <code>let</code>, <code>emit</code>, <code>return</code>, <code>if</code>, <code>else</code>, <code>while</code>, <code>for</code>, <code>in</code>, <code>self</code>, <code>Self</code>, <code>true</code> e <code>false</code>. Os tipos escritos nos programas são <code>Decimal</code>, <code>Int</code>, <code>String</code>, <code>Bool</code>, <code>List&lt;T&gt;</code>, <code>Map&lt;K&gt;</code>, <code>Store</code>, <code>Parcel</code>, <code>Receipt</code>, <code>Table</code>, <code>Files</code>, <code>Network</code>, <code>Tasks</code>, <code>EventLog</code> e <code>Component</code> (tipos aninham: <code>List&lt;List&lt;Decimal&gt;&gt;</code>, <code>List&lt;Map&gt;</code>). Identificadores usam letras ASCII, dígitos e <code>_</code>, começando por letra ou <code>_</code>; acento em nome de variável não é aceito (acento em texto é normal, UTF-8 por caractere). Por convenção dos exemplos: componentes em <code>PascalCase</code>, métodos, funções e campos em <code>snake_case</code>.</p>
+
+<h3>Literais e escapes</h3>
+<table>
+<tr><th>Literal</th><th>Forma</th><th>Valor e observações</th></tr>
+<tr><td>Número</td><td><code>1000</code>, <code>1.5</code>, <code>19.90</code></td><td>decimal exato, nunca ponto flutuante: <code>0.1 + 0.2</code> é <code>0.3</code> e <code>19.90</code> imprime <code>19.9</code> (zeros finais somem na normalização). Sem expoente, sem separador de milhar, sem <code>.5</code> nem <code>5.</code> como literal — escreva <code>0.5</code> e <code>5</code>. Negativo é o operador unário: <code>-5</code>, <code>0 - 1</code></td></tr>
+<tr><td>Texto</td><td><code>"Ola, GloFy!"</code>, <code>"ação"</code></td><td>UTF-8 contado por caractere: <code>"ação".len()</code> é <code>4</code>. Escapes reconhecidos: <code>\n</code> (nova linha), <code>\t</code> (tabulação), <code>\r</code> (retorno), <code>\"</code> (aspas dentro do texto) e <code>\\</code> (barra). Qualquer outro escape devolve o próprio caractere: <code>"\q"</code> é <code>"q"</code></td></tr>
+<tr><td>Booleano</td><td><code>true</code>, <code>false</code></td><td>imprime <code>true</code>/<code>false</code>; resultado de comparações, <code>&amp;&amp;</code>, <code>||</code> e <code>!</code></td></tr>
+<tr><td>Lista</td><td><code>[]</code>, <code>[1, 2]</code>, <code>["ana", "bob"]</code></td><td>valores em ordem, tipos podem misturar; imprime como <code>[1, 2]</code>. Mapa não tem literal: nasce de <code>map()</code> e imprime como <code>{chave: valor}</code></td></tr>
+</table>
+
+<h3>Operadores e precedência</h3>
+<p>Da ligação mais forte para a mais fraca. Operadores binários associam à esquerda (<code>10 - 4 - 3</code> é <code>3</code>); unários associam à direita (<code>!!true</code>, <code>- -5</code>); chamada, campo e índice grudam no valor à esquerda e podem encadear (<code>conta.receipt().amount()</code>, <code>linhas[0].get("name")</code>).</p>
+<table>
+<tr><th>Nível</th><th>Operadores</th><th>Significado</th></tr>
+<tr><td>1 (mais forte)</td><td><code>.metodo()</code> <code>.campo</code> <code>::instantiate()</code> <code>[indice]</code></td><td>chamada de método, leitura de campo de componente, chamada estática (<code>Nome::instantiate(...)</code>, <code>Store::from(...)</code>, <code>Store::empty()</code>) e índice de lista/texto/mapa</td></tr>
+<tr><td>2</td><td><code>!x</code> <code>-x</code></td><td>negação pela “verdade” do valor; negação numérica (só número, senão erro <code>unary - expects a number</code>)</td></tr>
+<tr><td>3</td><td><code>*</code> <code>/</code> <code>%</code></td><td>multiplicação, divisão decimal exata (até 12 casas, truncando) e resto; <code>/</code> e <code>%</code> por zero param o programa com erro bilíngue de matemática segura</td></tr>
+<tr><td>4</td><td><code>+</code> <code>-</code></td><td>soma e subtração de números; <code>+</code> com texto de qualquer lado concatena convertendo o outro lado para texto (<code>"total: " + 42</code> é <code>"total: 42"</code>)</td></tr>
+<tr><td>5</td><td><code>&lt;</code> <code>&gt;</code> <code>&lt;=</code> <code>&gt;=</code></td><td>comparação de números, ou de textos em ordem lexicográfica (<code>"abc" &lt; "abd"</code> é <code>true</code>); misturar tipos aqui é erro</td></tr>
+<tr><td>6</td><td><code>==</code> <code>!=</code></td><td>igualdade por valor: números, textos e booleanos comparam o valor; listas comparam item a item; mapas comparam pares; tipos diferentes são sempre diferentes; componentes, <code>Store</code>, <code>Parcel</code> e afins nunca são <code>==</code> entre si, nem consigo mesmos</td></tr>
+<tr><td>7</td><td><code>&amp;&amp;</code></td><td>“e” com curto-circuito: se o lado esquerdo é falso, o direito nem é avaliado; o resultado é sempre <code>Bool</code></td></tr>
+<tr><td>8 (mais fraco)</td><td><code>||</code></td><td>“ou” com curto-circuito: se o lado esquerdo é verdadeiro, o direito nem é avaliado; o resultado é sempre <code>Bool</code></td></tr>
+</table>
+<div class="code"><pre data-executavel="sim">main {
+    print(2 + 3 * 4, (2 + 3) * 4, 10 - 4 - 3, 2 * 3 % 4);
+    print(-2 + 5, !true == false, 1 &lt; 2 == true, true || false &amp;&amp; false);
+    print(0.1 + 0.2, 7 / 2, 7 % 3, "a" + 1, 1 + "b");
+}</pre></div>
+<div class="code"><pre>14 20 3 2
+3 true true true
+0.3 3.5 1 a1 1b</pre></div>
+
+<h3>Tipos, valores e conversões</h3>
+<p>Os tipos escritos em parâmetros, campos e retornos são o contrato legível do programa — e é sobre eles que as checagens de segurança e a geração de backend trabalham —, mas a execução é dinâmica: passar um número onde o parâmetro diz <code>String</code> não para o programa, e o valor continua sendo número. Quem precisa conferir de verdade usa <code>kind_of(valor)</code> e <code>require</code>. Os valores que existem em tempo de execução, e o nome que <code>kind_of</code> devolve para cada um:</p>
+<table>
+<tr><th>Valor</th><th><code>kind_of</code></th><th>Como nasce</th><th>Como imprime (<code>print</code>/<code>text</code>)</th></tr>
+<tr><td>vazio</td><td><code>"none"</code></td><td>retorno de método/função sem <code>return valor</code>, <code>print(...)</code>, <code>require(...)</code> que passa</td><td><code>None</code></td></tr>
+<tr><td>booleano</td><td><code>"bool"</code></td><td><code>true</code>, <code>false</code>, comparações</td><td><code>true</code> / <code>false</code></td></tr>
+<tr><td>número decimal exato</td><td><code>"number"</code></td><td>literais, contas, <code>number(texto)</code>, <code>len(...)</code></td><td>sem zeros inúteis: <code>12.5</code>, <code>1000</code>, <code>-3</code></td></tr>
+<tr><td>texto</td><td><code>"string"</code></td><td>literais, concatenação, <code>text(valor)</code></td><td>o próprio texto, sem aspas</td></tr>
+<tr><td>lista</td><td><code>"list"</code></td><td><code>[...]</code>, <code>range(...)</code>, <code>split</code>, <code>keys()</code></td><td><code>[item, item]</code></td></tr>
+<tr><td>mapa</td><td><code>"map"</code></td><td><code>map()</code>, linhas de tabela</td><td><code>{chave: valor, ...}</code> na ordem de inserção</td></tr>
+<tr><td>componente</td><td><code>"component"</code></td><td><code>Nome::instantiate(...)</code></td><td><code>Component&lt;Nome&gt;</code></td></tr>
+<tr><td>guarda de quantidade</td><td><code>"store"</code></td><td><code>Store::from(parcel)</code>, <code>Store::empty()</code></td><td><code>Store(quantidade unidade)</code> ou <code>Store(0 empty)</code></td></tr>
+<tr><td>quantidade com dono</td><td><code>"parcel"</code></td><td><code>resource(...)</code>, <code>unique_items(...)</code>, retiradas</td><td><code>Parcel(quantidade unidade)</code></td></tr>
+<tr><td>vista somente-leitura</td><td><code>"receipt"</code></td><td><code>store.receipt()</code>, <code>parcel.receipt()</code></td><td><code>Receipt(quantidade unidade)</code></td></tr>
+<tr><td>tabela / arquivos / rede / tarefas / diário</td><td><code>"table"</code> / <code>"files"</code> / <code>"network"</code> / <code>"tasks"</code> / <code>"eventlog"</code></td><td><code>table()</code>, <code>files()</code>, <code>network()</code>, <code>task_queue()</code>, <code>event_log()</code></td><td><code>Table(N rows)</code>, <code>Files(N files)</code>, <code>Network(N routes)</code>, <code>Tasks(N pending)</code>, <code>EventLog(N entries)</code></td></tr>
+</table>
+<div class="grid">
+<div class="card"><h3><code>text(valor)</code> e <code>number(texto)</code></h3><p><code>text</code> converte qualquer valor para a forma impressa da tabela acima. <code>number</code> faz o caminho inverso a partir de texto: aceita sinal e decimal (<code>number("-3")</code>, <code>number("12.50")</code> é <code>12.5</code>, espaços nas pontas são ignorados) e para o programa com <code>texto não é número: X | text is not a number: X</code> se o texto não for número. Não há conversão direta para booleano: use comparação (<code>valor != 0</code>, <code>texto != ""</code>).</p></div>
+<div class="card"><h3><code>len(x)</code> e a “verdade” dos valores</h3><p><code>len</code> mede lista, mapa (número de chaves) e texto (caracteres); outro tipo é erro (<code>len expects list, map or text</code>). Em <code>if</code>, <code>while</code>, <code>!</code>, <code>&amp;&amp;</code>, <code>||</code> e <code>require</code>, são falsos: o valor vazio, <code>false</code>, o número <code>0</code>, o texto <code>""</code>, a lista vazia e o mapa vazio. Todo o resto — inclusive componente, <code>Store</code> zerado e o texto <code>"false"</code> — é verdadeiro.</p></div>
+</div>
+
+<h3>Escopo e tempo de vida</h3>
+<ul>
+<li><strong>Variáveis são do corpo inteiro da função/método/<code>main</code>, sem escopo de bloco:</strong> um <code>let</code> dentro de <code>if</code>, <code>while</code> ou <code>for</code> continua existindo depois do bloco, e declarar o mesmo nome de novo sobrescreve o valor anterior (não cria variável nova escondida). A variável do <code>for</code> também sobrevive ao laço, com o último valor.</li>
+<li><strong>Atribuição</strong> aceita variável (<code>nome = expr;</code> — se o nome ainda não existia, passa a existir), campo de componente (<code>self.campo = expr;</code>, <code>objeto.campo = expr;</code>) e índice (<code>lista[i] = expr;</code>, <code>mapa[chave] = expr;</code>, criando a chave se preciso). Índice de lista fora do tamanho na escrita é erro do runtime: garanta o tamanho com <code>push</code> antes.</li>
+<li><strong>Funções livres</strong> (<code>fn</code>) enxergam só os próprios parâmetros e variáveis: não há variável global nem captura do ambiente de quem chamou. Recursão é normal (analisadores, árvores, matemática), com teto de 10000 chamadas aninhadas — passar disso para com <code>profundidade de chamadas excedida (recursão sem fim?) | call depth exceeded (endless recursion?)</code>. Chamar função ou método com quantidade errada de argumentos é erro que diz quantos eram esperados.</li>
+<li><strong>Métodos</strong> enxergam parâmetros, variáveis locais e <code>self</code> (o componente). Chamar <code>self.outro_metodo()</code> passa pelas mesmas regras de acesso e limites de uma chamada externa, com o mesmo <code>caller()</code>. Ler campo é <code>self.campo</code> ou <code>objeto.campo</code>; campo inexistente é erro (<code>no field nome</code>).</li>
+<li><strong><code>init</code> e <code>Self { ... }</code>:</strong> o construtor precisa devolver <code>instantiate(Self { campo: valor, ... })</code> com <strong>exatamente</strong> os campos declarados em <code>state</code> — faltando ou sobrando campo, o erro lista <code>missing=[...] extra=[...]</code>. <code>Self { ... }</code> fora de componente e <code>self</code> fora de método são erros.</li>
+<li><strong>Referência, não cópia:</strong> listas, mapas, componentes e os serviços (<code>Table</code>, <code>Files</code> etc.) são compartilhados por referência — atribuir a outra variável ou passar como argumento não copia; mexer por um nome aparece no outro. Números, textos e booleanos são valores. As exceções de cópia são as linhas devolvidas por <code>table.all()</code>/<code>table.get()</code>/<code>table.find()</code> (mapas novos) e as listas novas de <code>keys()</code>, <code>split</code>, <code>range</code> e <code>all()</code> do diário.</li>
+<li><strong>Laços:</strong> <code>for item in lista</code> percorre uma cópia da lista (mexer na lista original durante o laço não muda o percurso), <code>for letra in texto</code> percorre caractere a caractere e <code>for chave in mapa</code> percorre as chaves na ordem de inserção; outro tipo para com <code>for precisa de lista ou texto | for needs a list or text</code>. <code>while</code> tem trava de 100000000 de voltas contra laço infinito.</li>
+</ul>
+<div class="code"><pre data-executavel="sim">fn exemplo(x: Decimal) -&gt; Decimal {
+    let y = x + 1;
+    if (true) {
+        let y = 99;
+    }
+    return y;
+}
+
+main {
+    let total = 1;
+    let total = 2;
+    if (true) {
+        let dentro = 7;
+    }
+    for i in range(2) {
+    }
+    print(total, exemplo(1), dentro, i);
+}</pre></div>
+<div class="code"><pre>2 99 7 1</pre></div>
+</section>
+
+<section id="referencia-funcoes-metodos" data-busca="referencia funcoes sistema builtins print caller require resource metodos texto lista mapa store parcel receipt table files network tasks eventlog">
+<h2>Referência: funções do sistema e métodos de cada valor</h2>
+<p>Estas são todas as funções que um programa GloFy pode chamar sem declarar, e todos os métodos que cada tipo de valor responde. Método que não está na tabela não existe: chamar um nome desconhecido para o programa com erro do tipo <code>List has no method nome</code>, <code>String has no method nome</code>, <code>Store has no method nome</code> (e assim por diante), e função desconhecida com <code>unknown function nome</code>. Declarar uma <code>fn</code> com o mesmo nome de uma função do sistema não a substitui: a do sistema vence na chamada.</p>
+
+<h3>Funções do sistema (todas)</h3>
+<table>
+<tr><th>Função</th><th>Parâmetros</th><th>Retorno</th><th>Comportamento e erros</th></tr>
+<tr><td><code>print(...)</code></td><td>qualquer quantidade de valores</td><td>vazio</td><td>imprime os valores separados por um espaço, com quebra de linha no fim; cada valor na forma da tabela de tipos</td></tr>
+<tr><td><code>caller()</code></td><td>nenhum</td><td><code>String</code></td><td>quem está chamando agora; no simulador começa como <code>"alice"</code>. É o valor comparado por <code>#[only(...)]</code>/<code>#[role(...)]</code> e guardado como dono nos <code>init</code></td></tr>
+<tr><td><code>set_caller(nome)</code></td><td><code>nome</code> (convertido para texto)</td><td>vazio</td><td>troca o chamador corrente — recurso do simulador local para representar usuários diferentes no mesmo programa (votação, contas); não muda dono já guardado em componente nenhum</td></tr>
+<tr><td><code>require(condicao, mensagem)</code></td><td>condição e mensagem (a mensagem pode ser omitida)</td><td>vazio</td><td>se a condição é falsa, para o programa na hora com <code>condição não cumprida: mensagem | require failed: mensagem</code>; escreva a mensagem já bilíngue (<code>"saldo insuficiente | insufficient balance"</code>) para o erro sair completo nos dois idiomas. Sem mensagem, usa <code>"condition"</code></td></tr>
+<tr><td><code>resource(name, amount)</code></td><td><code>name: String</code>, <code>amount: Decimal</code></td><td><code>Parcel</code></td><td>cria <code>amount</code> da unidade <code>name</code> como pacote com dono. O nome identifica a unidade no programa inteiro: criar de novo com o mesmo nome soma no total da unidade (e os pacotes circulam entre contas dessa unidade). <code>amount</code> negativo é erro; dentro de componente com <code>max_total</code>, estourar o teto da unidade é erro bilíngue</td></tr>
+<tr><td><code>unique_items(name, count)</code></td><td><code>name: String</code>, <code>count: Decimal</code></td><td><code>Parcel</code></td><td>cria <code>count</code> itens únicos de id <code>1..count</code> numa unidade nova (mesmo nome de outra criação não mistura). Parte fracionária de <code>count</code> é cortada</td></tr>
+<tr><td><code>unique_item(name, id)</code></td><td><code>name: String</code>, <code>id: Decimal</code></td><td><code>Parcel</code></td><td>cria um único item, com o id dado, numa unidade nova</td></tr>
+<tr><td><code>map()</code></td><td>nenhum</td><td>mapa vazio</td><td>mapa novo, chaves de qualquer valor comparável, ordem de inserção preservada</td></tr>
+<tr><td><code>table()</code></td><td>nenhum</td><td><code>Table</code></td><td>tabela em memória vazia (linhas são mapas)</td></tr>
+<tr><td><code>files()</code></td><td>nenhum</td><td><code>Files</code></td><td>conjunto de arquivos de texto nomeados, em memória</td></tr>
+<tr><td><code>network()</code></td><td>nenhum</td><td><code>Network</code></td><td>serviço de rotas em memória, sem nenhuma rota</td></tr>
+<tr><td><code>task_queue()</code></td><td>nenhum</td><td><code>Tasks</code></td><td>fila de tarefas vazia</td></tr>
+<tr><td><code>event_log()</code></td><td>nenhum</td><td><code>EventLog</code></td><td>diário de textos vazio</td></tr>
+<tr><td><code>range(stop)</code> / <code>range(start, stop)</code></td><td>um ou dois números</td><td>lista de números</td><td><code>range(3)</code> é <code>[0, 1, 2]</code>; <code>range(2, 5)</code> é <code>[2, 3, 4]</code> — o fim nunca entra. Intervalo vazio ou invertido (<code>range(0)</code>, <code>range(5, 2)</code>) é lista vazia. Parte fracionária é cortada</td></tr>
+<tr><td><code>len(x)</code></td><td>lista, mapa ou texto</td><td><code>Decimal</code></td><td>itens, chaves ou caracteres; outro tipo é erro</td></tr>
+<tr><td><code>text(valor)</code></td><td>qualquer valor</td><td><code>String</code></td><td>a forma impressa do valor, como texto</td></tr>
+<tr><td><code>number(texto)</code></td><td>texto</td><td><code>Decimal</code></td><td>lê o número do texto (sinal e decimal aceitos); texto que não é número para com erro bilíngue</td></tr>
+<tr><td><code>kind_of(valor)</code></td><td>qualquer valor</td><td><code>String</code></td><td>o nome do tipo em execução: <code>"none"</code>, <code>"bool"</code>, <code>"number"</code>, <code>"string"</code>, <code>"list"</code>, <code>"map"</code>, <code>"component"</code>, <code>"store"</code>, <code>"parcel"</code>, <code>"receipt"</code>, <code>"table"</code>, <code>"files"</code>, <code>"network"</code>, <code>"tasks"</code> ou <code>"eventlog"</code></td></tr>
+<tr><td><code>instantiate(Self { ... })</code></td><td>o estado completo do componente</td><td><code>Component</code></td><td>só dentro do <code>init</code>, devolvendo o componente criado; qualquer outro argumento é erro (<code>instantiate expects Self {...}</code>)</td></tr>
+<tr><td><code>input_text()</code></td><td>nenhum</td><td><code>String</code></td><td>o texto entregue ao programa: nos comandos <code>self*</code>, o código-fonte do arquivo alvo; no executável nativo do compilador, o conteúdo do arquivo nomeado no primeiro argumento; num <code>run</code> comum, texto vazio</td></tr>
+<tr><td><code>input_mode()</code></td><td>nenhum</td><td><code>String</code></td><td>o modo pedido: <code>"run"</code> (padrão), <code>"check"</code>, <code>"build"</code> ou <code>"native"</code> — nos comandos <code>self*</code> e no segundo argumento do compilador nativo</td></tr>
+<tr><td><code>program_text()</code></td><td>nenhum</td><td><code>String</code></td><td>o código-fonte do próprio programa em execução (o arquivo principal, sem os módulos importados expandidos) — é assim que o compilador escrito em GloFy lê a si mesmo</td></tr>
+<tr><td><code>library_text(name)</code></td><td><code>name: String</code> (só o nome do módulo, sem <code>glofy::</code>)</td><td><code>String</code></td><td>o código-fonte de <code>std/&lt;name&gt;.glofy</code> da biblioteca própria; módulo inexistente para com o erro bilíngue de módulo não encontrado</td></tr>
+</table>
+<div class="code"><pre data-executavel="sim">main {
+    print(len("ação"), text(12.50), number("12.50"), number("-3"));
+    print(kind_of(1), kind_of("a"), kind_of(true), kind_of([1]), kind_of(map()));
+    print(range(3), range(2, 5), range(0), range(5, 2));
+    print(input_mode(), "[" + input_text() + "]",
+          program_text().len() &gt; 0,
+          library_text("math").contains("GloFyStdMath"));
+}</pre></div>
+<div class="code"><pre>4 12.5 12.5 -3
+number string bool list map
+[0, 1, 2] [2, 3, 4] [] []
+run [] true true</pre></div>
+
+<h3>Métodos de texto (<code>String</code>)</h3>
+<p>Texto é UTF-8 por caractere: posições e tamanhos contam caracteres, não bytes — <code>"ação".char_at(1)</code> é <code>"ç"</code>. Índice direto também funciona: <code>texto[0]</code> é o primeiro caractere como texto de um caractere, e fora do tamanho é erro bilíngue de índice.</p>
+<table>
+<tr><th>Método</th><th>Parâmetros</th><th>Retorno</th><th>Comportamento e erros</th></tr>
+<tr><td><code>len()</code></td><td>—</td><td><code>Decimal</code></td><td>número de caracteres</td></tr>
+<tr><td><code>upper()</code> / <code>lower()</code></td><td>—</td><td><code>String</code></td><td>caixa alta/baixa do texto inteiro, com acentos (<code>"ação".upper()</code> é <code>"AÇÃO"</code> no simulador; no executável nativo a conversão de caixa é só ASCII nesta versão)</td></tr>
+<tr><td><code>trim()</code></td><td>—</td><td><code>String</code></td><td>remove espaços e quebras das duas pontas</td></tr>
+<tr><td><code>contains(parte)</code></td><td>texto</td><td><code>Bool</code></td><td><code>true</code> se <code>parte</code> aparece no texto; o argumento é convertido para texto antes</td></tr>
+<tr><td><code>starts_with(prefixo)</code></td><td>texto</td><td><code>Bool</code></td><td><code>true</code> se o texto começa com <code>prefixo</code></td></tr>
+<tr><td><code>char_at(i)</code></td><td>posição</td><td><code>String</code></td><td>o caractere da posição <code>i</code> (começando em 0) como texto; fora do texto: <code>posição fora do texto: i | position outside text: i</code></td></tr>
+<tr><td><code>substring(inicio)</code> / <code>substring(inicio, fim)</code></td><td>posições</td><td><code>String</code></td><td>trecho de <code>inicio</code> até <code>fim</code> (sem incluir <code>fim</code>), ou até o fim do texto; posições são presas aos limites do texto e trecho impossível devolve <code>""</code>, sem erro</td></tr>
+<tr><td><code>split(separador)</code></td><td>texto</td><td>lista de textos</td><td>parte pelo separador (<code>"a,b,c".split(",")</code> é <code>[a, b, c]</code>); separador vazio parte caractere a caractere, e <code>"".split("")</code> é lista vazia</td></tr>
+<tr><td><code>replace(de, para)</code></td><td>dois textos</td><td><code>String</code></td><td>troca todas as ocorrências de <code>de</code> por <code>para</code></td></tr>
+</table>
+
+<h3>Métodos de lista</h3>
+<table>
+<tr><th>Método</th><th>Parâmetros</th><th>Retorno</th><th>Comportamento e erros</th></tr>
+<tr><td><code>push(valor)</code></td><td>qualquer valor</td><td>vazio</td><td>acrescenta ao fim, alterando a própria lista</td></tr>
+<tr><td><code>pop()</code></td><td>—</td><td>o último valor</td><td>retira e devolve o último; lista vazia: <code>lista vazia | empty list</code></td></tr>
+<tr><td><code>len()</code></td><td>—</td><td><code>Decimal</code></td><td>número de itens</td></tr>
+<tr><td><code>get(i)</code></td><td>posição</td><td>o valor</td><td>item da posição <code>i</code> (começando em 0); fora da lista: <code>índice fora da lista | index out of list</code>. <code>lista[i]</code> faz o mesmo com o erro bilíngue de índice/chave</td></tr>
+<tr><td><code>sum()</code></td><td>—</td><td><code>Decimal</code></td><td>soma os itens que são números, ignorando os demais; lista sem números soma <code>0</code></td></tr>
+<tr><td><code>contains(valor)</code></td><td>qualquer valor</td><td><code>Bool</code></td><td><code>true</code> se algum item é igual ao valor (mesma igualdade do <code>==</code>)</td></tr>
+<tr><td><code>remove(valor)</code></td><td>qualquer valor</td><td><code>Bool</code></td><td>remove a <strong>primeira</strong> ocorrência igual ao valor e devolve <code>true</code>; se não existe, devolve <code>false</code> sem mudar nada</td></tr>
+</table>
+
+<h3>Métodos de mapa</h3>
+<table>
+<tr><th>Método</th><th>Parâmetros</th><th>Retorno</th><th>Comportamento e erros</th></tr>
+<tr><td><code>put(chave, valor)</code></td><td>chave e valor quaisquer</td><td>vazio</td><td>grava o par, substituindo o valor se a chave já existe (a posição da chave na ordem não muda). <code>mapa[chave] = valor;</code> faz o mesmo</td></tr>
+<tr><td><code>get(chave)</code></td><td>chave</td><td>o valor, ou <code>0</code></td><td>chave inexistente devolve o número <code>0</code>, sem erro — é o que permite somar contador sem testar existência. Já <code>mapa[chave]</code> com chave inexistente é erro bilíngue de índice/chave</td></tr>
+<tr><td><code>has(chave)</code></td><td>chave</td><td><code>Bool</code></td><td><code>true</code> se a chave existe — a forma de distinguir “não existe” de “existe com valor 0”</td></tr>
+<tr><td><code>len()</code></td><td>—</td><td><code>Decimal</code></td><td>número de chaves</td></tr>
+<tr><td><code>keys()</code></td><td>—</td><td>lista</td><td>as chaves, na ordem em que entraram pela primeira vez</td></tr>
+</table>
+<div class="code"><pre data-executavel="sim">main {
+    let texto = "  Ação GloFy  ";
+    print(texto.len(), texto.trim(), texto.trim().upper(), texto.trim().lower());
+    print(texto.contains("Glo"), texto.starts_with("  A"),
+          texto.char_at(2), texto.substring(2, 6), texto.substring(9));
+    print("a,b,c".split(","), "".split(""), "aaa".replace("a", "b"));
+
+    let lista = [3, 1];
+    lista.push(2);
+    print(lista, lista.len(), lista.get(1), lista[0], lista.sum(),
+          lista.contains(2), lista.remove(1), lista.remove(9), lista.pop(), lista);
+
+    let mapa = map();
+    mapa.put("x", 10);
+    mapa["y"] = 20;
+    print(mapa, mapa.get("x"), mapa.get("z"), mapa.has("y"),
+          mapa.len(), mapa.keys(), mapa["x"]);
+}</pre></div>
+<div class="code"><pre>14 Ação GloFy AÇÃO GLOFY ação glofy
+true true A Ação oFy  
+[a, b, c] [] bbb
+[3] 3 1 3 6 true true false 2 [3]
+{x: 10, y: 20} 10 0 true 2 [x, y] 10</pre></div>
+</section>
+
+<section id="referencia-recurso-servicos" data-busca="referencia store parcel receipt table files network tasks eventlog metodos recurso quantidade itens unicos">
+<h2>Referência: recurso e serviços em memória</h2>
+
+<h3><code>Store</code>, <code>Parcel</code> e <code>Receipt</code></h3>
+<p>As três peças da segurança de recurso. <code>Store</code> guarda a quantidade dentro do estado de um componente; <code>Parcel</code> é a quantidade com dono que viaja entre componentes sem poder ser duplicada; <code>Receipt</code> é a fotografia somente-leitura de uma quantidade num instante. Regras que o runtime impõe sempre: quantidade retirada precisa ser positiva e não passar do que existe; um <code>Store</code> só aceita pacote da própria unidade; pacote depositado fica vazio, então a mesma quantidade não gasta duas vezes.</p>
+<table>
+<tr><th>Chamada</th><th>Parâmetros</th><th>Retorno</th><th>Comportamento e erros</th></tr>
+<tr><td><code>Store::from(parcel)</code></td><td><code>parcel: Parcel</code></td><td><code>Store</code></td><td>guarda o pacote inteiro (quantidade e ids) e esvazia o pacote; argumento que não é pacote: <code>Store::from expects a Parcel</code></td></tr>
+<tr><td><code>Store::empty()</code></td><td>—</td><td><code>Store</code></td><td>guarda vazia, sem unidade: o primeiro pacote depositado define a unidade dela</td></tr>
+<tr><td><code>store.amount()</code></td><td>—</td><td><code>Decimal</code></td><td>quantidade guardada agora</td></tr>
+<tr><td><code>store.name()</code></td><td>—</td><td><code>String</code></td><td>nome da unidade; guarda vazia devolve <code>""</code></td></tr>
+<tr><td><code>store.put(parcel)</code></td><td><code>parcel: Parcel</code></td><td>vazio</td><td>deposita: soma quantidade e ids e esvazia o pacote. Unidade diferente: <code>recurso diferente não entra neste store | different resource does not belong in this store</code></td></tr>
+<tr><td><code>store.take(amount)</code></td><td>quantidade positiva</td><td><code>Parcel</code></td><td>retira <code>amount</code> como pacote novo. Valor não positivo: <code>amount must be positive</code>; maior que o guardado: <code>saldo insuficiente no store: tem X, quer Y | insufficient store balance: has X, wants Y</code>. Em unidade de itens únicos, leva os primeiros ids da fila</td></tr>
+<tr><td><code>store.take_item(id)</code></td><td>id do item</td><td><code>Parcel</code></td><td>retira exatamente o item daquele id (quantidade 1); id ausente: <code>item N não está neste store | item N is not in this store</code></td></tr>
+<tr><td><code>store.item_ids()</code></td><td>—</td><td>lista de números</td><td>ids dos itens únicos guardados, na ordem em que estão; unidade de quantidade devolve lista vazia</td></tr>
+<tr><td><code>store.increase(amount)</code></td><td>quantidade positiva</td><td>vazio</td><td>faz o total da unidade crescer (é criação de quantidade nova — o compilador exige <code>#[only(...)]</code> no método que chama). Respeita o <code>max_total</code> da unidade: <code>aumento passa do total máximo N | increase exceeds max total N</code>. Guarda vazia sem unidade não pode aumentar</td></tr>
+<tr><td><code>store.decrease(amount)</code></td><td>quantidade positiva</td><td>vazio</td><td>faz o total da unidade diminuir (também exige <code>#[only(...)]</code> no método chamador); maior que o guardado é erro de saldo insuficiente</td></tr>
+<tr><td><code>store.receipt()</code></td><td>—</td><td><code>Receipt</code></td><td>fotografia somente-leitura da quantidade e dos ids agora; guarda vazia sem unidade não emite recibo</td></tr>
+<tr><td><code>parcel.amount()</code></td><td>—</td><td><code>Decimal</code></td><td>quantidade que o pacote carrega agora (<code>0</code> depois de depositado)</td></tr>
+<tr><td><code>parcel.name()</code></td><td>—</td><td><code>String</code></td><td>nome da unidade do pacote</td></tr>
+<tr><td><code>parcel.take(amount)</code></td><td>quantidade positiva</td><td><code>Parcel</code></td><td>parte o pacote: devolve pacote novo com <code>amount</code> e diminui o original; maior que o pacote é erro de saldo insuficiente do pacote</td></tr>
+<tr><td><code>parcel.put(other)</code></td><td><code>other: Parcel</code></td><td>vazio</td><td>junta outro pacote da mesma unidade neste e esvazia o outro; unidade diferente é erro</td></tr>
+<tr><td><code>parcel.item_ids()</code></td><td>—</td><td>lista de números</td><td>ids dos itens únicos que o pacote carrega</td></tr>
+<tr><td><code>parcel.destroy()</code></td><td>—</td><td><code>Decimal</code></td><td>destrói a quantidade: o total da unidade diminui, o pacote zera e o retorno é quanto foi destruído</td></tr>
+<tr><td><code>parcel.receipt()</code></td><td>—</td><td><code>Receipt</code></td><td>fotografia somente-leitura do pacote agora</td></tr>
+<tr><td><code>receipt.amount()</code></td><td>—</td><td><code>Decimal</code></td><td>quantidade fotografada; não muda quando o saldo muda depois</td></tr>
+<tr><td><code>receipt.name()</code></td><td>—</td><td><code>String</code></td><td>unidade fotografada. Recibo não tem <code>item_ids()</code> nem move quantidade: é só leitura</td></tr>
+</table>
+<div class="code"><pre data-executavel="sim">main {
+    let pacote = resource("pontos", 100);
+    let parte = pacote.take(30);
+    print(pacote.amount(), parte.amount(), pacote.name(), parte.receipt().amount());
+    pacote.put(parte);
+    print(pacote.amount(), parte.amount());
+
+    let itens = unique_items("item", 3);
+    print(itens.amount(), itens.item_ids());
+    let solo = unique_item("solo", 42);
+    print(solo.amount(), solo.item_ids(), solo.destroy(), solo.amount());
+
+    let guarda = Store::empty();
+    print(guarda.amount(), "[" + guarda.name() + "]");
+    guarda.put(pacote);
+    print(guarda.amount(), guarda.name(), pacote.amount(), guarda.receipt().amount());
+    let retirada = guarda.take(40);
+    print(guarda.amount(), retirada.amount());
+}</pre></div>
+<div class="code"><pre>70 30 pontos 30
+100 0
+3 [1, 2, 3]
+1 [42] 1 0
+0 []
+100 pontos 0 100
+60 40</pre></div>
+
+<h3><code>Table</code>, <code>Files</code>, <code>Network</code>, <code>Tasks</code> e <code>EventLog</code> diretos</h3>
+<p>São os serviços em memória por trás dos módulos da biblioteca, usáveis direto no estado de um componente próprio quando o desenho pronto do módulo não basta. Nenhum deles confere chamador: a proteção, quando necessária, é do método do componente que os expõe (<code>#[only(owner)]</code>).</p>
+<table>
+<tr><th>Chamada</th><th>Parâmetros</th><th>Retorno</th><th>Comportamento e erros</th></tr>
+<tr><td><code>table.insert(row)</code></td><td>mapa (a linha)</td><td>vazio</td><td>guarda uma cópia da linha; argumento que não é mapa: <code>table.insert expects a row map</code></td></tr>
+<tr><td><code>table.count()</code></td><td>—</td><td><code>Decimal</code></td><td>número de linhas</td></tr>
+<tr><td><code>table.all()</code></td><td>—</td><td>lista de mapas</td><td>todas as linhas em ordem de inserção, como cópias</td></tr>
+<tr><td><code>table.get(i)</code></td><td>posição</td><td>mapa</td><td>a linha da posição <code>i</code>, como cópia; fora da tabela: <code>linha não existe | row not found</code></td></tr>
+<tr><td><code>table.sum(field)</code></td><td>nome da coluna</td><td><code>Decimal</code></td><td>soma os valores numéricos da coluna em todas as linhas, ignorando linha sem a coluna ou com valor não numérico</td></tr>
+<tr><td><code>table.count_where(field, value)</code></td><td>coluna e valor</td><td><code>Decimal</code></td><td>quantas linhas têm exatamente esse valor na coluna</td></tr>
+<tr><td><code>table.find(field, value)</code></td><td>coluna e valor</td><td>lista de mapas</td><td>as linhas (cópias) com exatamente esse valor na coluna, em ordem de inserção</td></tr>
+<tr><td><code>files.write(path, content)</code></td><td>nome e texto</td><td>vazio</td><td>cria ou sobrescreve o arquivo nomeado</td></tr>
+<tr><td><code>files.read(path)</code></td><td>nome</td><td><code>String</code></td><td>conteúdo; inexistente: <code>arquivo não encontrado: nome | file not found: nome</code></td></tr>
+<tr><td><code>files.exists(path)</code></td><td>nome</td><td><code>Bool</code></td><td>se o nome existe</td></tr>
+<tr><td><code>files.list()</code></td><td>—</td><td>lista de textos</td><td>nomes ordenados alfabeticamente</td></tr>
+<tr><td><code>files.delete(path)</code></td><td>nome</td><td><code>Bool</code></td><td>apaga e devolve <code>true</code>; inexistente devolve <code>false</code></td></tr>
+<tr><td><code>network.route(path, response)</code></td><td>rota e resposta</td><td>vazio</td><td>registra a rota ou substitui a resposta dela</td></tr>
+<tr><td><code>network.get(path)</code> / <code>network.post(path)</code></td><td>rota</td><td><code>String</code></td><td>conta o pedido e devolve a resposta registrada (os dois verbos leem a mesma tabela de rotas); rota ausente: <code>rota não encontrada: rota | route not found: rota</code></td></tr>
+<tr><td><code>network.has_route(path)</code></td><td>rota</td><td><code>Bool</code></td><td>se a rota está registrada — testar antes evita o erro de <code>get</code></td></tr>
+<tr><td><code>network.count()</code></td><td>—</td><td><code>Decimal</code></td><td>pedidos já feitos com <code>get</code>/<code>post</code>, incluindo os que terminaram em rota não encontrada</td></tr>
+<tr><td><code>tasks.add(name)</code></td><td>nome da tarefa</td><td>vazio</td><td>entra no fim da fila</td></tr>
+<tr><td><code>tasks.run_next()</code></td><td>—</td><td><code>String</code></td><td>retira a primeira da fila, registra como feita e devolve o nome; fila vazia: <code>nenhuma tarefa pendente | no pending task</code></td></tr>
+<tr><td><code>tasks.pending()</code></td><td>—</td><td><code>Decimal</code></td><td>tarefas na fila</td></tr>
+<tr><td><code>tasks.done_count()</code></td><td>—</td><td><code>Decimal</code></td><td>tarefas já retiradas com <code>run_next()</code></td></tr>
+<tr><td><code>tasks.peek()</code></td><td>—</td><td><code>String</code></td><td>nome da próxima tarefa sem retirá-la; fila vazia devolve <code>""</code></td></tr>
+<tr><td><code>log.record(name)</code></td><td>texto (outros valores viram texto)</td><td>vazio</td><td>acrescenta ao diário</td></tr>
+<tr><td><code>log.count()</code></td><td>—</td><td><code>Decimal</code></td><td>quantidade de registros</td></tr>
+<tr><td><code>log.last()</code></td><td>—</td><td><code>String</code></td><td>último registro; diário vazio devolve <code>""</code></td></tr>
+<tr><td><code>log.all()</code></td><td>—</td><td>lista de textos</td><td>todos os registros, em ordem</td></tr>
+</table>
+<div class="code"><pre data-executavel="sim">main {
+    let tabela = table();
+    let linha = map();
+    linha.put("name", "alice");
+    linha.put("value", 10);
+    tabela.insert(linha);
+    let outra = map();
+    outra.put("name", "bob");
+    outra.put("value", 5);
+    tabela.insert(outra);
+    print(tabela.count(), tabela.sum("value"),
+          tabela.count_where("name", "alice"), tabela.get(1));
+    print(tabela.find("name", "bob"), tabela.all());
+
+    let arquivos = files();
+    arquivos.write("b", "2");
+    arquivos.write("a", "1");
+    print(arquivos.list(), arquivos.read("a"),
+          arquivos.exists("x"), arquivos.delete("a"));
+
+    let rede = network();
+    rede.route("/", "ok");
+    print(rede.has_route("/"), rede.get("/"), rede.post("/"), rede.count());
+
+    let fila = task_queue();
+    fila.add("a");
+    fila.add("b");
+    print(fila.peek(), fila.pending(), fila.run_next(), fila.done_count());
+
+    let diario = event_log();
+    diario.record(42);
+    print(diario.count(), diario.last(), diario.all());
+}</pre></div>
+<div class="code"><pre>2 15 1 {name: bob, value: 5}
+[{name: bob, value: 5}] [{name: alice, value: 10}, {name: bob, value: 5}]
+[a, b] 1 false true
+true ok ok 2
+a 2 a 1
+1 42 [42]</pre></div>
+
+<h3>Componentes próprios: campos, métodos e eventos</h3>
+<ul>
+<li><strong>Instanciar:</strong> <code>Nome::instantiate(argumentos do init)</code>. Componente sem <code>init</code> não instancia (<code>component Nome has no init</code>); nome desconhecido também é erro. A quantidade de argumentos precisa casar com os parâmetros do <code>init</code>.</li>
+<li><strong>Chamar método:</strong> <code>objeto.metodo(argumentos)</code>, inclusive encadeado no retorno (<code>conta.withdraw(50).amount()</code>) e de dentro do próprio componente (<code>self.metodo()</code>). Método inexistente: <code>Nome has no method metodo</code>.</li>
+<li><strong>Ler e escrever campo:</strong> <code>objeto.campo</code> e <code>objeto.campo = valor;</code> funcionam também de fora do componente nesta versão — o desenho recomendado continua sendo expor métodos (com <code>#[only(...)]</code> onde importa) em vez de depender de acesso direto ao estado.</li>
+<li><strong>Eventos:</strong> declare com <code>event Nome(param: Tipo, ...);</code> dentro do componente e emita com <code>emit Nome(valores);</code> dentro de método ou <code>init</code>. O runtime registra na ordem e o <code>glofy run</code> imprime no fim, um por linha: <code>event Nome: valor, valor</code>. Emitir nome não declarado não é conferido nesta versão — declare sempre, porque a geração de backend cria a estrutura do evento a partir da declaração.</li>
+<li><strong>Ordem dos membros</strong> dentro do componente é livre: <code>state</code>, <code>limits</code>, <code>event</code>, <code>init</code> e métodos podem vir em qualquer ordem, e pode haver mais de um bloco <code>state</code>/<code>limits</code> (os campos e limites se somam).</li>
+</ul>
+</section>
+
+<section id="referencia-seguranca-erros" data-busca="referencia anotacoes only role public max_transfer limits seguranca checagens compilador erros bilingues avisos">
+<h2>Referência: anotações, limites, checagens e erros</h2>
+
+<h3>Anotações de método</h3>
+<p>Anotação vai imediatamente antes do <code>method</code>, pode empilhar várias no mesmo método e é conferida pelo runtime <strong>antes</strong> do corpo executar — quando ela barra, nenhum efeito do método acontece. Anotação desconhecida é aceita pela gramática e ignorada na execução: só as quatro abaixo têm efeito, então confira a grafia.</p>
+<table>
+<tr><th>Anotação</th><th>Forma</th><th>Efeito exato</th></tr>
+<tr><td><code>#[only(campo)]</code></td><td><code>#[only(owner)]</code></td><td>só executa se <code>caller()</code> for igual ao valor guardado no campo de estado <code>campo</code> (comparado como texto). Senão para com <code>acesso negado: metodo é só de campo ("dono"), quem chamou foi "outro" | access denied: metodo is #[only(campo)], caller is "outro"</code></td></tr>
+<tr><td><code>#[role(campo)]</code></td><td><code>#[role(admin)]</code></td><td>mesma conferência do <code>only</code>, com intenção de papel: o campo guarda quem tem aquele papel (<code>admin</code>, <code>organizador</code>...) e só essa pessoa chama. Para as checagens do compilador, <code>role</code> conta como proteção igual ao <code>only</code></td></tr>
+<tr><td><code>#[public]</code></td><td><code>#[public]</code></td><td>marca abertura intencional: não confere nada e não anula um <code>#[only(...)]</code> empilhado no mesmo método — serve para deixar claro, para quem lê e para as checagens, que o método é aberto de propósito</td></tr>
+<tr><td><code>#[max_transfer(N)]</code></td><td><code>#[max_transfer(1000)]</code></td><td>nenhum argumento numérico da chamada pode passar de <code>N</code> — vale para qualquer parâmetro numérico, não só o chamado <code>amount</code>. Passou: <code>limite de segurança: X passa do máximo N por transferência | safety limit: X exceeds max N per transfer</code></td></tr>
+</table>
+<p><strong>Armadilhas:</strong> o campo da anotação precisa existir no estado e guardar o nome de quem pode chamar; campo inexistente compara contra texto vazio. Trocar o chamador com <code>set_caller</code> depois de instanciar é a forma de representar outro usuário — e de perder o acesso de dono, se o dono era o chamador anterior. Acesso é por nome de chamador, não por componente: dois componentes com o mesmo <code>owner</code> aceitam o mesmo chamador.</p>
+
+<h3>Bloco <code>limits</code></h3>
+<div class="code"><pre>component Conta {
+    state {
+        store: Store,
+        total: Decimal,
+        owner: String,
+    }
+
+    limits {
+        max_transfer: 10000,
+        max_total: 10000000,
+        max_share_percent: 50
+    }
+    // ...
+}</pre></div>
+<table>
+<tr><th>Limite</th><th>Quando é conferido</th><th>Erro ao estourar</th></tr>
+<tr><td><code>max_transfer</code></td><td>antes de método que “move para fora” — retorno declarado <code>-&gt; Parcel</code> ou nome <code>withdraw</code>/<code>transfer</code>/<code>take</code> — olhando o parâmetro chamado <code>amount</code></td><td><code>limite de segurança: X passa do máximo N por transferência | safety limit: X exceeds max N per transfer</code></td></tr>
+<tr><td><code>max_share_percent</code></td><td>nos mesmos métodos de saída: o <code>amount</code> não pode passar dessa porcentagem do campo de estado <code>total</code> (sem campo <code>total</code> numérico, este limite não tem base e não barra)</td><td><code>limite de segurança: X passa de P% do total (T) | safety limit: X exceeds P% of total (T)</code></td></tr>
+<tr><td><code>max_total</code></td><td>na criação da unidade com <code>resource(name, amount)</code> dentro do componente e em cada <code>store.increase(amount)</code>: o total da unidade inteira (todas as contas dela somadas) não pode passar do teto</td><td><code>total X passa do máximo N | total X exceeds max total N</code> na criação; <code>aumento passa do total máximo N | increase exceeds max total N</code> no aumento</td></tr>
+</table>
+<p>Valores de <code>limits</code> são números literais sem sinal e sem expressão. Chave desconhecida no bloco é guardada (e vira constante no backend gerado), mas não tem efeito no runtime: só as três chaves acima barram alguma coisa. Limite é trava de segurança, não substitui <code>require</code> de saldo nem <code>#[only(...)]</code> de acesso — os três se combinam.</p>
+
+<h3>Checagens do compilador (<code>check</code>, e também antes de <code>run</code>/<code>build</code>/<code>native</code>)</h3>
+<p>Erro de checagem impede qualquer comando de prosseguir (código de saída diferente de zero). Aviso é impresso em <code>glofy: warning: ...</code> e o programa roda mesmo assim — mas aviso aqui é defeito de desenho esperando acontecer, não enfeite.</p>
+<table>
+<tr><th>Regra</th><th>Nível</th><th>Mensagem (bilíngue)</th></tr>
+<tr><td>método chama <code>store.increase(...)</code> ou <code>store.decrease(...)</code> sem <code>#[only(...)]</code> nem <code>#[role(...)]</code> (o <code>init</code> é isento)</td><td><strong>erro</strong></td><td><code>Componente.metodo: aumentar/diminuir recurso sem #[only(...)] | increasing/decreasing a resource without #[only(...)]</code></td></tr>
+<tr><td>método chama <code>.take(...)</code> sem anotação de acesso e sem nenhum <code>require</code> no corpo</td><td>aviso</td><td><code>Componente.metodo: retirada pública (store.take sem acesso nem require) | public withdrawal (store.take without access rule or require)</code></td></tr>
+<tr><td>método move recurso (<code>take</code>/<code>increase</code>/<code>decrease</code>) sem nenhum <code>require</code> de saldo/valor no corpo</td><td>aviso</td><td><code>Componente.metodo: sem require de saldo/valor antes de mover recurso | no require balance/amount check before moving resources</code></td></tr>
+<tr><td>método altera o campo <code>total</code> sem chamar <code>increase</code>/<code>decrease</code></td><td>aviso</td><td><code>Componente.metodo: altera total sem increase/decrease | changes total without increase/decrease</code></td></tr>
+<tr><td>componente tem campo <code>total</code> e o método chama <code>increase</code>/<code>decrease</code> sem atualizar <code>total</code></td><td>aviso</td><td><code>Componente.metodo: increase/decrease sem atualizar total | increase/decrease without updating total</code></td></tr>
+<tr><td>nome usado que não é parâmetro, variável declarada no corpo, componente nem <code>Store</code>/<code>Parcel</code>/<code>Receipt</code>/<code>Self</code> (primeiro nome encontrado por função)</td><td>aviso</td><td><code>Componente.metodo: nome não definido 'nome' | undefined name 'nome'</code> (em função livre, o prefixo é <code>fn.nome_da_funcao</code>)</td></tr>
+</table>
+<p>As checagens olham o corpo inteiro do método, incluindo dentro de <code>if</code>/<code>while</code>/<code>for</code>, e reconhecem a chamada pelo nome do método chamado. Elas não provam que o <code>require</code> presente é o certo — <code>require(amount &gt; 0, ...)</code> sem conferir saldo silencia o aviso e continua podendo retirar além do saldo, até o runtime barrar.</p>
+
+<h3>Erros: formato e catálogo</h3>
+<p>Erro em tempo de execução para o programa imediatamente, sem executar o resto, e a linha de comando imprime <code>glofy: error: mensagem</code> com código de saída de falha. A maior parte das mensagens é bilíngue no formato <code>português | english</code>; mensagens de <code>require</code> carregam o texto que o programa escreveu, e algumas mensagens internas antigas ainda são só em inglês — estão marcadas como estão. Não há captura de erro na linguagem: a defesa é testar antes (<code>exists</code>, <code>has</code>, <code>has_route</code>, <code>pending() &gt; 0</code>, <code>has</code> de mapa) e barrar com <code>require</code> com mensagem própria.</p>
+<table>
+<tr><th>Situação</th><th>Mensagem</th></tr>
+<tr><td>importação fora da biblioteca própria</td><td><code>importação proibida 'x::y': código GloFy só importa da biblioteca própria glofy:: | forbidden import 'x::y': GloFy code only imports from the own glofy:: library</code></td></tr>
+<tr><td>módulo da biblioteca inexistente</td><td><code>módulo da biblioteca GloFy não encontrado: glofy::nome | GloFy library module not found: glofy::nome</code></td></tr>
+<tr><td>tipo de <code>app</code> desconhecido</td><td><code>tipo de app desconhecido 'nome' (bank, shop, game, server, automation, database) | unknown app kind 'nome' (bank, shop, game, server, automation, database)</code></td></tr>
+<tr><td>sintaxe errada</td><td><code>expected "token", found "outro" at linha:coluna</code>, <code>expected identifier, found ...</code>, <code>unexpected character 'x' at linha:coluna</code> (inglês, com posição)</td></tr>
+<tr><td><code>require</code> falso</td><td><code>condição não cumprida: mensagem | require failed: mensagem</code></td></tr>
+<tr><td>acesso negado</td><td><code>acesso negado: metodo é só de campo ("dono"), quem chamou foi "outro" | access denied: metodo is #[only(campo)], caller is "outro"</code></td></tr>
+<tr><td>limite de transferência / participação / total</td><td>ver tabelas de anotações e <code>limits</code> acima</td></tr>
+<tr><td>divisão ou resto por zero</td><td><code>divisão por zero não é permitida (matemática segura) | division by zero is not allowed (safe math)</code></td></tr>
+<tr><td>índice ou chave inexistente com <code>[ ]</code></td><td><code>índice/chave não existe: valor | index/key not found: valor</code></td></tr>
+<tr><td>lista vazia no <code>pop</code> / índice fora da lista no <code>get</code></td><td><code>lista vazia | empty list</code> / <code>índice fora da lista | index out of list</code></td></tr>
+<tr><td>posição fora do texto no <code>char_at</code></td><td><code>posição fora do texto: i | position outside text: i</code></td></tr>
+<tr><td>arquivo / rota / tarefa / linha inexistente</td><td><code>arquivo não encontrado: nome | file not found: nome</code>; <code>rota não encontrada: rota | route not found: rota</code>; <code>nenhuma tarefa pendente | no pending task</code>; <code>linha não existe | row not found</code></td></tr>
+<tr><td>recurso de outra unidade / item ausente / saldo do <code>Store</code></td><td><code>recurso diferente não entra neste store | different resource does not belong in this store</code>; <code>item N não está neste store | item N is not in this store</code>; <code>saldo insuficiente no store: tem X, quer Y | insufficient store balance: has X, wants Y</code></td></tr>
+<tr><td>texto que não é número</td><td><code>texto não é número: texto | text is not a number: texto</code></td></tr>
+<tr><td><code>for</code> sobre valor não percorrível</td><td><code>for precisa de lista ou texto | for needs a list or text</code></td></tr>
+<tr><td>recursão sem fim</td><td><code>profundidade de chamadas excedida (recursão sem fim?) | call depth exceeded (endless recursion?)</code></td></tr>
+<tr><td>variável, função, método, campo ou componente desconhecido</td><td><code>undefined variable nome</code>; <code>unknown function nome</code>; <code>Nome has no method metodo</code>; <code>no field campo</code>; <code>unknown component Nome</code> (inglês)</td></tr>
+<tr><td>quantidade errada de argumentos</td><td><code>nome expects N arguments, got M</code> (inglês)</td></tr>
+<tr><td>estado do <code>Self { ... }</code> não bate com o <code>state</code></td><td><code>state mismatch for Nome: missing=[...] extra=[...]</code> (inglês)</td></tr>
+<tr><td>valor não positivo onde quantidade é exigida</td><td><code>amount must be positive</code> (inglês; nos métodos da biblioteca vem embrulhado no <code>require</code>)</td></tr>
+</table>
+</section>
+
+<section id="referencia-apps" data-busca="referencia app bank shop game server automation database campos metodos gerados opcoes padrao">
+<h2>Referência: aplicações em poucas linhas (<code>app ...</code>)</h2>
+<p>Cada declaração <code>app tipo Nome { opcao: valor; ... }</code> expande, ainda na análise do programa, para um componente completo com estado, acesso, limites e eventos — o componente gerado é um componente comum, instanciado com <code>Nome::instantiate()</code> sem argumentos, e pode conviver com componentes escritos por extenso e com a biblioteca no mesmo arquivo. Opção desconhecida é ignorada sem aviso, opção repetida vale pela última, e opção omitida usa o padrão da tabela. Valor de opção é um único número, texto ou nome — sem expressão e sem sinal. Tipo de <code>app</code> fora dos seis é erro bilíngue.</p>
+
+<h3><code>app bank Nome</code> — sistema de contas</h3>
+<p>Opções: <code>currency</code> (texto, padrão <code>"saldo"</code> — é o nome da unidade do recurso), <code>reserve</code> (número, padrão <code>1000000</code> — quantidade inicial e valor inicial do campo <code>total</code>), <code>max_transfer</code> (padrão <code>10000</code>) e <code>max_total</code> (padrão <code>10000000</code>). Estado gerado: <code>store: Store</code>, <code>total: Decimal</code>, <code>owner: String</code>, <code>deposits: Decimal</code>. Eventos: <code>Deposited(amount)</code> e <code>Withdrawn(amount)</code>.</p>
+<table>
+<tr><th>Método gerado</th><th>Quem pode chamar</th><th>Comportamento</th></tr>
+<tr><td><code>balance() -&gt; Decimal</code></td><td>qualquer chamador</td><td>saldo atual (<code>store.amount()</code>)</td></tr>
+<tr><td><code>deposit(parcel: Parcel)</code></td><td>qualquer chamador</td><td>soma o valor do pacote ao campo <code>deposits</code>, emite <code>Deposited(valor)</code> e deposita o pacote (esvaziando-o); pacote de outra unidade é recusado</td></tr>
+<tr><td><code>withdraw(amount: Decimal) -&gt; Parcel</code></td><td><strong>só o dono</strong></td><td><code>require(amount &gt; 0)</code> e <code>require(amount &lt;= saldo, "insufficient balance")</code>, emite <code>Withdrawn(amount)</code> e devolve o pacote; conferido antes pelo <code>max_transfer</code> do bloco de limites</td></tr>
+<tr><td><code>fund(amount: Decimal)</code></td><td><strong>só o dono</strong></td><td><code>require(amount &gt; 0)</code>, aumenta o recurso e o campo <code>total</code>; sem evento</td></tr>
+</table>
+<p><strong>Armadilhas:</strong> diferente da conta da biblioteca, o saque do banco gerado é só do dono. O campo <code>deposits</code> acumula tudo que já foi depositado, mas não há método gerado para lê-lo — só acesso direto a <code>banco.deposits</code>. Como a unidade é o nome em <code>currency</code>, dois bancos com a mesma moeda compartilham a unidade e aceitam pacotes um do outro; a reserva de cada um soma no total da unidade para o <code>max_total</code>.</p>
+
+<h3><code>app shop Nome</code> — loja</h3>
+<p>Opções: <code>price</code> (número, padrão <code>50</code>) e <code>stock</code> (número, padrão <code>10</code>). Estado gerado: <code>store: Store</code> (nasce vazio, <code>Store::empty()</code>), <code>owner: String</code>, <code>price: Decimal</code>, <code>stock: Decimal</code>, <code>sales: Decimal</code>. Evento: <code>Sale(amount)</code>. Sem bloco de limites.</p>
+<table>
+<tr><th>Método gerado</th><th>Quem pode chamar</th><th>Comportamento</th></tr>
+<tr><td><code>buy(payment: Parcel) -&gt; Decimal</code></td><td>qualquer chamador</td><td><code>require(stock &gt; 0, "out of stock")</code> e <code>require(payment.amount() &gt;= price, "payment below price")</code>; baixa 1 do estoque, soma 1 em <code>sales</code>, emite <code>Sale(valor pago)</code>, deposita o pagamento inteiro e devolve o estoque restante</td></tr>
+<tr><td><code>restock(amount: Decimal)</code></td><td><strong>só o dono</strong></td><td><code>require(amount &gt; 0)</code> e soma ao estoque</td></tr>
+<tr><td><code>withdraw(amount: Decimal) -&gt; Parcel</code></td><td><strong>só o dono</strong></td><td><code>require(amount &gt; 0)</code> e <code>require(amount &lt;= receita, "insufficient balance")</code>; devolve o pacote retirado da receita</td></tr>
+<tr><td><code>revenue() -&gt; Decimal</code></td><td>qualquer chamador</td><td>quanto já entrou e ainda está na loja (<code>store.amount()</code>)</td></tr>
+<tr><td><code>stock_left() -&gt; Decimal</code></td><td>qualquer chamador</td><td>estoque atual</td></tr>
+</table>
+<p><strong>Armadilhas:</strong> pagamento maior que o preço é aceito e fica inteiro na loja — não há troco gerado; quem quer troco parte o pacote antes com <code>parcel.take(price)</code>. A primeira compra define a unidade da receita (a guarda nasce vazia); pagamento posterior de outra unidade é recusado depois de o estoque já ter baixado e o evento já ter sido emitido. <code>sales</code> conta compras, não valor, e também só se lê por acesso direto ao campo.</p>
+
+<h3><code>app game Nome</code> — jogo de pontos e prêmio</h3>
+<p>Opções: <code>prize</code> (número, padrão <code>1000</code> — reserva inicial de prêmio, na unidade <code>"pontos"</code>) e <code>max_prize</code> (número, padrão <code>100</code> — vira o <code>max_transfer</code> do componente). Estado gerado: <code>store: Store</code>, <code>total: Decimal</code>, <code>owner: String</code>, <code>score: Decimal</code> (nasce <code>0</code>), <code>level: Decimal</code> (nasce <code>1</code>). Eventos: <code>Scored(points)</code> e <code>Prize(amount)</code>.</p>
+<table>
+<tr><th>Método gerado</th><th>Quem pode chamar</th><th>Comportamento</th></tr>
+<tr><td><code>play(points: Decimal) -&gt; Decimal</code></td><td>qualquer chamador</td><td><code>require(points &gt; 0, "points must be positive")</code>; soma aos pontos, sobe para o nível 2 ao atingir 100 e para o nível 3 ao atingir 500, emite <code>Scored(points)</code> e devolve os pontos acumulados</td></tr>
+<tr><td><code>claim_prize(amount: Decimal) -&gt; Parcel</code></td><td>qualquer chamador</td><td><code>require(score &gt;= 100, "score too low for prize")</code>, <code>require(amount &gt; 0)</code> e <code>require(amount &lt;= reserva, "insufficient prize pool")</code>; emite <code>Prize(amount)</code> e devolve o pacote; o <code>max_prize</code> barra retirada maior antes do corpo</td></tr>
+<tr><td><code>score_now() -&gt; Decimal</code></td><td>qualquer chamador</td><td>pontos acumulados</td></tr>
+<tr><td><code>level_now() -&gt; Decimal</code></td><td>qualquer chamador</td><td>nível atual (1, 2 ou 3)</td></tr>
+<tr><td><code>prize_pool() -&gt; Decimal</code></td><td>qualquer chamador</td><td>reserva de prêmio restante</td></tr>
+</table>
+<p><strong>Armadilhas:</strong> pontos e nível são do componente inteiro, não por jogador — um jogo por jogador, ou um componente próprio com mapa de pontos, é o desenho para vários jogadores. Resgatar prêmio não gasta pontos: com 100 pontos dá para resgatar várias vezes, até a reserva ou o teto por resgate barrar. O nível só sobe dentro de <code>play</code> e nunca desce.</p>
+
+<h3><code>app server Nome</code> — servidor de rotas</h3>
+<p>Opção: <code>port</code> (número, padrão <code>8080</code>). Estado gerado: <code>network: Network</code>, <code>owner: String</code>, <code>port: Decimal</code>. Evento: <code>Request(path)</code>. Nasce com a rota <code>"/"</code> respondendo <code>"GloFy server ok"</code>, igual ao módulo <code>glofy::network</code>.</p>
+<table>
+<tr><th>Método gerado</th><th>Quem pode chamar</th><th>Comportamento</th></tr>
+<tr><td><code>handle(path: String) -&gt; String</code></td><td>qualquer chamador</td><td>emite <code>Request(path)</code>, conta o pedido e devolve a resposta da rota; rota ausente para com o erro bilíngue de rota não encontrada</td></tr>
+<tr><td><code>add_route(path: String, response: String)</code></td><td><strong>só o dono</strong></td><td>registra ou substitui a rota</td></tr>
+<tr><td><code>requests() -&gt; Decimal</code></td><td>qualquer chamador</td><td>pedidos já atendidos</td></tr>
+<tr><td><code>port_now() -&gt; Decimal</code></td><td>qualquer chamador</td><td>a porta declarada</td></tr>
+</table>
+
+<h3><code>app automation Nome</code> — automação por fila</h3>
+<p>Sem opções. Estado gerado: <code>tasks: Tasks</code>, <code>owner: String</code>, <code>done: Decimal</code>. Evento: <code>TaskDone(name)</code>.</p>
+<table>
+<tr><th>Método gerado</th><th>Quem pode chamar</th><th>Comportamento</th></tr>
+<tr><td><code>schedule(name: String)</code></td><td>qualquer chamador</td><td>agenda no fim da fila</td></tr>
+<tr><td><code>run_next() -&gt; String</code></td><td>qualquer chamador</td><td>executa a primeira, soma em <code>done</code>, emite <code>TaskDone(name)</code> e devolve o nome; fila vazia é o erro bilíngue de nenhuma tarefa pendente</td></tr>
+<tr><td><code>pending() -&gt; Decimal</code></td><td>qualquer chamador</td><td>tarefas na fila</td></tr>
+<tr><td><code>done_count() -&gt; Decimal</code></td><td>qualquer chamador</td><td>tarefas já executadas</td></tr>
+</table>
+<p><strong>Armadilha:</strong> a automação gerada não tem <code>run_all()</code> — quem quer drenar a fila de uma vez usa o módulo <code>glofy::tasks</code> ou um laço <code>while (automacao.pending() &gt; 0)</code>.</p>
+
+<h3><code>app database Nome</code> — banco de dados em memória</h3>
+<p>Sem opções. Estado gerado: <code>table: Table</code>, <code>owner: String</code>. Evento: <code>Inserted(name)</code>. Cada linha é o mapa <code>{name: name, value: value}</code>, igual ao módulo <code>glofy::data</code>.</p>
+<table>
+<tr><th>Método gerado</th><th>Quem pode chamar</th><th>Comportamento</th></tr>
+<tr><td><code>insert(name: String, value: Decimal)</code></td><td>qualquer chamador</td><td>insere a linha e emite <code>Inserted(name)</code></td></tr>
+<tr><td><code>count() -&gt; Decimal</code></td><td>qualquer chamador</td><td>número de linhas</td></tr>
+<tr><td><code>total() -&gt; Decimal</code></td><td>qualquer chamador</td><td>soma da coluna <code>"value"</code></td></tr>
+<tr><td><code>find(name: String) -&gt; Decimal</code></td><td>qualquer chamador</td><td>quantas linhas têm esse nome (contagem, não as linhas)</td></tr>
+</table>
+<p><strong>Armadilha:</strong> o banco gerado não tem <code>rows()</code> — para listar as linhas, use o módulo <code>glofy::data</code> ou uma <code>Table</code> direta no seu componente.</p>
+
+<div class="code"><pre data-executavel="sim">app bank MeuBanco {
+    currency: "BRL";
+    reserve: 1000;
+}
+app shop MinhaLoja {
+    price: 50;
+    stock: 2;
+}
+app game MeuJogo {
+    prize: 1000;
+    max_prize: 100;
+}
+app server MeuServidor {
+    port: 9000;
+}
+app automation MinhaAutomacao {
+}
+app database MeusDados {
+}
+
+main {
+    set_caller("alice");
+
+    let banco = MeuBanco::instantiate();
+    print(banco.balance());
+    banco.fund(100);
+    let saque = banco.withdraw(40);
+    banco.deposit(saque);
+    print(banco.balance());
+
+    let loja = MinhaLoja::instantiate();
+    print(loja.stock_left(), loja.revenue());
+    let pagamento = resource("saldo", 100);
+    print(loja.buy(pagamento), loja.stock_left(), loja.revenue());
+    loja.restock(3);
+    print(loja.stock_left(), loja.withdraw(50).amount(), loja.revenue());
+
+    let jogo = MeuJogo::instantiate();
+    print(jogo.play(60), jogo.level_now(), jogo.play(50), jogo.level_now(),
+          jogo.claim_prize(25).amount(), jogo.prize_pool(), jogo.score_now());
+
+    let servidor = MeuServidor::instantiate();
+    print(servidor.port_now(), servidor.handle("/"));
+    servidor.add_route("/x", "y");
+    print(servidor.handle("/x"), servidor.requests());
+
+    let automacao = MinhaAutomacao::instantiate();
+    automacao.schedule("backup");
+    print(automacao.pending(), automacao.run_next(), automacao.done_count());
+
+    let dados = MeusDados::instantiate();
+    dados.insert("alice", 10);
+    dados.insert("alice", 5);
+    print(dados.count(), dados.total(), dados.find("alice"));
+}</pre></div>
+<div class="code"><pre>1000
+1100
+2 0
+1 1 100
+4 50 50
+60 1 110 2 25 975 110
+9000 GloFy server ok
+y 2
+1 backup 1
+2 15 2
+event Withdrawn: 40
+event Deposited: 40
+event Sale: 100
+event Scored: 60
+event Scored: 50
+event Prize: 25
+event Request: /
+event Request: /x
+event TaskDone: backup
+event Inserted: alice
+event Inserted: alice</pre></div>
+</section>
+
+<section id="referencia-comandos" data-busca="referencia comandos cli glofy check run build native native-asm self self-check self-build self-native compilador nativo linux windows">
+<h2>Referência: linha de comando completa</h2>
+<p>O comando é <code>glofy &lt;comando&gt; &lt;arquivo.glofy&gt; [-o saida]</code>. Não há <code>--help</code>: comando ausente, desconhecido ou sem arquivo responde <code>glofy: error: usage: glofy &lt;check|run|build|native|native-asm|self|self-check|self-build|self-native&gt; &lt;file.glofy&gt; [-o output]</code> e sai com código de falha. A opção de saída aceita <code>-o nome</code> ou <code>--output nome</code> nos comandos que geram arquivo/texto (<code>build</code>, <code>native</code>, <code>native-asm</code>). Avisos de checagem vão para a saída de erro com prefixo <code>glofy: warning:</code> sem impedir o comando; erro de checagem, de sintaxe ou de execução imprime <code>glofy: error: ...</code> e sai com código de falha. A biblioteca própria é localizada pela variável de ambiente <code>GLOFY_STD</code>, ou procurando uma pasta <code>std/</code> a partir do arquivo de entrada, da pasta corrente ou do executável, subindo os diretórios pais.</p>
+<table>
+<tr><th>Comando</th><th>O que faz</th><th>Saída</th></tr>
+<tr><td><code>glofy check arquivo.glofy</code></td><td>analisa o programa, resolve as importações da biblioteca própria e roda as checagens de segurança, sem executar o <code>main</code></td><td><code>OK: Nome1, Nome2 (N component(s), M function(s))</code> com os componentes (incluindo os importados e os gerados por <code>app</code>) e a contagem de funções livres</td></tr>
+<tr><td><code>glofy run arquivo.glofy</code></td><td>checa e executa o bloco <code>main</code> no simulador local, que é a semântica de referência desta versão</td><td>as linhas de <code>print</code> na ordem, depois um <code>event Nome: valores</code> por evento emitido; programa sem <code>main</code>: erro <code>no main block to run</code></td></tr>
+<tr><td><code>glofy build arquivo.glofy [-o saida]</code></td><td>checa e gera o código de backend do programa sobre a biblioteca nativa própria <code>glofy_std</code>: eventos viram estruturas, limites viram constantes, anotações de acesso viram registro no código gerado. O bloco <code>main</code> é o condutor do simulador e não entra no código gerado</td><td>sem <code>-o</code>, o código gerado na saída padrão; com <code>-o</code>, escreve o arquivo e imprime <code>wrote saida</code></td></tr>
+<tr><td><code>glofy native arquivo.glofy [-o executavel]</code></td><td>checa e compila para executável nativo real ELF Linux x86-64, com emissor e runtime próprios (chamadas do sistema, sem biblioteca do sistema); a montagem e ligação final usam o montador/ligador do sistema</td><td>escreve o executável (sem <code>-o</code>, usa o nome do arquivo sem extensão) e imprime <code>wrote native executable nome</code>. O executável imprime a mesma saída e os mesmos eventos do simulador</td></tr>
+<tr><td><code>glofy native-asm arquivo.glofy [-o saida.s]</code></td><td>checa e emite o assembly nativo completo do programa, runtime próprio incluído, sem montar</td><td>sem <code>-o</code>, o assembly na saída padrão; com <code>-o</code>, escreve o arquivo e imprime <code>wrote saida</code></td></tr>
+<tr><td><code>glofy self arquivo.glofy</code></td><td>entrega o texto do arquivo ao compilador escrito em GloFy (<code>selfhost/compiler.glofy</code>) em modo <code>run</code>: analisar, checar e simular o programa alvo é trabalho de código <code>.glofy</code></td><td>a saída e os eventos do programa alvo, iguais aos do <code>run</code></td></tr>
+<tr><td><code>glofy self-check arquivo.glofy</code></td><td>o compilador em GloFy analisa e checa o arquivo alvo</td><td>avisos como <code>warning: ...</code>, erros como <code>error: ...</code> (e falha) ou a linha <code>OK: ...</code> igual à do <code>check</code></td></tr>
+<tr><td><code>glofy self-build arquivo.glofy</code></td><td>o compilador em GloFy gera o código de backend do arquivo alvo</td><td>o código gerado, com o cabeçalho que indica geração pelo compilador escrito em GloFy</td></tr>
+<tr><td><code>glofy self-native arquivo.glofy</code></td><td>o compilador em GloFy emite o assembly nativo completo do arquivo alvo</td><td>o assembly na saída padrão, pronto para montar e ligar com o montador/ligador do sistema</td></tr>
+<tr><td><code>glofy emit-runtime-glofy</code></td><td>comando interno de construção: imprime o runtime nativo já traduzido para funções GloFy, que é a forma embutida no compilador escrito em GloFy</td><td>o texto do runtime na saída padrão; não recebe arquivo</td></tr>
+</table>
+
+<h3>O compilador nativo, sem hospedeiro</h3>
+<p>Compilando o próprio compilador — <code>glofy native selfhost/compiler.glofy -o glofy-compiler</code> — o resultado é um executável que trabalha sozinho, lendo o programa alvo do arquivo nomeado no primeiro argumento e o modo do segundo:</p>
+<div class="code"><pre>./glofy-compiler programa.glofy run     # executa o programa
+./glofy-compiler programa.glofy check   # analisa e checa
+./glofy-compiler programa.glofy build   # gera o código de backend
+./glofy-compiler programa.glofy native  # emite o assembly nativo
+./glofy-compiler                        # demonstração: roda um programa de
+                                        # votos embutido, gera o backend dele,
+                                        # analisa o próprio código-fonte e
+                                        # se checa com 0 erros</pre></div>
+<p>Nesse executável, <code>input_text()</code> é o conteúdo do arquivo alvo, <code>input_mode()</code> é o modo do segundo argumento (modo desconhecido cai no comportamento de <code>run</code>), <code>program_text()</code> é o código do compilador embutido e <code>library_text(nome)</code> lê <code>std/&lt;nome&gt;.glofy</code> ao lado da pasta de trabalho. Está provado por teste que esse compilador nativo executa os exemplos, emite o assembly deles e emite <strong>ele mesmo</strong>: o assembly gerado monta num segundo compilador que emite assembly byte a byte idêntico para o mesmo código-fonte — o ponto fixo da auto-hospedagem.</p>
+
+<h3>Plataformas: o que está provado e o que é alvo</h3>
+<div class="grid">
+<div class="card"><h3>Linux x86-64 — provado hoje</h3><p>Backend nativo gerando executável ELF real, com emissor e runtime próprios, rodando os exemplos com saída e eventos idênticos aos do simulador — inclusive o compilador compilando ele mesmo até o ponto fixo. Decimal exato, texto UTF-8 por caractere e falha de <code>require</code> com saída de erro estão provados no executável nativo.</p></div>
+<div class="card"><h3>Windows — alvo a construir</h3><p>A arquitetura é portável por desenho (emissor e runtime próprios, linguagem e biblioteca independentes de sistema), e o executável para Windows é a próxima etapa de compatibilidade. Ainda não está pronto nem provado no Windows, sem promessa de data: hoje, quem roda no Windows usa o simulador e os comandos de análise/geração, não o executável nativo.</p></div>
+</div>
+<div class="callout"><strong>Limites honestos desta versão (v0.6), para não confundir desenho com entrega:</strong> o simulador local é a semântica de referência; o alvo nativo provado é só Linux x86-64 (sem alvo de sistema operacional próprio e sem outras arquiteturas ainda); no nativo, o decimal exato usa mantissa menor que a do simulador e a conversão de caixa de texto é só ASCII; arquivos, rede e tarefas são serviços em memória, sem integração de disco/rede do sistema além de ler os textos de entrada e da biblioteca; o heap nativo é um alocador simples sem coleta de lixo, então compilações muito grandes usam muita memória virtual; os modelos <code>app bank/shop/game/server/automation/database</code> cobrem as formas comuns, não todo sistema imaginável — para o resto, componente escrito por extenso com a biblioteca própria.</div>
+</section>

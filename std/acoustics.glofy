@@ -1,0 +1,13 @@
+// glofy::acoustics — acustica, som e frequencia, proprio GloFy, do zero.
+component GloFyStdAcoustics {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method wavelength_m(frequency_hz: Decimal) -> Decimal { require(frequency_hz > 0, "frequency must be positive"); return 343 / frequency_hz; }
+    method frequency_hz(wavelength_m: Decimal) -> Decimal { require(wavelength_m > 0, "wavelength must be positive"); return 343 / wavelength_m; }
+    method echo_delay_seconds(distance_m: Decimal, speed_ms: Decimal) -> Decimal { require(speed_ms > 0, "speed_ms must be positive"); return distance_m / speed_ms; }
+    method sound_distance_m(seconds: Decimal, speed_ms: Decimal) -> Decimal { return seconds * speed_ms; }
+    method noise_label(decibels: Decimal) -> String { if (decibels >= 90) { return "perigoso"; } if (decibels >= 70) { return "alto"; } if (decibels >= 45) { return "moderado"; } return "quieto"; }
+    method safe_listening(decibels: Decimal) -> Bool { return decibels <= 85; }
+    method octave_up_hz(frequency_hz: Decimal) -> Decimal { return frequency_hz * 2; }
+    method octave_down_hz(frequency_hz: Decimal) -> Decimal { return frequency_hz / 2; }
+}

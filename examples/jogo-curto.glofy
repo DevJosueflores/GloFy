@@ -1,0 +1,15 @@
+// Jogo completo em poucas linhas: pontos, nível e prêmio.
+app game MeuJogo {
+    prize: 1000;
+}
+
+main {
+    set_caller("alice");
+    let jogo = MeuJogo::instantiate();
+    print("score:", jogo.play(60));
+    print("score:", jogo.play(50));
+    print("level:", jogo.level_now());
+    let premio = jogo.claim_prize(25);
+    print("prize:", premio.amount());
+    print("prize pool left:", jogo.prize_pool());
+}

@@ -1,0 +1,26 @@
+// Programa geral: funções livres, recursão, laços e listas —
+// a GloFy como linguagem de programação comum, de longa escala.
+
+fn fibonacci(n: Decimal) -> Decimal {
+    if (n < 2) {
+        return n;
+    }
+    return fibonacci(n - 1) + fibonacci(n - 2);
+}
+
+fn soma_ate(limite: Decimal) -> Decimal {
+    let total = 0;
+    for numero in range(limite + 1) {
+        total = total + numero;
+    }
+    return total;
+}
+
+main {
+    print("fibonacci 10:", fibonacci(10));
+    print("soma ate 100:", soma_ate(100));
+    let nomes = ["ana", "bob", "cid"];
+    for nome in nomes {
+        print("ola", nome);
+    }
+}

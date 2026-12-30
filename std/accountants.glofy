@@ -1,0 +1,37 @@
+// glofy::accountants — contadores, balancos e impostos, proprio GloFy, do zero.
+component GloFyStdAccountants {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method accounting_income(clients: Decimal, monthly_fee_per_client: Decimal) -> Decimal { return clients * monthly_fee_per_client; }
+    method reports_left(reports_due: Decimal, reports_done: Decimal) -> Decimal { return reports_due - reports_done; }
+    method reports_done_percent(reports_done: Decimal, reports_due: Decimal) -> Decimal { require(reports_due != 0, "reports_due must not be zero"); return reports_done / reports_due * 100; }
+    method average_client_revenue(client_revenues: List<Decimal>) -> Decimal { let total = 0; let count = 0; for item in client_revenues { total = total + item; count = count + 1; } require(count > 0, "client_revenues must not be empty"); return total / count; }
+    method accountant_label(clients: Decimal) -> String { if (clients >= 150) { return "experiente"; } if (clients >= 50) { return "medio"; } return "iniciante"; }
+}
+component GloFyStdAccountantsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method accountant_rate_percent(part_amount: Decimal, total_amount: Decimal) -> Decimal { require(total_amount != 0, "total_amount must not be zero"); return part_amount / total_amount * 100; }
+    method accountant_fee_amount(base_amount: Decimal, rate_percent: Decimal) -> Decimal { return base_amount * rate_percent / 100; }
+    method accountant_net_after_fee(base_amount: Decimal, rate_percent: Decimal) -> Decimal { return base_amount - base_amount * rate_percent / 100; }
+    method accountant_per_unit(total_amount: Decimal, units: Decimal) -> Decimal { require(units > 0, "units must be positive"); return total_amount / units; }
+    method accountant_rate_is_fair(rate_percent: Decimal) -> Bool { return rate_percent <= 20; }
+}
+component GloFyStdAccountantsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method accountant_goal_progress(current_amount: Decimal, goal_amount: Decimal) -> Decimal { require(goal_amount != 0, "goal_amount must not be zero"); return current_amount / goal_amount * 100; }
+    method accountant_goal_remaining(goal_amount: Decimal, current_amount: Decimal) -> Decimal { return goal_amount - current_amount; }
+    method accountant_months_to_goal(goal_amount: Decimal, monthly_amount: Decimal) -> Decimal { require(monthly_amount > 0, "monthly_amount must be positive"); let periods = 0; let reached = 0; while (reached < goal_amount) { reached = reached + monthly_amount; periods = periods + 1; } return periods; }
+    method accountant_average_goal(monthly_goals: List<Decimal>) -> Decimal { let total = 0; let count = 0; for item in monthly_goals { total = total + item; count = count + 1; } require(count > 0, "monthly_goals must not be empty"); return total / count; }
+    method accountant_goal_label(progress_percent: Decimal) -> String { if (progress_percent >= 100) { return "atingida"; } if (progress_percent >= 75) { return "perto"; } if (progress_percent >= 50) { return "metade"; } return "inicio"; }
+}
+component GloFyStdAccountantsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method accountant_review_average(scores: List<Decimal>) -> Decimal { let total = 0; let count = 0; for item in scores { total = total + item; count = count + 1; } require(count > 0, "scores must not be empty"); return total / count; }
+    method accountant_approval_percent(approved_reviews: Decimal, total_reviews: Decimal) -> Decimal { require(total_reviews != 0, "total_reviews must not be zero"); return approved_reviews / total_reviews * 100; }
+    method accountant_reviews_above(scores: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for item in scores { if (item >= threshold) { total = total + 1; } } return total; }
+    method accountant_review_label(average_score: Decimal) -> String { if (average_score >= 4.5) { return "excelente"; } if (average_score >= 3.5) { return "bom"; } if (average_score >= 2.5) { return "regular"; } return "fraco"; }
+    method accountant_is_recommended(average_score: Decimal) -> Bool { return average_score >= 4; }
+}

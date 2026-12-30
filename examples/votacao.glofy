@@ -1,0 +1,107 @@
+// Programa de votos em GloFy: eleição completa em poucas linhas.
+// Candidatos, um voto por eleitor (voto duplicado é barrado),
+// apuração, vencedor, eventos e encerramento só pelo organizador.
+
+component Eleicao {
+    state {
+        organizador: String,
+        candidatos: List<String>,
+        votos: Map<Decimal>,
+        ja_votou: Map<Bool>,
+        aberta: Bool,
+        contagem: Decimal,
+    }
+
+    event CandidatoAdicionado(nome: String);
+    event VotoRegistrado(eleitor: String, candidato: String);
+    event EleicaoEncerrada(vencedor: String, votos: Decimal);
+
+    init() -> Component {
+        return instantiate(Self {
+            organizador: caller(),
+            candidatos: [],
+            votos: map(),
+            ja_votou: map(),
+            aberta: true,
+            contagem: 0,
+        });
+    }
+
+    #[only(organizador)]
+    method adicionar_candidato(nome: String) {
+        require(self.aberta, "votacao encerrada | voting is closed");
+        require(!self.candidatos.contains(nome),
+                "candidato ja existe | candidate already exists");
+        self.candidatos.push(nome);
+        self.votos.put(nome, 0);
+        emit CandidatoAdicionado(nome);
+    }
+
+    method votar(candidato: String) {
+        require(self.aberta, "votacao encerrada | voting is closed");
+        require(self.candidatos.contains(candidato),
+                "candidato nao existe | unknown candidate");
+        require(!self.ja_votou.has(caller()),
+                "eleitor ja votou | voter has already voted");
+        self.ja_votou.put(caller(), true);
+        self.votos.put(candidato, self.votos.get(candidato) + 1);
+        self.contagem = self.contagem + 1;
+        emit VotoRegistrado(caller(), candidato);
+    }
+
+    method apuracao(candidato: String) -> Decimal {
+        return self.votos.get(candidato);
+    }
+
+    method total_votos() -> Decimal {
+        return self.contagem;
+    }
+
+    method vencedor() -> String {
+        let melhor = "";
+        let maior = 0 - 1;
+        for candidato in self.candidatos {
+            if (self.votos.get(candidato) > maior) {
+                maior = self.votos.get(candidato);
+                melhor = candidato;
+            }
+        }
+        return melhor;
+    }
+
+    #[only(organizador)]
+    method encerrar() {
+        require(self.aberta, "votacao ja encerrada | voting already closed");
+        self.aberta = false;
+        let ganhador = self.vencedor();
+        emit EleicaoEncerrada(ganhador, self.votos.get(ganhador));
+    }
+}
+
+main {
+    set_caller("alice");
+    let eleicao = Eleicao::instantiate();
+    eleicao.adicionar_candidato("Ana");
+    eleicao.adicionar_candidato("Bruno");
+    eleicao.adicionar_candidato("Carla");
+
+    set_caller("bob");
+    eleicao.votar("Ana");
+    set_caller("cid");
+    eleicao.votar("Bruno");
+    set_caller("duda");
+    eleicao.votar("Ana");
+    set_caller("eve");
+    eleicao.votar("Carla");
+    set_caller("fred");
+    eleicao.votar("Ana");
+
+    print("Ana:", eleicao.apuracao("Ana"));
+    print("Bruno:", eleicao.apuracao("Bruno"));
+    print("Carla:", eleicao.apuracao("Carla"));
+    print("total de votos:", eleicao.total_votos());
+
+    set_caller("alice");
+    eleicao.encerrar();
+    print("vencedor:", eleicao.vencedor());
+}

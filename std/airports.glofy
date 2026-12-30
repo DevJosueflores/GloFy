@@ -1,0 +1,40 @@
+// glofy::airports — aeroportos, pistas e voos, proprio GloFy, do zero.
+component GloFyStdAirports {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_passengers_per_day(flights: Decimal, passengers_per_flight: Decimal) -> Decimal { return flights * passengers_per_flight; }
+    method flights_per_hour(flights: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return flights / hours; }
+    method on_time_percent(on_time_flights: Decimal, total_flights: Decimal) -> Decimal { require(total_flights != 0, "total_flights must not be zero"); return on_time_flights / total_flights * 100; }
+    method average_delay_minutes(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method size_label(passengers_per_year_millions: Decimal) -> String { if (passengers_per_year_millions >= 50) { return "gigante"; } if (passengers_per_year_millions >= 10) { return "grande"; } if (passengers_per_year_millions >= 1) { return "medio"; } return "pequeno"; }
+}
+
+component GloFyStdAirportsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method flight_per_hour(amount: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return amount / hours; }
+    method flight_per_day(amount: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return amount / days; }
+    method flight_capacity_percent(used: Decimal, capacity: Decimal) -> Decimal { require(capacity != 0, "capacity must not be zero"); return used / capacity * 100; }
+    method average_flight_per_shift(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method flight_capacity_label(percent: Decimal) -> String { if (percent >= 90) { return "critica"; } if (percent >= 70) { return "alta"; } if (percent >= 40) { return "moderada"; } return "baixa"; }
+}
+
+component GloFyStdAirportsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method flight_goal_progress_percent(current: Decimal, goal: Decimal) -> Decimal { require(goal != 0, "goal must not be zero"); return current / goal * 100; }
+    method flight_remaining_to_goal(goal: Decimal, current: Decimal) -> Decimal { return goal - current; }
+    method flight_needed_per_day(remaining: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return remaining / days; }
+    method average_flight_daily_progress(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method flight_goal_reached(current: Decimal, goal: Decimal) -> Bool { return current >= goal; }
+}
+
+component GloFyStdAirportsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method average_flight_score(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method best_flight_score(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for item in values { if (item > best) { best = item; } } return best; }
+    method flight_pass_percent(passed: Decimal, total: Decimal) -> Decimal { require(total != 0, "total must not be zero"); return passed / total * 100; }
+    method flight_review_label(score: Decimal) -> String { if (score >= 90) { return "excelente"; } if (score >= 75) { return "bom"; } if (score >= 60) { return "regular"; } return "fraco"; }
+    method flight_approved(score: Decimal) -> Bool { return score >= 60; }
+}

@@ -1,0 +1,14 @@
+// Banco de dados em poucas linhas: tabela, inserção, busca e soma.
+app database MeuBancoDeDados {
+}
+
+main {
+    set_caller("alice");
+    let dados = MeuBancoDeDados::instantiate();
+    dados.insert("alice", 100);
+    dados.insert("bob", 250);
+    dados.insert("alice", 50);
+    print("rows:", dados.count());
+    print("total:", dados.total());
+    print("alice rows:", dados.find("alice"));
+}

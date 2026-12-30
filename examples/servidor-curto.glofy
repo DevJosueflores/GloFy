@@ -1,0 +1,14 @@
+// Servidor em poucas linhas: rotas, respostas e contagem.
+app server MeuServidor {
+    port: 8080;
+}
+
+main {
+    set_caller("alice");
+    let servidor = MeuServidor::instantiate();
+    print("port:", servidor.port_now());
+    print("GET /:", servidor.handle("/"));
+    servidor.add_route("/sobre", "GloFy: linguagem geral");
+    print("GET /sobre:", servidor.handle("/sobre"));
+    print("requests:", servidor.requests());
+}

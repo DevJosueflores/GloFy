@@ -1,0 +1,8 @@
+[package]
+name = "glofy_std"
+version = "0.6.0"
+edition = "2021"
+description = "GloFy standard library, written from scratch. General-purpose, no dependencies."
+license = "MIT"
+
+[dependencies]

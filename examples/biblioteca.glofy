@@ -1,0 +1,91 @@
+// Biblioteca própria geral: dados, arquivos, rede, tarefas, eventos,
+// coleções, matemática, acesso, inventário de itens únicos e as
+// áreas pesadas — ciência, física/engenharia, quântica simulada,
+// investigação defensiva e hardware simulado.
+use glofy::data;
+use glofy::files;
+use glofy::network;
+use glofy::tasks;
+use glofy::events;
+use glofy::collections;
+use glofy::math;
+use glofy::access;
+use glofy::resource;
+use glofy::science;
+use glofy::physics;
+use glofy::quantum;
+use glofy::security;
+use glofy::hardware;
+
+main {
+    set_caller("alice");
+
+    let dados = GloFyStdTable::instantiate();
+    dados.insert("alice", 100);
+    dados.insert("bob", 250);
+    print("rows:", dados.count());
+    print("data total:", dados.total());
+
+    let arquivos = GloFyStdFiles::instantiate();
+    arquivos.write("notas.txt", "GloFy e linguagem geral");
+    arquivos.write("config.txt", "porta=8080");
+    print("file content:", arquivos.read("notas.txt"));
+    print("files:", arquivos.list());
+
+    let servidor = GloFyStdServer::instantiate(8080);
+    print("GET /:", servidor.handle("/"));
+    servidor.add_route("/status", "online");
+    print("GET /status:", servidor.handle("/status"));
+    print("requests:", servidor.requests());
+
+    let tarefas = GloFyStdTasks::instantiate();
+    tarefas.schedule("backup");
+    tarefas.schedule("relatorio");
+    print("tasks ran:", tarefas.run_all());
+    print("tasks done:", tarefas.done_count());
+
+    let eventos = GloFyStdEventLog::instantiate();
+    eventos.record("sistema iniciado");
+    eventos.record("backup concluido");
+    print("events:", eventos.count());
+    print("last event:", eventos.last());
+
+    let registro = GloFyStdRegistry::instantiate();
+    registro.add(10);
+    registro.add(32);
+    registro.add_to("bob", 100);
+    print("registry total:", registro.total());
+    print("bob value:", registro.value_of("bob"));
+
+    let matematica = GloFyStdMath::instantiate();
+    print("percent:", matematica.percent_of(200, 25));
+
+    let acesso = GloFyStdAccess::instantiate();
+    print("is owner:", acesso.is_owner());
+
+    let inventario = GloFyStdInventory::instantiate("equipamento", 40);
+    print("items:", inventario.count());
+    let item = inventario.take_item(7);
+    print("item taken ids:", item.item_ids());
+    print("items left:", inventario.count());
+
+    let ciencia = GloFyStdScience::instantiate();
+    print("science sqrt:", ciencia.sqrt(144));
+    print("science mean:", ciencia.mean([2, 4, 4, 4, 5, 5, 7, 9]));
+
+    let fisica = GloFyStdPhysics::instantiate();
+    print("rocket delta-v:", fisica.round_to(fisica.rocket_delta_v(300, 1000, 500), 1));
+
+    let qubit = GloFyStdQubit::instantiate(1, 0);
+    qubit.apply_hadamard();
+    print("qubit probability:", qubit.prob_zero());
+
+    let investigacao = GloFyStdInvestigation::instantiate();
+    investigacao.record("sistema iniciado");
+    print("audit chain intact:", investigacao.verify_chain());
+
+    let dispositivo = GloFyStdDevice::instantiate(100);
+    dispositivo.register_set_bit(3);
+    dispositivo.register_set_bit(5);
+    print("device register:", dispositivo.register_value());
+}

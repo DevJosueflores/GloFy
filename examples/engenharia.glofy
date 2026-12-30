@@ -1,0 +1,24 @@
+// Física e engenharia com glofy::physics: projétil, órbita,
+// foguete, estrutura e eletricidade — modelagem e simulação.
+use glofy::physics;
+
+main {
+    let fisica = GloFyStdPhysics::instantiate();
+    print("peso de 10 kg:", fisica.weight(10));
+    print("energia cinetica:", fisica.kinetic_energy(2, 10));
+    print("alcance do projetil:", fisica.round_to(fisica.projectile_range(20, 45), 2));
+    print("altura do projetil:", fisica.round_to(fisica.projectile_height(20, 45), 2));
+
+    // Órbita baixa da Terra: mu em km3/s2, raio em km.
+    print("velocidade orbital:", fisica.round_to(fisica.orbital_velocity(398600, 6771), 3));
+    print("periodo orbital:", fisica.round_to(fisica.orbital_period(398600, 6771), 0));
+
+    // Foguete: impulso específico 300 s, massa cai de 1000 para 500.
+    print("delta-v do foguete:", fisica.round_to(fisica.rocket_delta_v(300, 1000, 500), 1));
+    print("empuxo:", fisica.thrust(10, 3000));
+
+    print("tensao na estrutura:", fisica.stress(10000, 0.01));
+    print("fator de seguranca:", fisica.safety_factor(400, 100));
+    print("resistencia em paralelo:", fisica.parallel_resistance(6, 3));
+    print("potencia eletrica:", fisica.electric_power(12, 2));
+}

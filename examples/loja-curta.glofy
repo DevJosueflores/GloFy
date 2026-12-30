@@ -1,0 +1,17 @@
+// Loja completa em poucas linhas, usando a biblioteca própria.
+use glofy::resource;
+
+app shop MinhaLoja {
+    price: 50;
+    stock: 10;
+}
+
+main {
+    set_caller("alice");
+    let conta = GloFyStdAccount::instantiate("saldo", 1000);
+    let loja = MinhaLoja::instantiate();
+    let estoque = loja.buy(conta.withdraw(50));
+    print("stock left:", estoque);
+    print("shop revenue:", loja.revenue());
+    print("account balance:", conta.balance());
+}

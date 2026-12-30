@@ -1,0 +1,44 @@
+<!-- Fragmento: playground. Incluir no index.html na ordem desejada;
+     o script playground.js fica na raiz do site (mesma pasta do index.html). -->
+<section id="playground" data-busca="playground testar codigo navegador editor executar online experimentar fibonacci">
+<h2>Playground — programe GloFy aqui no navegador</h2>
+<p>Escreva código GloFy, clique em <strong>Executar</strong> (ou aperte Ctrl+Enter) e veja a saída na hora. O programa roda de verdade, aqui mesmo no seu navegador, sem servidor: um interpretador executa o seu código linha a linha.</p>
+<div class="callout"><strong>Subconjunto educacional, com honestidade:</strong> o playground executa o núcleo da linguagem — <code>main</code>, <code>let</code> e atribuição, <code>print</code>, <code>if/else</code>, <code>while</code>, <code>for ... in range(...)</code> e em listas, <code>fn</code> com recursão, listas e mapas básicos, texto com <code>len/upper/lower/split/contains</code> e todos os operadores, com decimal exato (<code>0.1 + 0.2 = 0.3</code>). Componentes, <code>app bank/shop/...</code>, <code>use glofy::...</code>, <code>Store/Parcel</code> e a biblioteca completa são a GloFy inteira: rode com <code>glofy run programa.glofy</code> ou compile o executável nativo com <code>glofy native programa.glofy -o programa</code>. Se você usar um recurso completo aqui, o playground avisa em vez de fingir que rodou.</div>
+
+<p class="muted">Exemplos prontos — clique, execute e depois mude os valores:</p>
+<div class="actions" style="margin:0 0 14px">
+<button class="btn ghost" type="button" data-glofy-example="ola">Olá, GloFy</button>
+<button class="btn ghost" type="button" data-glofy-example="soma">Soma e decimal exato</button>
+<button class="btn ghost" type="button" data-glofy-example="fibonacci">Fibonacci recursivo</button>
+<button class="btn ghost" type="button" data-glofy-example="listas">Listas e mapas</button>
+<button class="btn ghost" type="button" data-glofy-example="texto">Texto e decisão</button>
+</div>
+
+<div class="code">
+<div class="code-head"><span>playground.glofy — seu código</span><button class="btn" id="glofy-run" type="button" style="padding:8px 18px">Executar ▶</button></div>
+<textarea id="glofy-editor" spellcheck="false" aria-label="Editor de código GloFy" style="display:block;width:100%;min-height:300px;resize:vertical;border:0;outline:0;background:var(--code);color:#ececf2;padding:18px;font:14px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;tab-size:4">fn fib(n: Decimal) -&gt; Decimal {
+    if (n &lt; 2) {
+        return n;
+    }
+    return fib(n - 1) + fib(n - 2);
+}
+
+main {
+    for i in range(11) {
+        print("fib(" + text(i) + ") =", fib(i));
+    }
+}
+</textarea>
+</div>
+
+<div class="code">
+<div class="code-head"><span>saída do programa</span></div>
+<pre id="glofy-output" aria-live="polite">(clique em Executar para rodar o programa)</pre>
+</div>
+
+<div class="grid2">
+<div class="card"><h3>O que dá para treinar aqui</h3><p>Variáveis e contas com decimal exato, decisões, repetições, funções e recursão, listas, mapas e texto — exatamente as Lições 1 a 7 da trilha Aprenda GloFy. Erros mostram a linha e a regra quebrada, em português e inglês, como no compilador.</p></div>
+<div class="card"><h3>Do playground para o sistema completo</h3><p>Quando o programa crescer, salve o mesmo código em um arquivo <code>.glofy</code>: <code>glofy check</code> valida, <code>glofy run</code> executa a linguagem completa (componentes, biblioteca, recursos seguros) e <code>glofy native</code> gera o executável. A sintaxe que você treinou aqui é a mesma, sem tradução.</p></div>
+</div>
+</section>
+<script src="playground.js"></script>

@@ -1,0 +1,3 @@
+[workspace]
+members = ["toolchain", "lib/glofy_std"]
+resolver = "2"

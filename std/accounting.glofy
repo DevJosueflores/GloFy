@@ -1,0 +1,13 @@
+// glofy::accounting — contabilidade e balanco, proprio GloFy, do zero.
+component GloFyStdAccounting {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method assets_total(assets: List<Decimal>) -> Decimal { let total = 0; for item in assets { total = total + item; } return total; }
+    method liabilities_total(liabilities: List<Decimal>) -> Decimal { let total = 0; let i = 0; while (i < liabilities.len()) { total = total + liabilities.get(i); i = i + 1; } return total; }
+    method equity(assets: Decimal, liabilities: Decimal) -> Decimal { return assets - liabilities; }
+    method profit(revenue: Decimal, expenses: Decimal) -> Decimal { return revenue - expenses; }
+    method profit_margin(profit: Decimal, revenue: Decimal) -> Decimal { require(revenue != 0, "revenue must not be zero"); return profit / revenue * 100; }
+    method expense_ratio(expenses: Decimal, revenue: Decimal) -> Decimal { require(revenue != 0, "revenue must not be zero"); return expenses * 100 / revenue; }
+    method current_ratio(current_assets: Decimal, current_liabilities: Decimal) -> Decimal { require(current_liabilities != 0, "current_liabilities must not be zero"); return current_assets / current_liabilities; }
+    method result_label(profit: Decimal) -> String { if (profit >= 100000) { return "excelente"; } if (profit >= 10000) { return "positivo"; } if (profit >= 0) { return "equilibrio"; } return "negativo"; }
+}

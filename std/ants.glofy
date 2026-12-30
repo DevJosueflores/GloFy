@@ -1,0 +1,37 @@
+// glofy::ants — formigas sociais organizadas, proprio GloFy, do zero.
+component GloFyStdAnts {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_colony_thousand(colony_thousand_per_unit: Decimal, unit_count: Decimal) -> Decimal { return colony_thousand_per_unit * unit_count; }
+    method average_colony_thousand(colony_thousand_readings: List<Decimal>) -> Decimal { require(colony_thousand_readings.len() > 0, "list must not be empty"); let total = 0; for entry in colony_thousand_readings { total = total + entry; } return total / colony_thousand_readings.len(); }
+    method colony_thousand_percent_of_reference(current_colony_thousand: Decimal, reference_colony_thousand: Decimal) -> Decimal { require(reference_colony_thousand != 0, "reference must not be zero"); return current_colony_thousand / reference_colony_thousand * 100; }
+    method colony_thousand_label(value: Decimal) -> String { if (value >= 500) { return "alta"; } if (value >= 100) { return "moderada"; } if (value >= 20) { return "baixa"; } return "minima"; }
+    method ants_from_thousand(value: Decimal) -> Decimal { return value * 1000; }
+}
+component GloFyStdAntsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method colony_thousand_per_day(total_colony_thousand: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return total_colony_thousand / days; }
+    method colony_thousand_change_percent(previous_colony_thousand: Decimal, current_colony_thousand: Decimal) -> Decimal { require(previous_colony_thousand != 0, "previous must not be zero"); return (current_colony_thousand - previous_colony_thousand) / previous_colony_thousand * 100; }
+    method average_daily_colony_thousand(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method colony_thousand_rate_label(rate: Decimal) -> String { if (rate >= 50) { return "alta"; } if (rate >= 10) { return "moderada"; } if (rate >= 2) { return "baixa"; } return "minima"; }
+    method rate_meets_reference(rate: Decimal, reference_rate: Decimal) -> Bool { return rate >= reference_rate; }
+}
+component GloFyStdAntsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_colony_thousand: Decimal, goal_colony_thousand: Decimal) -> Decimal { require(goal_colony_thousand != 0, "goal must not be zero"); return current_colony_thousand / goal_colony_thousand * 100; }
+    method remaining_colony_thousand(goal_colony_thousand: Decimal, current_colony_thousand: Decimal) -> Decimal { return goal_colony_thousand - current_colony_thousand; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_colony_thousand: Decimal, goal_colony_thousand: Decimal) -> Bool { return current_colony_thousand >= goal_colony_thousand; }
+}
+component GloFyStdAntsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_colony_thousand(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method colony_thousand_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method colony_thousand_range(highest_colony_thousand: Decimal, lowest_colony_thousand: Decimal) -> Decimal { return highest_colony_thousand - lowest_colony_thousand; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 500) { return "alta"; } if (average_value >= 100) { return "moderada"; } if (average_value >= 20) { return "baixa"; } return "minima"; }
+    method matches_place(place_name: String, expected_name: String) -> Bool { return place_name.trim().lower() == expected_name.trim().lower(); }
+}

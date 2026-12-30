@@ -1,0 +1,29 @@
+// Hardware simulado com glofy::hardware: pinos, PWM, registrador
+// de bits, watchdog e sensor — lógica embarcada testável antes
+// do hardware real.
+use glofy::hardware;
+
+main {
+    let dispositivo = GloFyStdDevice::instantiate(100);
+    dispositivo.pin_write("LED", 1);
+    print("pino LED:", dispositivo.pin_read("LED"));
+    dispositivo.pwm_write("MOTOR", 75);
+    print("pwm do motor:", dispositivo.pwm_read("MOTOR"));
+
+    dispositivo.register_set_bit(3);
+    dispositivo.register_set_bit(5);
+    print("registrador:", dispositivo.register_value());
+    print("bit 3 ligado:", dispositivo.register_test_bit(3));
+    dispositivo.register_clear_bit(3);
+    print("registrador apos limpar:", dispositivo.register_value());
+
+    dispositivo.sensor_record(20);
+    dispositivo.sensor_record(22);
+    dispositivo.sensor_record(24);
+    print("media do sensor:", dispositivo.sensor_average());
+
+    print("watchdog ok:", dispositivo.tick(50));
+    dispositivo.feed_watchdog();
+    print("watchdog apos alimentar:", dispositivo.tick(50));
+    print("watchdog estourado:", dispositivo.tick(200));
+}

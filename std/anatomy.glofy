@@ -1,0 +1,13 @@
+// glofy::anatomy — corpo humano e medidas, proprio GloFy, do zero.
+component GloFyStdAnatomy {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method body_mass_index(weight_kg: Decimal, height_m: Decimal) -> Decimal { require(height_m > 0, "height must be positive"); return weight_kg / (height_m * height_m); }
+    method bmi_label(bmi: Decimal) -> String { if (bmi >= 30) { return "obesidade"; } if (bmi >= 25) { return "sobrepeso"; } if (bmi >= 18.5) { return "saudavel"; } return "abaixo do peso"; }
+    method heartbeats_per_day(beats_per_minute: Decimal) -> Decimal { return beats_per_minute * 1440; }
+    method breaths_per_hour(breaths_per_minute: Decimal) -> Decimal { return breaths_per_minute * 60; }
+    method body_water_kg(weight_kg: Decimal, percent: Decimal) -> Decimal { return weight_kg * percent / 100; }
+    method height_difference_cm(taller_cm: Decimal, shorter_cm: Decimal) -> Decimal { return taller_cm - shorter_cm; }
+    method height_cm(height_m: Decimal) -> Decimal { return height_m * 100; }
+    method normal_temperature(celsius: Decimal) -> Bool { return celsius >= 36.1 && celsius <= 37.2; }
+}

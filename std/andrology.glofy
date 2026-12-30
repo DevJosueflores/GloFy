@@ -1,0 +1,37 @@
+// glofy::andrology — andrologia e exames hormonais, proprio GloFy, do zero.
+component GloFyStdAndrology {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_hormone_tests(hormone_tests_per_case: Decimal, case_count: Decimal) -> Decimal { return hormone_tests_per_case * case_count; }
+    method average_hormone_tests(hormone_tests_readings: List<Decimal>) -> Decimal { require(hormone_tests_readings.len() > 0, "list must not be empty"); let total = 0; for entry in hormone_tests_readings { total = total + entry; } return total / hormone_tests_readings.len(); }
+    method hormone_tests_percent_of_target(current_hormone_tests: Decimal, target_hormone_tests: Decimal) -> Decimal { require(target_hormone_tests != 0, "target must not be zero"); return current_hormone_tests / target_hormone_tests * 100; }
+    method hormone_tests_label(value: Decimal) -> String { if (value >= 60) { return "alta"; } if (value >= 30) { return "moderada"; } if (value >= 15) { return "baixa"; } return "minima"; }
+    method monthly_hormone_tests(hormone_tests_value: Decimal) -> Decimal { return hormone_tests_value * 30; }
+}
+component GloFyStdAndrologyRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method hormone_tests_per_hour(total_hormone_tests: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_hormone_tests / hours; }
+    method hormone_tests_change_percent(previous_hormone_tests: Decimal, current_hormone_tests: Decimal) -> Decimal { require(previous_hormone_tests != 0, "previous must not be zero"); return (current_hormone_tests - previous_hormone_tests) / previous_hormone_tests * 100; }
+    method average_daily_hormone_tests(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method hormone_tests_rate_label(rate: Decimal) -> String { if (rate >= 15) { return "alta"; } if (rate >= 7.5) { return "moderada"; } if (rate >= 3) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdAndrologyGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_hormone_tests: Decimal, goal_hormone_tests: Decimal) -> Decimal { require(goal_hormone_tests != 0, "goal must not be zero"); return current_hormone_tests / goal_hormone_tests * 100; }
+    method remaining_hormone_tests(goal_hormone_tests: Decimal, current_hormone_tests: Decimal) -> Decimal { return goal_hormone_tests - current_hormone_tests; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_hormone_tests: Decimal, goal_hormone_tests: Decimal) -> Bool { return current_hormone_tests >= goal_hormone_tests; }
+}
+component GloFyStdAndrologyReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_hormone_tests(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method hormone_tests_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method hormone_tests_range(highest_hormone_tests: Decimal, lowest_hormone_tests: Decimal) -> Decimal { return highest_hormone_tests - lowest_hormone_tests; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 60) { return "alta"; } if (average_value >= 30) { return "moderada"; } if (average_value >= 15) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

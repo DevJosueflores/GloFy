@@ -1,0 +1,26 @@
+// Investigação defensiva com glofy::security: impressão digital,
+// diário de auditoria encadeado, bloqueio por falhas e anomalia.
+use glofy::security;
+
+main {
+    let investigacao = GloFyStdInvestigation::instantiate();
+    let impressao = investigacao.fingerprint("relatorio do sistema");
+    print("impressao digital:", impressao);
+    print("confere:", investigacao.checksum_matches("relatorio do sistema", impressao));
+    print("adulterado confere:", investigacao.checksum_matches("relatorio adulterado", impressao));
+
+    investigacao.record("login do administrador");
+    investigacao.record("backup concluido");
+    investigacao.record("configuracao alterada");
+    print("registros no diario:", investigacao.count());
+    print("cadeia integra:", investigacao.verify_chain());
+
+    investigacao.note_failed_login("invasor");
+    investigacao.note_failed_login("invasor");
+    investigacao.note_failed_login("invasor");
+    print("falhas de login:", investigacao.failed_logins("invasor"));
+    print("bloqueado:", investigacao.is_locked("invasor", 3));
+
+    let serie = [10, 11, 10, 12, 11, 10, 90];
+    print("anomalias na serie:", investigacao.anomalies(serie, 2));
+}

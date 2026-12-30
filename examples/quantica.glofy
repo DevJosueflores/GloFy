@@ -1,0 +1,20 @@
+// Computação quântica simulada com glofy::quantum: qubit em
+// superposição e par emaranhado de Bell. Simulação honesta em
+// computador comum, não hardware quântico real.
+use glofy::quantum;
+
+main {
+    let qubit = GloFyStdQubit::instantiate(1, 0);
+    qubit.apply_hadamard();
+    print("probabilidade 0:", qubit.prob_zero());
+    print("probabilidade 1:", qubit.prob_one());
+    print("medicao do qubit:", qubit.measure(0.7));
+
+    let par = GloFyStdBellPair::instantiate();
+    par.apply_hadamard_first();
+    par.apply_cnot();
+    print("probabilidade 00:", par.prob_00());
+    print("probabilidade 11:", par.prob_11());
+    print("emaranhado:", par.is_entangled());
+    print("medicao do par:", par.measure(0.8));
+}

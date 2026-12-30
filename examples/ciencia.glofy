@@ -1,0 +1,22 @@
+// Ciência e estatística com a biblioteca própria glofy::science.
+use glofy::science;
+
+main {
+    let ciencia = GloFyStdScience::instantiate();
+    print("raiz de 144:", ciencia.round_to(ciencia.sqrt(144), 6));
+    print("ln de e:", ciencia.round_to(ciencia.ln(ciencia.euler()), 6));
+    print("seno de pi/2:", ciencia.round_to(ciencia.sin(ciencia.div_to(ciencia.pi(), 2)), 6));
+
+    let dados = [2, 4, 4, 4, 5, 5, 7, 9];
+    print("media:", ciencia.mean(dados));
+    print("variancia:", ciencia.variance(dados));
+    print("desvio padrao:", ciencia.round_to(ciencia.stddev(dados), 6));
+    print("mediana:", ciencia.median(dados));
+
+    let xs = [1, 2, 3, 4];
+    let ys = [2, 4, 6, 8];
+    print("inclinacao:", ciencia.slope(xs, ys));
+    print("intercepto:", ciencia.intercept(xs, ys));
+    print("correlacao:", ciencia.round_to(ciencia.correlation(xs, ys), 6));
+    print("norma do vetor:", ciencia.round_to(ciencia.norm([3, 4]), 6));
+}

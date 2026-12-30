@@ -1,0 +1,27 @@
+// glofy::access — controle de acesso declarativo próprio GloFy.
+component GloFyStdAccess {
+    state {
+        owner: String,
+        admin: String,
+    }
+
+    init() -> Component {
+        return instantiate(Self {
+            owner: caller(),
+            admin: caller(),
+        });
+    }
+
+    #[only(owner)]
+    method set_admin(who: String) {
+        self.admin = who;
+    }
+
+    method is_admin() -> Bool {
+        return caller() == self.admin;
+    }
+
+    method is_owner() -> Bool {
+        return caller() == self.owner;
+    }
+}

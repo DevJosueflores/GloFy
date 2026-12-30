@@ -1,0 +1,37 @@
+// glofy::adulteducation — educacao de adultos e alunos formados, proprio GloFy, do zero.
+component GloFyStdAdulteducation {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_graduates(graduates_per_period: Decimal, period_count: Decimal) -> Decimal { return graduates_per_period * period_count; }
+    method average_graduates(graduates_readings: List<Decimal>) -> Decimal { require(graduates_readings.len() > 0, "list must not be empty"); let total = 0; for entry in graduates_readings { total = total + entry; } return total / graduates_readings.len(); }
+    method graduates_percent_of_target(current_graduates: Decimal, target_graduates: Decimal) -> Decimal { require(target_graduates != 0, "target must not be zero"); return current_graduates / target_graduates * 100; }
+    method graduates_label(value: Decimal) -> String { if (value >= 240) { return "alta"; } if (value >= 120) { return "moderada"; } if (value >= 60) { return "baixa"; } return "minima"; }
+    method annual_graduates(graduates_value: Decimal) -> Decimal { return graduates_value * 12; }
+}
+component GloFyStdAdulteducationRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method graduates_per_hour(total_graduates: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_graduates / hours; }
+    method graduates_change_percent(previous_graduates: Decimal, current_graduates: Decimal) -> Decimal { require(previous_graduates != 0, "previous must not be zero"); return (current_graduates - previous_graduates) / previous_graduates * 100; }
+    method average_daily_graduates(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method graduates_rate_label(rate: Decimal) -> String { if (rate >= 60) { return "alta"; } if (rate >= 30) { return "moderada"; } if (rate >= 12) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdAdulteducationGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_graduates: Decimal, goal_graduates: Decimal) -> Decimal { require(goal_graduates != 0, "goal must not be zero"); return current_graduates / goal_graduates * 100; }
+    method remaining_graduates(goal_graduates: Decimal, current_graduates: Decimal) -> Decimal { return goal_graduates - current_graduates; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_graduates: Decimal, goal_graduates: Decimal) -> Bool { return current_graduates >= goal_graduates; }
+}
+component GloFyStdAdulteducationReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_graduates(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method graduates_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method graduates_range(highest_graduates: Decimal, lowest_graduates: Decimal) -> Decimal { return highest_graduates - lowest_graduates; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 240) { return "alta"; } if (average_value >= 120) { return "moderada"; } if (average_value >= 60) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

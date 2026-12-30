@@ -1,0 +1,274 @@
+// Nucleo da GloFy IDE Pro, escrito na linguagem GloFy mesmo.
+// Depurador, terminal, inteligencia de codigo, colaboracao e loja de
+// plugins: a logica mora aqui, em .glofy. O navegador e so a casca
+// visual da IDE. Criada pelo Desenvolvedor Josue Flores em 29/12/2026.
+
+// ---------- Depurador passo a passo ----------
+component Depurador {
+    state {
+        breakpoints: Map<Bool>,
+        passo: Decimal,
+        total_passos: Decimal,
+        linha_atual: Decimal,
+    }
+
+    event BreakpointMarcado(linha: Decimal);
+    event PassoExecutado(passo: Decimal, linha: Decimal);
+
+    init(total: Decimal) -> Component {
+        return instantiate(Self {
+            breakpoints: map(),
+            passo: 0,
+            total_passos: total,
+            linha_atual: 0,
+        });
+    }
+
+    method marcar_breakpoint(linha: Decimal) {
+        require(linha > 0, "linha invalida | invalid line");
+        self.breakpoints.put(text(linha), true);
+        emit BreakpointMarcado(linha);
+    }
+
+    method tem_breakpoint(linha: Decimal) -> Bool {
+        return self.breakpoints.has(text(linha));
+    }
+
+    method avancar(linha: Decimal) -> Decimal {
+        require(self.passo < self.total_passos, "fim da trilha | end of trace");
+        self.passo = self.passo + 1;
+        self.linha_atual = linha;
+        emit PassoExecutado(self.passo, linha);
+        return self.passo;
+    }
+
+    method voltar() -> Decimal {
+        require(self.passo > 0, "ja esta no comeco | already at start");
+        self.passo = self.passo - 1;
+        return self.passo;
+    }
+
+    method posicao() -> String {
+        return "passo " + text(self.passo) + "/" + text(self.total_passos) +
+               " linha " + text(self.linha_atual);
+    }
+}
+
+// ---------- Terminal da IDE ----------
+component TerminalIDE {
+    state {
+        historico: List<String>,
+        comandos: Decimal,
+    }
+
+    init() -> Component {
+        return instantiate(Self {
+            historico: [],
+            comandos: 0,
+        });
+    }
+
+    method classificar(comando: String) -> String {
+        self.historico.push(comando);
+        self.comandos = self.comandos + 1;
+        if (comando.starts_with("glofy run")) {
+            return "executar programa";
+        } else if (comando.starts_with("glofy check")) {
+            return "checar programa";
+        } else if (comando.starts_with("glofy native")) {
+            return "compilar Linux ELF";
+        } else if (comando.starts_with("glofy windows")) {
+            return "compilar Windows .exe";
+        } else if (comando == "ls") {
+            return "listar arquivos";
+        } else if (comando == "help") {
+            return "ajuda";
+        } else {
+            return "comando nao reconhecido";
+        }
+    }
+
+    method total_comandos() -> Decimal {
+        return self.comandos;
+    }
+}
+
+// ---------- Inteligencia de codigo do projeto ----------
+component InteligenciaCodigo {
+    state {
+        simbolos: Map<String>,
+        diagnosticos: List<String>,
+    }
+
+    event Diagnostico(mensagem: String);
+
+    init() -> Component {
+        return instantiate(Self {
+            simbolos: map(),
+            diagnosticos: [],
+        });
+    }
+
+    method registrar_simbolo(nome: String, onde: String) {
+        if (self.simbolos.has(nome)) {
+            let aviso = "aviso: '" + nome + "' definido de novo (ja existe em " +
+                        self.simbolos.get(nome) + ")";
+            self.diagnosticos.push(aviso);
+            emit Diagnostico(aviso);
+        } else {
+            self.simbolos.put(nome, onde);
+        }
+    }
+
+    method conferir_chamada(nome: String) -> Bool {
+        if (self.simbolos.has(nome)) {
+            return true;
+        }
+        let erro = "erro: funcao '" + nome + "' chamada mas nao definida no projeto";
+        self.diagnosticos.push(erro);
+        emit Diagnostico(erro);
+        return false;
+    }
+
+    method definicao(nome: String) -> String {
+        return self.simbolos.get(nome);
+    }
+
+    method total_simbolos() -> Decimal {
+        return self.simbolos.len();
+    }
+
+    method total_diagnosticos() -> Decimal {
+        return self.diagnosticos.len();
+    }
+}
+
+// ---------- Colaboracao ----------
+component Colaboracao {
+    state {
+        presentes: Map<String>,
+        comentarios: List<String>,
+        sincronizar: Bool,
+    }
+
+    event Entrou(nome: String);
+    event Comentou(nome: String, onde: String);
+
+    init() -> Component {
+        return instantiate(Self {
+            presentes: map(),
+            comentarios: [],
+            sincronizar: true,
+        });
+    }
+
+    method entrar(nome: String, arquivo: String) {
+        self.presentes.put(nome, arquivo);
+        emit Entrou(nome);
+    }
+
+    method comentar(nome: String, arquivo: String, linha: Decimal, texto: String) {
+        require(texto.len() > 0, "comentario vazio | empty comment");
+        let onde = arquivo + ":" + text(linha);
+        self.comentarios.push(nome + " em " + onde + " — " + texto);
+        emit Comentou(nome, onde);
+    }
+
+    method total_presentes() -> Decimal {
+        return self.presentes.len();
+    }
+
+    method total_comentarios() -> Decimal {
+        return self.comentarios.len();
+    }
+}
+
+// ---------- Loja de plugins ----------
+component LojaPlugins {
+    state {
+        catalogo: Map<String>,
+        instalados: Map<Bool>,
+    }
+
+    event PluginInstalado(nome: String);
+
+    init() -> Component {
+        return instantiate(Self {
+            catalogo: map(),
+            instalados: map(),
+        });
+    }
+
+    method publicar(nome: String, descricao: String) {
+        self.catalogo.put(nome, descricao);
+    }
+
+    method instalar(nome: String) {
+        require(self.catalogo.has(nome), "plugin nao esta no catalogo | unknown plugin");
+        self.instalados.put(nome, true);
+        emit PluginInstalado(nome);
+    }
+
+    method desinstalar(nome: String) {
+        self.instalados.put(nome, false);
+    }
+
+    method esta_instalado(nome: String) -> Bool {
+        if (self.instalados.has(nome)) {
+            return self.instalados.get(nome);
+        }
+        return false;
+    }
+
+    method total_catalogo() -> Decimal {
+        return self.catalogo.len();
+    }
+}
+
+main {
+    print("== Nucleo da GloFy IDE Pro em GloFy ==");
+
+    let depurador = Depurador::instantiate(8);
+    depurador.marcar_breakpoint(5);
+    depurador.avancar(3);
+    depurador.avancar(4);
+    depurador.avancar(5);
+    print("depurador:", depurador.posicao());
+    print("breakpoint na linha 5:", depurador.tem_breakpoint(5));
+    depurador.voltar();
+    print("depurador apos voltar:", depurador.posicao());
+
+    let terminal = TerminalIDE::instantiate();
+    print("terminal:", terminal.classificar("glofy run votacao.glofy"));
+    print("terminal:", terminal.classificar("glofy windows votacao.glofy"));
+    print("terminal:", terminal.classificar("ls"));
+    print("comandos no historico:", terminal.total_comandos());
+
+    let intel = InteligenciaCodigo::instantiate();
+    intel.registrar_simbolo("votar", "votacao.glofy:40");
+    intel.registrar_simbolo("apurar", "votacao.glofy:55");
+    intel.registrar_simbolo("votar", "copia.glofy:10");
+    print("simbolos:", intel.total_simbolos());
+    print("definicao de votar:", intel.definicao("votar"));
+    print("chamada apurar ok:", intel.conferir_chamada("apurar"));
+    print("chamada inexistente ok:", intel.conferir_chamada("nao_existe"));
+    print("diagnosticos:", intel.total_diagnosticos());
+
+    let collab = Colaboracao::instantiate();
+    collab.entrar("Joe", "meu-programa.glofy");
+    collab.entrar("Parceiro", "votacao.glofy");
+    collab.comentar("Joe", "meu-programa.glofy", 4, "conferir este laco");
+    print("presentes:", collab.total_presentes());
+    print("comentarios:", collab.total_comentarios());
+
+    let loja = LojaPlugins::instantiate();
+    loja.publicar("minificador", "Remove comentarios e linhas vazias");
+    loja.publicar("calculadora", "Decimal exato da GloFy");
+    loja.publicar("pomodoro", "Foco de 25 minutos");
+    loja.instalar("minificador");
+    loja.instalar("calculadora");
+    loja.desinstalar("calculadora");
+    print("catalogo da loja:", loja.total_catalogo());
+    print("minificador instalado:", loja.esta_instalado("minificador"));
+    print("calculadora instalada:", loja.esta_instalado("calculadora"));
+}

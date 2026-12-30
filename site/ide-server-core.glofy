@@ -1,0 +1,98 @@
+// Nucleo do servidor da GloFy IDE, escrito na linguagem GloFy mesmo.
+// Conta, projetos salvos, colaboracao entre computadores, loja de
+// plugins e compilacao: as regras moram aqui, em .glofy. O servidor
+// local e so a casca que guarda dados e chama o compilador real.
+// Criada pelo Desenvolvedor Josue Flores em 29/12/2026.
+
+component ContaIDE {
+    state {
+        nome: String,
+        projetos: Decimal,
+        plugins_publicados: Decimal,
+    }
+    event ProjetoSalvo(nome: String);
+    event PluginPublicado(nome: String);
+    init(nome: String) -> Component {
+        require(nome.len() >= 3, "nome curto demais | name too short");
+        return instantiate(Self { nome: nome, projetos: 0, plugins_publicados: 0 });
+    }
+    method salvar_projeto(nome: String) -> Decimal {
+        require(nome.len() > 0, "projeto sem nome | unnamed project");
+        self.projetos = self.projetos + 1;
+        emit ProjetoSalvo(nome);
+        return self.projetos;
+    }
+    method publicar_plugin(nome: String) -> Decimal {
+        require(nome.len() > 0, "plugin sem nome | unnamed plugin");
+        self.plugins_publicados = self.plugins_publicados + 1;
+        emit PluginPublicado(nome);
+        return self.plugins_publicados;
+    }
+}
+
+component SalaColaboracao {
+    state {
+        presentes: Map<Bool>,
+        versao: Decimal,
+        comentarios: Decimal,
+    }
+    event EntrouNaSala(quem: String);
+    event CodigoAtualizado(versao: Decimal);
+    init() -> Component {
+        return instantiate(Self { presentes: map(), versao: 0, comentarios: 0 });
+    }
+    method entrar(quem: String) -> Decimal {
+        self.presentes.put(quem, true);
+        emit EntrouNaSala(quem);
+        return self.presentes.len();
+    }
+    method atualizar_codigo() -> Decimal {
+        self.versao = self.versao + 1;
+        emit CodigoAtualizado(self.versao);
+        return self.versao;
+    }
+    method comentar() -> Decimal {
+        self.comentarios = self.comentarios + 1;
+        return self.comentarios;
+    }
+}
+
+component LojaServidor {
+    state {
+        catalogo: Map<Decimal>,
+        instalacoes: Decimal,
+    }
+    init() -> Component {
+        return instantiate(Self { catalogo: map(), instalacoes: 0 });
+    }
+    method publicar(nome: String) {
+        require(self.catalogo.has(nome) == false, "plugin ja existe | plugin exists");
+        self.catalogo.put(nome, 0);
+    }
+    method instalar(nome: String) -> Decimal {
+        require(self.catalogo.has(nome), "plugin nao encontrado | plugin not found");
+        self.instalacoes = self.instalacoes + 1;
+        self.catalogo.put(nome, self.catalogo.get(nome) + 1);
+        return self.catalogo.get(nome);
+    }
+}
+
+fn alvo_valido(alvo: String) -> Bool {
+    return alvo == "run" || alvo == "check" || alvo == "native" || alvo == "windows";
+}
+
+main {
+    let conta = ContaIDE::instantiate("joe");
+    print("projetos salvos:", conta.salvar_projeto("votacao"));
+    print("plugins publicados:", conta.publicar_plugin("formatador-pro"));
+    let sala = SalaColaboracao::instantiate();
+    print("presentes na sala:", sala.entrar("joe"));
+    print("presentes na sala:", sala.entrar("ana"));
+    print("versao do codigo:", sala.atualizar_codigo());
+    print("comentarios:", sala.comentar());
+    let loja = LojaServidor::instantiate();
+    loja.publicar("formatador-pro");
+    print("instalacoes do plugin:", loja.instalar("formatador-pro"));
+    print("alvo windows valido:", alvo_valido("windows"));
+    print("alvo invalido barrado:", alvo_valido("apagar-tudo") == false);
+}

@@ -1,0 +1,13 @@
+// glofy::agriculture — agricultura, plantio e colheita, proprio GloFy, do zero.
+component GloFyStdAgriculture {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method field_area_ha(length_m: Decimal, width_m: Decimal) -> Decimal { return length_m * width_m * 0.0001; }
+    method expected_yield_kg(area_ha: Decimal, kg_per_ha: Decimal) -> Decimal { return area_ha * kg_per_ha; }
+    method yield_per_ha(harvest_kg: Decimal, area_ha: Decimal) -> Decimal { require(area_ha > 0, "area_ha must be positive"); return harvest_kg / area_ha; }
+    method seed_bags_needed(area_ha: Decimal, ha_per_bag: Decimal) -> Decimal { require(ha_per_bag > 0, "ha_per_bag must be positive"); let full = (area_ha - area_ha % ha_per_bag) / ha_per_bag; if (area_ha % ha_per_bag > 0) { return full + 1; } return full; }
+    method irrigation_liters(area_ha: Decimal, liters_per_ha: Decimal) -> Decimal { return area_ha * liters_per_ha; }
+    method germination_percent(sprouted: Decimal, planted: Decimal) -> Decimal { require(planted != 0, "planted must not be zero"); return sprouted / planted * 100; }
+    method harvest_label(kg_per_ha: Decimal) -> String { if (kg_per_ha >= 5000) { return "excelente"; } if (kg_per_ha >= 3000) { return "boa"; } if (kg_per_ha >= 1500) { return "regular"; } return "fraca"; }
+    method profit(revenue: Decimal, costs: Decimal) -> Decimal { return revenue - costs; }
+}

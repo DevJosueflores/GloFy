@@ -1,0 +1,16 @@
+// Automação em poucas linhas: fila de tarefas em ordem.
+app automation MinhaAutomacao {
+}
+
+main {
+    set_caller("alice");
+    let automacao = MinhaAutomacao::instantiate();
+    automacao.schedule("backup");
+    automacao.schedule("relatorio");
+    automacao.schedule("limpeza");
+    print("pending:", automacao.pending());
+    print("ran:", automacao.run_next());
+    print("ran:", automacao.run_next());
+    print("done:", automacao.done_count());
+    print("pending:", automacao.pending());
+}

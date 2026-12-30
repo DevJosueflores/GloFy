@@ -1,0 +1,37 @@
+// glofy::altimeters — altimetros e altitude indicada, proprio GloFy, do zero.
+component GloFyStdAltimeters {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_meters(meters_per_unit: Decimal, unit_count: Decimal) -> Decimal { return meters_per_unit * unit_count; }
+    method average_meters(meters_readings: List<Decimal>) -> Decimal { require(meters_readings.len() > 0, "list must not be empty"); let total = 0; for entry in meters_readings { total = total + entry; } return total / meters_readings.len(); }
+    method meters_percent_of_target(current_meters: Decimal, target_meters: Decimal) -> Decimal { require(target_meters != 0, "target must not be zero"); return current_meters / target_meters * 100; }
+    method meters_label(value: Decimal) -> String { if (value >= 10000) { return "alta"; } if (value >= 5000) { return "moderada"; } if (value >= 2000) { return "baixa"; } return "minima"; }
+    method meters_loss_estimate(meters_value: Decimal) -> Decimal { return meters_value * 0.005; }
+}
+component GloFyStdAltimetersRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method meters_per_hour(total_meters: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_meters / hours; }
+    method meters_change_percent(previous_meters: Decimal, current_meters: Decimal) -> Decimal { require(previous_meters != 0, "previous must not be zero"); return (current_meters - previous_meters) / previous_meters * 100; }
+    method average_daily_meters(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method meters_rate_label(rate: Decimal) -> String { if (rate >= 1000) { return "alta"; } if (rate >= 500) { return "moderada"; } if (rate >= 200) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdAltimetersGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_meters: Decimal, goal_meters: Decimal) -> Decimal { require(goal_meters != 0, "goal must not be zero"); return current_meters / goal_meters * 100; }
+    method remaining_meters(goal_meters: Decimal, current_meters: Decimal) -> Decimal { return goal_meters - current_meters; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_meters: Decimal, goal_meters: Decimal) -> Bool { return current_meters >= goal_meters; }
+}
+component GloFyStdAltimetersReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_meters(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method meters_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method meters_range(highest_meters: Decimal, lowest_meters: Decimal) -> Decimal { return highest_meters - lowest_meters; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 10000) { return "alta"; } if (average_value >= 5000) { return "moderada"; } if (average_value >= 2000) { return "baixa"; } return "minima"; }
+    method matches_unit(unit_name: String, expected_name: String) -> Bool { return unit_name.trim().lower() == expected_name.trim().lower(); }
+}

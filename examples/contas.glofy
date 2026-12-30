@@ -1,0 +1,79 @@
+// Sistema de contas completo, escrito por extenso na linguagem geral:
+// contas com saldo como dado comum, transferência entre contas com
+// Parcel (quantidade com dono, impossível de duplicar), acesso
+// declarativo e eventos. Sem criptomoeda em nenhum ponto.
+
+component Conta {
+    state {
+        store: Store,
+        total: Decimal,
+        owner: String,
+    }
+
+    limits {
+        max_transfer: 10000,
+        max_total: 10000000
+    }
+
+    event Transfer(amount: Decimal);
+    event Funded(amount: Decimal);
+
+    init(name: String, amount: Decimal) -> Component {
+        let parcel = resource(name, amount);
+        return instantiate(Self {
+            store: Store::from(parcel),
+            total: amount,
+            owner: caller(),
+        });
+    }
+
+    method balance() -> Decimal {
+        return self.store.amount();
+    }
+
+    method total_now() -> Decimal {
+        return self.total;
+    }
+
+    #[only(owner)]
+    method fund(amount: Decimal) {
+        require(amount > 0, "amount must be positive");
+        self.store.increase(amount);
+        self.total = self.total + amount;
+        emit Funded(amount);
+    }
+
+    method withdraw(amount: Decimal) -> Parcel {
+        require(amount > 0, "amount must be positive");
+        require(amount <= self.store.amount(), "insufficient balance");
+        emit Transfer(amount);
+        return self.store.take(amount);
+    }
+
+    method deposit(parcel: Parcel) {
+        self.store.put(parcel);
+    }
+
+    method receipt() -> Receipt {
+        return self.store.receipt();
+    }
+}
+
+main {
+    set_caller("alice");
+    let alice = Conta::instantiate("saldo", 1000);
+    let bob = Conta::instantiate("saldo", 0);
+    print("alice balance:", alice.balance());
+
+    // Transferência: tira um Parcel da conta da alice e deposita no bob.
+    // O mesmo Parcel não pode ser depositado duas vezes: depois do
+    // depósito ele fica vazio.
+    bob.deposit(alice.withdraw(250));
+    print("bob balance:", bob.balance());
+    print("alice after transfer:", alice.balance());
+
+    alice.fund(500);
+    print("alice total:", alice.total_now());
+    print("alice balance after fund:", alice.balance());
+    print("receipt:", alice.receipt().amount());
+}

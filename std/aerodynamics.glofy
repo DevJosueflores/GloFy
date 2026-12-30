@@ -1,0 +1,37 @@
+// glofy::aerodynamics — aerodinamica e coeficiente de arrasto, proprio GloFy, do zero.
+component GloFyStdAerodynamics {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_dragpoints(dragpoints_per_unit: Decimal, unit_count: Decimal) -> Decimal { return dragpoints_per_unit * unit_count; }
+    method average_dragpoints(dragpoints_readings: List<Decimal>) -> Decimal { require(dragpoints_readings.len() > 0, "list must not be empty"); let total = 0; for entry in dragpoints_readings { total = total + entry; } return total / dragpoints_readings.len(); }
+    method dragpoints_percent_of_target(current_dragpoints: Decimal, target_dragpoints: Decimal) -> Decimal { require(target_dragpoints != 0, "target must not be zero"); return current_dragpoints / target_dragpoints * 100; }
+    method dragpoints_label(value: Decimal) -> String { if (value >= 1000) { return "alta"; } if (value >= 500) { return "moderada"; } if (value >= 200) { return "baixa"; } return "minima"; }
+    method dragpoints_loss_estimate(dragpoints_value: Decimal) -> Decimal { return dragpoints_value * 0.02; }
+}
+component GloFyStdAerodynamicsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method dragpoints_per_hour(total_dragpoints: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_dragpoints / hours; }
+    method dragpoints_change_percent(previous_dragpoints: Decimal, current_dragpoints: Decimal) -> Decimal { require(previous_dragpoints != 0, "previous must not be zero"); return (current_dragpoints - previous_dragpoints) / previous_dragpoints * 100; }
+    method average_daily_dragpoints(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method dragpoints_rate_label(rate: Decimal) -> String { if (rate >= 100) { return "alta"; } if (rate >= 50) { return "moderada"; } if (rate >= 20) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdAerodynamicsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_dragpoints: Decimal, goal_dragpoints: Decimal) -> Decimal { require(goal_dragpoints != 0, "goal must not be zero"); return current_dragpoints / goal_dragpoints * 100; }
+    method remaining_dragpoints(goal_dragpoints: Decimal, current_dragpoints: Decimal) -> Decimal { return goal_dragpoints - current_dragpoints; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_dragpoints: Decimal, goal_dragpoints: Decimal) -> Bool { return current_dragpoints >= goal_dragpoints; }
+}
+component GloFyStdAerodynamicsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_dragpoints(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method dragpoints_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method dragpoints_range(highest_dragpoints: Decimal, lowest_dragpoints: Decimal) -> Decimal { return highest_dragpoints - lowest_dragpoints; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 1000) { return "alta"; } if (average_value >= 500) { return "moderada"; } if (average_value >= 200) { return "baixa"; } return "minima"; }
+    method matches_unit(unit_name: String, expected_name: String) -> Bool { return unit_name.trim().lower() == expected_name.trim().lower(); }
+}

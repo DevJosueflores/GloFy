@@ -1,0 +1,37 @@
+// glofy::archaeology — arqueologia e artefatos escavados, proprio GloFy, do zero.
+component GloFyStdArchaeology {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_artifacts(artifacts_per_period: Decimal, period_count: Decimal) -> Decimal { return artifacts_per_period * period_count; }
+    method average_artifacts(artifacts_readings: List<Decimal>) -> Decimal { require(artifacts_readings.len() > 0, "list must not be empty"); let total = 0; for entry in artifacts_readings { total = total + entry; } return total / artifacts_readings.len(); }
+    method artifacts_percent_of_target(current_artifacts: Decimal, target_artifacts: Decimal) -> Decimal { require(target_artifacts != 0, "target must not be zero"); return current_artifacts / target_artifacts * 100; }
+    method artifacts_label(value: Decimal) -> String { if (value >= 240) { return "alta"; } if (value >= 120) { return "moderada"; } if (value >= 60) { return "baixa"; } return "minima"; }
+    method monthly_artifacts(artifacts_value: Decimal) -> Decimal { return artifacts_value * 30; }
+}
+component GloFyStdArchaeologyRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method artifacts_per_hour(total_artifacts: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_artifacts / hours; }
+    method artifacts_change_percent(previous_artifacts: Decimal, current_artifacts: Decimal) -> Decimal { require(previous_artifacts != 0, "previous must not be zero"); return (current_artifacts - previous_artifacts) / previous_artifacts * 100; }
+    method average_daily_artifacts(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method artifacts_rate_label(rate: Decimal) -> String { if (rate >= 60) { return "alta"; } if (rate >= 30) { return "moderada"; } if (rate >= 12) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdArchaeologyGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_artifacts: Decimal, goal_artifacts: Decimal) -> Decimal { require(goal_artifacts != 0, "goal must not be zero"); return current_artifacts / goal_artifacts * 100; }
+    method remaining_artifacts(goal_artifacts: Decimal, current_artifacts: Decimal) -> Decimal { return goal_artifacts - current_artifacts; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_artifacts: Decimal, goal_artifacts: Decimal) -> Bool { return current_artifacts >= goal_artifacts; }
+}
+component GloFyStdArchaeologyReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_artifacts(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method artifacts_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method artifacts_range(highest_artifacts: Decimal, lowest_artifacts: Decimal) -> Decimal { return highest_artifacts - lowest_artifacts; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 240) { return "alta"; } if (average_value >= 120) { return "moderada"; } if (average_value >= 60) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

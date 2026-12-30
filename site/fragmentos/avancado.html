@@ -1,0 +1,1787 @@
+<section id="avancado" data-busca="avancado licoes 11 20 algoritmos ordenacao busca recursao arvores invariantes acesso papeis limites eventos auditoria composicao dados consultas servidor rotas automacao filas testes depuracao erros performance memoria projeto final">
+<h2>Aprenda GloFy — nível avançado: lições 11 a 20</h2>
+<p>Você terminou as 10 primeiras lições: variáveis, decisão, repetição, listas, mapas, funções, texto, componentes, biblioteca e aplicação completa. Agora vem a parte que separa quem escreve exemplos de quem constrói sistema: algoritmo com custo conhecido, recursão sobre estrutura, estado que nunca fica inconsistente, acesso por papel, limites com auditoria, composição de componentes, consulta sobre dados, servidor de rotas, automação com fila, teste automatizado e, no fim, um sistema completo juntando tudo. Cada lição tem explicação, código <code>.glofy</code> completo e executável, a saída real dele, um exercício e um desafio. Salve, rode com <code>glofy run arquivo.glofy</code>, confira a saída linha a linha e só avance quando o seu resultado for idêntico.</p>
+<div class="callout"><strong>Regra do nível avançado:</strong> nenhum código aqui é ilustrativo. Todos foram executados como estão, e a saída mostrada é a saída real, incluindo as linhas <code>event ...</code> que o sistema imprime no fim da execução, na ordem em que os eventos aconteceram. Se a sua saída diferir, o erro está na cópia — compare antes de mudar a lógica.</div>
+<div class="grid">
+<div class="card"><h3>Bloco 1 — pensar como sistema</h3><p>Lições 11 a 13: algoritmos e busca, recursão e árvores, estado e invariantes. É a base matemática e estrutural de qualquer programa sério.</p></div>
+<div class="card"><h3>Bloco 2 — proteger e compor</h3><p>Lições 14 a 16: acesso e papéis, limites, eventos e auditoria, composição de componentes. É onde a GloFy mostra a segurança nativa dela.</p></div>
+<div class="card"><h3>Bloco 3 — operar e provar</h3><p>Lições 17 a 20: dados e consultas, servidor e rotas, automação e filas, testes, performance e o projeto final completo.</p></div>
+</div>
+
+<h3>Lição 11 — Algoritmos: ordenação e busca</h3>
+<p>Ordenar é colocar valores em ordem crescente ou decrescente para depois encontrar qualquer um deles rápido. O algoritmo desta lição é a <strong>ordenação por trocas</strong> (bubble sort): ele percorre a lista comparando vizinhos e troca os que estão fora de ordem; a cada passagem completa, o maior valor restante “borbulha” até a posição final dele, e a próxima passagem pode parar um passo antes — é por isso que o laço interno vai até <code>n - i</code>. Para <code>n</code> valores ele faz da ordem de <code>n × n / 2</code> comparações: com 6 preços são poucas, com 10.000 já são dezenas de milhões, e é exatamente esse custo que você precisa enxergar antes de escolher um algoritmo.</p>
+<p>Depois de ordenada, a lista aceita <strong>busca binária</strong>: olhe o elemento do meio; se for o alvo, achou; se o alvo for maior, descarte a metade esquerda inteira; se for menor, descarte a direita. Cada comparação corta o problema pela metade, então 1.000.000 de itens precisam de no máximo 20 comparações — a lição 20 mede isso. A <strong>busca linear</strong>, ao contrário, olha um por um e no pior caso olha todos; ela é a única opção quando a lista não está ordenada. Detalhe de implementação: na GloFy número é decimal exato, então o meio <code>(inicio + fim) / 2</code> pode dar <code>2.5</code>; a linha <code>meio = meio - (meio % 1)</code> trunca a parte decimal e devolve o índice inteiro. As duas buscas devolvem <code>-1</code> quando não acham, porque <code>-1</code> nunca é uma posição válida — quem chama testa <code>posicao &lt; 0</code> para saber se achou.</p>
+<table>
+<tr><th>Algoritmo</th><th>Pré-condição</th><th>Custo típico</th><th>Quando usar</th></tr>
+<tr><td>Ordenação por trocas</td><td>Nenhuma</td><td>~n²/2 comparações</td><td>Listas pequenas e ensino; simples e sem memória extra</td></tr>
+<tr><td>Busca linear</td><td>Nenhuma</td><td>Até n comparações</td><td>Lista desordenada ou busca única</td></tr>
+<tr><td>Busca binária</td><td>Lista ordenada</td><td>~log₂(n) comparações</td><td>Muitas buscas na mesma lista: ordene uma vez, busque barato sempre</td></tr>
+</table>
+<div class="code"><div class="code-head"><span>licao11.glofy</span><button class="copy">Copiar</button></div><pre>// Licao 11: ordenacao por trocas (bubble sort) e busca binaria.
+fn ordenar(valores: List&lt;Decimal&gt;) -&gt; List&lt;Decimal&gt; {
+    let n = valores.len();
+    let i = 0;
+    while (i &lt; n) {
+        let j = 0;
+        while (j + 1 &lt; n - i) {
+            if (valores[j] &gt; valores[j + 1]) {
+                let temporario = valores[j];
+                valores[j] = valores[j + 1];
+                valores[j + 1] = temporario;
+            }
+            j = j + 1;
+        }
+        i = i + 1;
+    }
+    return valores;
+}
+
+// Busca binaria: so funciona em lista ORDENADA.
+// Devolve a posicao do alvo, ou -1 se nao existir.
+fn busca_binaria(valores: List&lt;Decimal&gt;, alvo: Decimal) -&gt; Decimal {
+    let inicio = 0;
+    let fim = valores.len() - 1;
+    let achou = 0 - 1;
+    while (inicio &lt;= fim &amp;&amp; achou &lt; 0) {
+        let meio = (inicio + fim) / 2;
+        // meio precisa ser inteiro: trunca a parte decimal
+        meio = meio - (meio % 1);
+        if (valores[meio] == alvo) {
+            achou = meio;
+        } else if (valores[meio] &lt; alvo) {
+            inicio = meio + 1;
+        } else {
+            fim = meio - 1;
+        }
+    }
+    return achou;
+}
+
+fn busca_linear(valores: List&lt;Decimal&gt;, alvo: Decimal) -&gt; Decimal {
+    let posicao = 0 - 1;
+    let i = 0;
+    while (i &lt; valores.len() &amp;&amp; posicao &lt; 0) {
+        if (valores[i] == alvo) {
+            posicao = i;
+        }
+        i = i + 1;
+    }
+    return posicao;
+}
+
+main {
+    let precos = [49.90, 12.50, 99.00, 12.50, 7.25, 30.00];
+    print(&quot;antes:&quot;, precos);
+    let ordenados = ordenar(precos);
+    print(&quot;depois:&quot;, ordenados);
+    print(&quot;menor:&quot;, ordenados[0]);
+    print(&quot;maior:&quot;, ordenados[ordenados.len() - 1]);
+    print(&quot;posicao do 30:&quot;, busca_binaria(ordenados, 30));
+    print(&quot;posicao do 50:&quot;, busca_binaria(ordenados, 50));
+    print(&quot;linear acha 7.25 em:&quot;, busca_linear(ordenados, 7.25));
+}</pre></div>
+<p><strong>Saída esperada:</strong></p>
+<div class="code"><div class="code-head"><span>saída real</span><button class="copy">Copiar</button></div><pre>antes: [49.9, 12.5, 99, 12.5, 7.25, 30]
+depois: [7.25, 12.5, 12.5, 30, 49.9, 99]
+menor: 7.25
+maior: 99
+posicao do 30: 3
+posicao do 50: -1
+linear acha 7.25 em: 0</pre></div>
+<div class="grid2">
+<div class="card"><h3>Exercício</h3><p>Ordene a lista <code>[88, 3, 41, 3, 17, 60, 25]</code> em ordem <strong>decrescente</strong> mudando uma única comparação, e ache a posição do <code>41</code> com busca linear. Confira imprimindo a lista antes e depois.</p></div>
+<div class="card"><h3>Desafio</h3><p>Escreva <code>ordenar_textos</code> para lista de nomes usando a mesma troca de vizinhos (texto compara com <code>&gt;</code> normalmente) e ordene <code>["cid", "ana", "duda", "bob"]</code>. Depois conte quantas trocas aconteceram e imprima esse número.</p></div>
+</div>
+
+<h3>Lição 12 — Recursão profunda e árvores</h3>
+<p>Recursão é uma função que chama ela mesma sobre um pedaço menor do problema, até um <strong>caso base</strong> que responde direto. Sem caso base, a chamada nunca para; com caso base errado, ela para na resposta errada. Na lição 6 o fatorial já era recursivo; aqui a recursão anda sobre uma <strong>árvore binária</strong>: cada nó guarda um valor e aponta para um filho esquerdo e um direito. Como a GloFy guarda estado em listas e mapas, a árvore vive em três listas paralelas — <code>valores[i]</code>, <code>esq[i]</code> e <code>dir[i]</code> descrevem o nó <code>i</code>, e <code>-1</code> significa “sem filho”, que é o caso base das três funções.</p>
+<p>As três travessias mostram o padrão recursivo completo: <code>soma_arvore</code> combina valor do nó com a soma das duas subárvores; <code>altura</code> combina <code>1 + maior altura dos filhos</code>; <code>em_ordem</code> visita esquerda, nó e direita — e como a árvore foi montada com menores à esquerda e maiores à direita, o percurso sai ordenado, o mesmo princípio que bancos de dados usam em índices. Repare que nenhuma função tem laço: a estrutura do código copia a estrutura do dado. Por fim, <code>soma_recursiva(500)</code> mostra <strong>recursão profunda</strong>: 500 chamadas ficam esperando na pilha até a última responder, e aí os resultados voltam somando. Profundidade consome memória de pilha proporcional ao número de chamadas abertas, então recursão de milhões de níveis pede a versão com laço — saber trocar uma pela outra é parte do ofício.</p>
+<div class="code"><div class="code-head"><span>licao12.glofy</span><button class="copy">Copiar</button></div><pre>// Licao 12: recursao profunda e arvore binaria.
+// A arvore vive em tres listas paralelas: valor, filho esquerdo
+// e filho direito de cada no. -1 significa &quot;sem filho&quot;.
+//        10
+//       /  \
+//      5    15
+//     / \     \
+//    3   7     20
+fn soma_arvore(valores: List&lt;Decimal&gt;, esq: List&lt;Decimal&gt;,
+               dir: List&lt;Decimal&gt;, no: Decimal) -&gt; Decimal {
+    if (no &lt; 0) {
+        return 0;
+    }
+    return valores[no]
+        + soma_arvore(valores, esq, dir, esq[no])
+        + soma_arvore(valores, esq, dir, dir[no]);
+}
+
+fn altura(valores: List&lt;Decimal&gt;, esq: List&lt;Decimal&gt;,
+          dir: List&lt;Decimal&gt;, no: Decimal) -&gt; Decimal {
+    if (no &lt; 0) {
+        return 0;
+    }
+    let altura_esq = altura(valores, esq, dir, esq[no]);
+    let altura_dir = altura(valores, esq, dir, dir[no]);
+    if (altura_esq &gt; altura_dir) {
+        return altura_esq + 1;
+    }
+    return altura_dir + 1;
+}
+
+// Percurso em ordem: esquerda, no, direita (sai ordenado).
+fn em_ordem(valores: List&lt;Decimal&gt;, esq: List&lt;Decimal&gt;,
+            dir: List&lt;Decimal&gt;, no: Decimal) -&gt; String {
+    if (no &lt; 0) {
+        return &quot;&quot;;
+    }
+    return em_ordem(valores, esq, dir, esq[no])
+        + text(valores[no]) + &quot; &quot;
+        + em_ordem(valores, esq, dir, dir[no]);
+}
+
+// Recursao profunda: cada chamada espera a seguinte voltar.
+fn soma_recursiva(n: Decimal) -&gt; Decimal {
+    if (n &lt;= 0) {
+        return 0;
+    }
+    return n + soma_recursiva(n - 1);
+}
+
+main {
+    let valores = [10, 5, 15, 3, 7, 20];
+    let esq = [1, 3, 0 - 1, 0 - 1, 0 - 1, 0 - 1];
+    let dir = [2, 4, 5, 0 - 1, 0 - 1, 0 - 1];
+    print(&quot;soma da arvore:&quot;, soma_arvore(valores, esq, dir, 0));
+    print(&quot;altura:&quot;, altura(valores, esq, dir, 0));
+    print(&quot;em ordem:&quot;, em_ordem(valores, esq, dir, 0));
+    print(&quot;soma recursiva ate 500:&quot;, soma_recursiva(500));
+}</pre></div>
+<p><strong>Saída esperada:</strong></p>
+<div class="code"><div class="code-head"><span>saída real</span><button class="copy">Copiar</button></div><pre>soma da arvore: 60
+altura: 3
+em ordem: 3 5 7 10 15 20 
+soma recursiva ate 500: 125250</pre></div>
+<div class="grid2">
+<div class="card"><h3>Exercício</h3><p>Adicione o nó <code>12</code> como filho esquerdo do <code>15</code> (índice novo nas três listas) e confira: a soma vira <code>72</code>, a altura continua <code>3</code> e o percurso em ordem ganha o <code>12</code> entre <code>10</code> e <code>15</code>.</p></div>
+<div class="card"><h3>Desafio</h3><p>Escreva <code>contar_folhas</code> recursiva: nó sem nenhum filho conta <code>1</code>, os outros somam os filhos. Na árvore da lição a resposta é <code>3</code> (nós 3, 7 e 20). Depois escreva <code>maior_valor</code> sem usar o fato de a árvore estar ordenada.</p></div>
+</div>
+
+<h3>Lição 13 — Estado e invariantes</h3>
+<p>Um sistema quebra quando o estado dele entra numa combinação que nunca deveria existir: estoque negativo, saldo maior que o total, reserva maior que o disponível. A defesa profissional é declarar uma <strong>invariante</strong> — uma regra que vale antes e depois de toda operação — e conferir essa regra dentro de cada método, com <code>require</code>, antes de terminar. No <code>Estoque</code> desta lição a invariante é <code>disponivel + reservado == em_estoque</code>, com nenhum dos dois negativo. Reservar move quantidade de um lado para o outro sem mudar o total; confirmar tira do reservado e do total ao mesmo tempo; cancelar devolve; repor aumenta total e disponível juntos. Cada operação mexe nos dois lados da equação na mesma chamada, e a conferência no fim transforma qualquer esquecimento futuro em erro imediato e localizado, em vez de número errado descoberto semanas depois.</p>
+<p>Repare também nas guardas de entrada: quantidade positiva, reserva que não passa do disponível, confirmação que não passa do reservado. Invariante sem guarda de entrada só detecta o estrago; guarda sem invariante deixa passar a combinação que você não previu. Sistema sério usa as duas. E o método <code>relatorio</code> monta texto com <code>text(numero)</code> e concatenação com <code>+</code>, o jeito GloFy de formatar saída sem biblioteca externa.</p>
+<div class="code"><div class="code-head"><span>licao13.glofy</span><button class="copy">Copiar</button></div><pre>// Licao 13: estado com invariante.
+// Invariante: disponivel + reservado == total, sempre.
+// Toda operacao confere a invariante antes de terminar.
+component Estoque {
+    state {
+        dono: String,
+        em_estoque: Decimal,
+        disponivel: Decimal,
+        reservado: Decimal,
+    }
+
+    event ReservaFeita(quantidade: Decimal);
+    event ReservaConfirmada(quantidade: Decimal);
+
+    init(quantidade: Decimal) -&gt; Component {
+        require(quantidade &gt; 0, &quot;estoque inicial positivo | initial stock must be positive&quot;);
+        return instantiate(Self {
+            dono: caller(),
+            em_estoque: quantidade,
+            disponivel: quantidade,
+            reservado: 0,
+        });
+    }
+
+    method invariante_ok() -&gt; Bool {
+        return self.disponivel + self.reservado == self.em_estoque
+            &amp;&amp; self.disponivel &gt;= 0
+            &amp;&amp; self.reservado &gt;= 0;
+    }
+
+    method reservar(quantidade: Decimal) {
+        require(quantidade &gt; 0, &quot;quantidade positiva | amount must be positive&quot;);
+        require(quantidade &lt;= self.disponivel,
+                &quot;sem estoque disponivel | not enough available stock&quot;);
+        self.disponivel = self.disponivel - quantidade;
+        self.reservado = self.reservado + quantidade;
+        require(self.invariante_ok(), &quot;invariante quebrada | invariant broken&quot;);
+        emit ReservaFeita(quantidade);
+    }
+
+    method confirmar(quantidade: Decimal) {
+        require(quantidade &lt;= self.reservado,
+                &quot;reserva menor que a confirmacao | reservation too small&quot;);
+        self.reservado = self.reservado - quantidade;
+        self.em_estoque = self.em_estoque - quantidade;
+        require(self.invariante_ok(), &quot;invariante quebrada | invariant broken&quot;);
+        emit ReservaConfirmada(quantidade);
+    }
+
+    method cancelar(quantidade: Decimal) {
+        require(quantidade &lt;= self.reservado,
+                &quot;reserva menor que o cancelamento | reservation too small&quot;);
+        self.reservado = self.reservado - quantidade;
+        self.disponivel = self.disponivel + quantidade;
+        require(self.invariante_ok(), &quot;invariante quebrada | invariant broken&quot;);
+    }
+
+    #[only(dono)]
+    method repor(quantidade: Decimal) {
+        require(quantidade &gt; 0, &quot;quantidade positiva | amount must be positive&quot;);
+        self.em_estoque = self.em_estoque + quantidade;
+        self.disponivel = self.disponivel + quantidade;
+        require(self.invariante_ok(), &quot;invariante quebrada | invariant broken&quot;);
+    }
+
+    method relatorio() -&gt; String {
+        return &quot;total=&quot; + text(self.em_estoque)
+            + &quot; disponivel=&quot; + text(self.disponivel)
+            + &quot; reservado=&quot; + text(self.reservado);
+    }
+}
+
+main {
+    set_caller(&quot;alice&quot;);
+    let estoque = Estoque::instantiate(100);
+    print(estoque.relatorio());
+    estoque.reservar(30);
+    estoque.reservar(20);
+    print(estoque.relatorio());
+    estoque.confirmar(30);
+    estoque.cancelar(20);
+    print(estoque.relatorio());
+    estoque.repor(50);
+    print(estoque.relatorio());
+    print(&quot;invariante ok?&quot;, estoque.invariante_ok());
+}</pre></div>
+<p><strong>Saída esperada:</strong></p>
+<div class="code"><div class="code-head"><span>saída real</span><button class="copy">Copiar</button></div><pre>total=100 disponivel=100 reservado=0
+total=100 disponivel=50 reservado=50
+total=70 disponivel=70 reservado=0
+total=120 disponivel=120 reservado=0
+invariante ok? true
+event ReservaFeita: 30
+event ReservaFeita: 20
+event ReservaConfirmada: 30</pre></div>
+<div class="grid2">
+<div class="card"><h3>Exercício</h3><p>Modele uma conta de vagas de curso com a invariante <code>matriculados + livres == capacidade</code>: métodos <code>matricular</code>, <code>cancelar_matricula</code> e <code>ampliar</code> só do dono, conferindo a invariante em todos.</p></div>
+<div class="card"><h3>Desafio</h3><p>Adicione ao <code>Estoque</code> um limite de reserva por operação usando <code>#[max_transfer(40)]</code> no método <code>reservar</code> (a lição 15 explica) e prove: reservar <code>40</code> passa, reservar <code>41</code> é barrado pelo sistema com erro de limite.</p></div>
+</div>
+
+<h3>Lição 14 — Acesso e papéis</h3>
+<p>Quem pode fazer o quê é a pergunta central de qualquer sistema com mais de um usuário. Na GloFy a resposta é declarativa e fica escrita no método, não espalhada em <code>if</code> dentro do código: <code>#[only(dono)]</code> só deixa chamar quem estiver guardado no campo <code>dono</code> do estado; <code>#[role(admin)]</code> faz o mesmo com o campo do papel; <code>#[public]</code> marca que a abertura é intencional, para ninguém confundir descuido com decisão. Quem está chamando é <code>caller()</code>, e no programa você troca o chamador com <code>set_caller("nome")</code> para simular cada pessoa — é assim que o <code>main</code> desta lição encena dona, administrador e leitores no mesmo arquivo.</p>
+<p>O desenho de papéis da biblioteca é o padrão que você vai repetir em todo sistema: o <strong>dono</strong> define quem é o administrador e nada mais precisa dele no dia a dia; o <strong>admin</strong> opera o acervo; o <strong>público</strong> usa o serviço dentro das regras de negócio (<code>require</code> de livro existente e exemplar disponível). Se alguém sem papel tentar um método protegido, a chamada é barrada antes de executar qualquer linha, com erro bilíngue dizendo qual campo protege o método, quem é o autorizado e quem chamou — por exemplo: <code>acesso negado: definir_admin é só de dono ("alice"), quem chamou foi "bob"</code>. Acesso negado não é exceção para capturar: é o sistema funcionando.</p>
+<table>
+<tr><th>Anotação</th><th>Quem pode chamar</th><th>Uso típico</th></tr>
+<tr><td><code>#[only(campo)]</code></td><td>Só quem estiver no campo do estado</td><td>Definir admin, repor estoque, encerrar votação</td></tr>
+<tr><td><code>#[role(campo)]</code></td><td>Só quem tiver o papel guardado no campo</td><td>Operação do dia a dia: cadastrar, adicionar, aprovar</td></tr>
+<tr><td><code>#[public]</code></td><td>Qualquer chamador, dentro dos <code>require</code></td><td>Comprar, votar, emprestar, consultar</td></tr>
+<tr><td>Sem anotação</td><td>Qualquer chamador</td><td>Consultas de leitura; para escrita, prefira declarar a intenção</td></tr>
+</table>
+<div class="code"><div class="code-head"><span>licao14.glofy</span><button class="copy">Copiar</button></div><pre>// Licao 14: acesso e papeis.
+// dono manda em tudo, admin opera, qualquer um consulta.
+component Biblioteca {
+    state {
+        dono: String,
+        admin: String,
+        livros: Map&lt;Decimal&gt;,
+        emprestados: Decimal,
+    }
+
+    event LivroAdicionado(titulo: String);
+    event Emprestimo(titulo: String, leitor: String);
+
+    init() -&gt; Component {
+        return instantiate(Self {
+            dono: caller(),
+            admin: caller(),
+            livros: map(),
+            emprestados: 0,
+        });
+    }
+
+    #[only(dono)]
+    method definir_admin(quem: String) {
+        self.admin = quem;
+    }
+
+    #[role(admin)]
+    method adicionar(titulo: String, exemplares: Decimal) {
+        require(exemplares &gt; 0, &quot;exemplares positivos | copies must be positive&quot;);
+        let atual = 0;
+        if (self.livros.has(titulo)) {
+            atual = self.livros.get(titulo);
+        }
+        self.livros.put(titulo, atual + exemplares);
+        emit LivroAdicionado(titulo);
+    }
+
+    #[public]
+    method emprestar(titulo: String) {
+        require(self.livros.has(titulo), &quot;livro nao existe | unknown book&quot;);
+        require(self.livros.get(titulo) &gt; 0,
+                &quot;sem exemplares | no copies available&quot;);
+        self.livros.put(titulo, self.livros.get(titulo) - 1);
+        self.emprestados = self.emprestados + 1;
+        emit Emprestimo(titulo, caller());
+    }
+
+    method disponiveis(titulo: String) -&gt; Decimal {
+        if (!self.livros.has(titulo)) {
+            return 0;
+        }
+        return self.livros.get(titulo);
+    }
+
+    method total_emprestados() -&gt; Decimal {
+        return self.emprestados;
+    }
+}
+
+main {
+    set_caller(&quot;alice&quot;);
+    let biblioteca = Biblioteca::instantiate();
+    biblioteca.definir_admin(&quot;bob&quot;);
+
+    set_caller(&quot;bob&quot;);
+    biblioteca.adicionar(&quot;Programando em GloFy&quot;, 3);
+    biblioteca.adicionar(&quot;Algoritmos&quot;, 2);
+
+    set_caller(&quot;cid&quot;);
+    biblioteca.emprestar(&quot;Programando em GloFy&quot;);
+    set_caller(&quot;duda&quot;);
+    biblioteca.emprestar(&quot;Programando em GloFy&quot;);
+
+    print(&quot;restam de GloFy:&quot;, biblioteca.disponiveis(&quot;Programando em GloFy&quot;));
+    print(&quot;restam de Algoritmos:&quot;, biblioteca.disponiveis(&quot;Algoritmos&quot;));
+    print(&quot;emprestimos:&quot;, biblioteca.total_emprestados());
+}</pre></div>
+<p><strong>Saída esperada:</strong></p>
+<div class="code"><div class="code-head"><span>saída real</span><button class="copy">Copiar</button></div><pre>restam de GloFy: 1
+restam de Algoritmos: 2
+emprestimos: 2
+event LivroAdicionado: Programando em GloFy
+event LivroAdicionado: Algoritmos
+event Emprestimo: Programando em GloFy, cid
+event Emprestimo: Programando em GloFy, duda</pre></div>
+<div class="grid2">
+<div class="card"><h3>Exercício</h3><p>Adicione o método <code>devolver(titulo)</code> público, que devolve um exemplar e diminui <code>emprestados</code> sem deixar ficar negativo. Empreste e devolva no <code>main</code> e confira os contadores.</p></div>
+<div class="card"><h3>Desafio</h3><p>Acrescente um terceiro papel, <code>bibliotecario</code>, que pode adicionar livros mas não definir admin; o admin continua podendo tudo que o bibliotecário pode. Você vai precisar de dois métodos ou de uma guarda com <code>caller()</code> — justifique a escolha em comentário no código.</p></div>
+</div>
+
+<h3>Lição 15 — Limites, eventos e auditoria</h3>
+<p>Três mecanismos diferentes protegem e explicam um sistema, e confundir os três é erro comum. <strong>Limite</strong> barra a operação grande demais antes dela acontecer: o bloco <code>limits { max_transfer, max_total, max_share_percent }</code> declara os tetos do componente — aplicados pelo sistema nos métodos que movem recurso para fora, como os da conta da biblioteca — e a anotação <code>#[max_transfer(200)]</code> coloca teto num método específico, barrando qualquer argumento numérico acima dele. No <code>Caixa</code> desta lição, sacar <code>200</code> passa e sacar <code>201</code> é barrado com <code>limite de segurança: 201 passa do máximo 200 por transferência</code>, sem tocar no saldo. <strong>Evento</strong> (<code>event</code> + <code>emit</code>) é o anúncio estruturado do que aconteceu, com os valores da operação, impresso pelo sistema ao fim da execução. <strong>Auditoria</strong> é o histórico que o próprio sistema guarda dentro dele — aqui, um <code>GloFyStdEventLog</code> da biblioteca guardado no estado, recebendo uma linha de texto por operação, consultável depois com <code>count()</code> e <code>last()</code>.</p>
+<p>Repare na ordem das linhas dentro de <code>sacar</code>: guardas primeiro (<code>require</code>), contagem e auditoria em seguida, evento emitido e só então o recurso sai pelo <code>return self.store.take(valor)</code>. Se qualquer guarda barrar, nada foi contado, nada foi registrado e nenhum recurso se moveu — operação barrada não deixa rastro parcial. O depósito recebe uma <code>Parcel</code>, a quantidade com dono que não pode ser gasta duas vezes: depois de depositada, aquela parcela está vazia, e tentar depositar de novo não cria saldo do nada. É essa combinação — limite antes, guarda na entrada, recurso que não duplica, evento e auditoria depois — que torna o comportamento do sistema explicável para quem auditar.</p>
+<div class="code"><div class="code-head"><span>licao15.glofy</span><button class="copy">Copiar</button></div><pre>use glofy::events;
+
+// Licao 15: limites, eventos e auditoria.
+// limits barra operacao grande demais; cada acao vira evento
+// e tambem linha no registro de auditoria.
+component Caixa {
+    state {
+        dono: String,
+        store: Store,
+        auditoria: Component,
+        operacoes: Decimal,
+    }
+
+    limits {
+        max_transfer: 200,
+        max_total: 100000,
+        max_share_percent: 50
+    }
+
+    event Deposito(valor: Decimal, quem: String);
+    event Saque(valor: Decimal, quem: String);
+
+    init(saldo_inicial: Decimal) -&gt; Component {
+        let parcela = resource(&quot;saldo&quot;, saldo_inicial);
+        return instantiate(Self {
+            dono: caller(),
+            store: Store::from(parcela),
+            auditoria: GloFyStdEventLog::instantiate(),
+            operacoes: 0,
+        });
+    }
+
+    method depositar(parcela: Parcel) {
+        let valor = parcela.amount();
+        self.store.put(parcela);
+        self.operacoes = self.operacoes + 1;
+        self.auditoria.record(&quot;deposito de &quot; + text(valor) + &quot; por &quot; + caller());
+        emit Deposito(valor, caller());
+    }
+
+    #[max_transfer(200)]
+    method sacar(valor: Decimal) -&gt; Parcel {
+        require(valor &gt; 0, &quot;valor positivo | amount must be positive&quot;);
+        require(valor &lt;= self.store.amount(),
+                &quot;saldo insuficiente | insufficient balance&quot;);
+        self.operacoes = self.operacoes + 1;
+        self.auditoria.record(&quot;saque de &quot; + text(valor) + &quot; por &quot; + caller());
+        emit Saque(valor, caller());
+        return self.store.take(valor);
+    }
+
+    method saldo() -&gt; Decimal {
+        return self.store.amount();
+    }
+
+    method total_operacoes() -&gt; Decimal {
+        return self.operacoes;
+    }
+
+    method linhas_auditoria() -&gt; Decimal {
+        return self.auditoria.count();
+    }
+
+    method ultima_auditoria() -&gt; String {
+        return self.auditoria.last();
+    }
+}
+
+main {
+    set_caller(&quot;alice&quot;);
+    let caixa = Caixa::instantiate(1000);
+    caixa.depositar(resource(&quot;saldo&quot;, 150));
+    let saque = caixa.sacar(200);
+    print(&quot;saquei:&quot;, saque.amount());
+    print(&quot;saldo:&quot;, caixa.saldo());
+    print(&quot;operacoes:&quot;, caixa.total_operacoes());
+    print(&quot;linhas de auditoria:&quot;, caixa.linhas_auditoria());
+    print(&quot;ultima linha:&quot;, caixa.ultima_auditoria());
+}</pre></div>
+<p><strong>Saída esperada:</strong></p>
+<div class="code"><div class="code-head"><span>saída real</span><button class="copy">Copiar</button></div><pre>saquei: 200
+saldo: 950
+operacoes: 2
+linhas de auditoria: 2
+ultima linha: saque de 200 por alice
+event Deposito: 150, alice
+event Saque: 200, alice</pre></div>
+<div class="grid2">
+<div class="card"><h3>Exercício</h3><p>Mude o teto do saque para <code>100</code>, ajuste o <code>main</code> para sacar <code>100</code> duas vezes e confira saldo, operações e auditoria. Depois tente um saque de <code>101</code> numa cópia do arquivo e leia o erro inteiro.</p></div>
+<div class="card"><h3>Desafio</h3><p>Adicione um método <code>extrato()</code> que devolve todas as linhas da auditoria juntas (o registro tem <code>all()</code>) e um contador separado de depósitos e saques, mantendo a invariante <code>depositos + saques == operacoes</code> conferida com <code>require</code>.</p></div>
+</div>
+
+<h3>Lição 16 — Composição de componentes</h3>
+<p>Componente grande demais vira um emaranhado onde tudo mexe em tudo. A saída é <strong>composição</strong>: um componente guarda outros componentes no estado — o tipo do campo é <code>Component</code> — e delega para eles o que eles já sabem fazer. A <code>Loja</code> desta lição não implementa conta, fila nem auditoria: ela instancia <code>GloFyStdAccount</code>, <code>GloFyStdTasks</code> e <code>GloFyStdEventLog</code> dentro do próprio <code>init</code> e chama os métodos deles. O que sobra para a loja é só a regra que é dela: vender é depositar o pagamento, agendar a entrega, registrar a auditoria e contar a venda, nessa ordem, numa chamada só.</p>
+<p>Compor tem três vantagens concretas. Primeira: cada peça mantém as próprias guardas — a conta continua barrando saque sem saldo mesmo sendo chamada de dentro da loja. Segunda: trocar uma peça não reescreve o sistema; se amanhã a fila virar fila com prioridade (lição 19), só o campo muda. Terceira: o estado de cada peça fica isolado, então o faturamento é <code>self.caixa.balance()</code> e não um número solto que alguém pode esquecer de atualizar. O preço é pensar nas fronteiras: quem é dono de cada peça interna (aqui, quem criou a loja, porque o <code>init</code> roda com esse chamador) e quais métodos a loja expõe para fora. Exponha pouco e com nome de negócio: <code>vender</code>, <code>entregar_proxima</code>, <code>faturamento</code> — nunca devolva o componente interno para o chamador mexer direto.</p>
+<div class="code"><div class="code-head"><span>licao16.glofy</span><button class="copy">Copiar</button></div><pre>use glofy::resource;
+use glofy::tasks;
+use glofy::events;
+
+// Licao 16: composicao de componentes.
+// A Loja nao reinventa conta, fila nem auditoria:
+// ela guarda componentes da biblioteca e delega.
+component Loja {
+    state {
+        dono: String,
+        caixa: Component,
+        entregas: Component,
+        auditoria: Component,
+        vendas: Decimal,
+    }
+
+    event Venda(valor: Decimal, cliente: String);
+
+    init() -&gt; Component {
+        return instantiate(Self {
+            dono: caller(),
+            caixa: GloFyStdAccount::instantiate(&quot;saldo&quot;, 0),
+            entregas: GloFyStdTasks::instantiate(),
+            auditoria: GloFyStdEventLog::instantiate(),
+            vendas: 0,
+        });
+    }
+
+    method vender(pagamento: Parcel, produto: String) {
+        let valor = pagamento.amount();
+        require(valor &gt; 0, &quot;pagamento positivo | payment must be positive&quot;);
+        self.caixa.deposit(pagamento);
+        self.entregas.schedule(&quot;entregar &quot; + produto);
+        self.auditoria.record(&quot;venda de &quot; + produto + &quot; por &quot; + text(valor));
+        self.vendas = self.vendas + 1;
+        emit Venda(valor, caller());
+    }
+
+    method entregar_proxima() -&gt; String {
+        return self.entregas.run_next();
+    }
+
+    method faturamento() -&gt; Decimal {
+        return self.caixa.balance();
+    }
+
+    method entregas_pendentes() -&gt; Decimal {
+        return self.entregas.pending();
+    }
+
+    method total_vendas() -&gt; Decimal {
+        return self.vendas;
+    }
+
+    method ultimo_registro() -&gt; String {
+        return self.auditoria.last();
+    }
+}
+
+main {
+    set_caller(&quot;alice&quot;);
+    let loja = Loja::instantiate();
+
+    set_caller(&quot;bob&quot;);
+    let conta_bob = GloFyStdAccount::instantiate(&quot;saldo&quot;, 500);
+    loja.vender(conta_bob.withdraw(120), &quot;teclado&quot;);
+
+    set_caller(&quot;cid&quot;);
+    let conta_cid = GloFyStdAccount::instantiate(&quot;saldo&quot;, 300);
+    loja.vender(conta_cid.withdraw(80), &quot;mouse&quot;);
+
+    print(&quot;faturamento:&quot;, loja.faturamento());
+    print(&quot;vendas:&quot;, loja.total_vendas());
+    print(&quot;pendentes:&quot;, loja.entregas_pendentes());
+    print(&quot;entregue:&quot;, loja.entregar_proxima());
+    print(&quot;pendentes depois:&quot;, loja.entregas_pendentes());
+    print(&quot;auditoria:&quot;, loja.ultimo_registro());
+    print(&quot;saldo do bob:&quot;, conta_bob.balance());
+}</pre></div>
+<p><strong>Saída esperada:</strong></p>
+<div class="code"><div class="code-head"><span>saída real</span><button class="copy">Copiar</button></div><pre>faturamento: 200
+vendas: 2
+pendentes: 2
+entregue: entregar teclado
+pendentes depois: 1
+auditoria: venda de mouse por 80
+saldo do bob: 380
+event Transfer: 120
+event Venda: 120, bob
+event Transfer: 80
+event Venda: 80, cid
+event TaskDone: entregar teclado</pre></div>
+<div class="grid2">
+<div class="card"><h3>Exercício</h3><p>Monte um componente <code>Escola</code> compondo uma tabela (<code>glofy::data</code>) para notas e um registro de eventos para auditoria: método <code>lancar_nota(aluno, nota)</code> só do admin e <code>media_geral()</code> usando <code>total()</code> e <code>count()</code> da tabela.</p></div>
+<div class="card"><h3>Desafio</h3><p>Faça a loja recusar venda abaixo de um valor mínimo configurável pelo dono, sem tocar nas peças internas: a guarda entra em <code>vender</code> antes de qualquer delegação. Prove com uma venda aceita e, numa cópia, uma barrada sem mudar faturamento nem fila.</p></div>
+</div>
+
+<h3>Lição 17 — Dados, tabelas e consultas</h3>
+<p>Guardar dado é metade do trabalho; a outra metade é <strong>consultar</strong>: agrupar, somar, filtrar, achar o maior, tirar média. A tabela da biblioteca (<code>glofy::data</code>) guarda as linhas com <code>insert(nome, valor)</code> e já responde <code>count()</code>, <code>total()</code> e <code>find(nome)</code> — quantas linhas têm aquele nome. Para consultas que a tabela não traz prontas, o padrão é varrer os valores uma vez acumulando num mapa: a consulta 1 agrupa o total por vendedor usando <code>has/get/put</code>, que é o mesmo agrupamento que qualquer sistema de relatórios faz. A consulta 2 acha maior e média numa varredura só, sem guardar cópia ordenada. A consulta 3 é um filtro com contador: quantas vendas passaram da meta.</p>
+<p>Três cuidados de quem consulta dado de verdade. Primeiro: média é soma dividida pela quantidade, e quantidade zero é divisão por zero — confira antes, como o percentual da votação faz no guia 3. Segundo: decimal exato significa que a média de valores que não dividem redondo sai com todas as casas que a divisão produz, sem erro de ponto flutuante escondido; se o relatório precisa de duas casas, arredonde na apresentação, não no dado. Terceiro: consulta não altera o dado — agrupar num mapa novo mantém a tabela intacta para a próxima pergunta. Quem mistura consulta com alteração acaba sem saber qual número é o original.</p>
+<div class="code"><div class="code-head"><span>licao17.glofy</span><button class="copy">Copiar</button></div><pre>use glofy::data;
+
+// Licao 17: dados, tabelas e consultas.
+// A tabela guarda as linhas; as consultas agregam com mapa.
+main {
+    set_caller(&quot;alice&quot;);
+    let vendas = GloFyStdTable::instantiate();
+    vendas.insert(&quot;ana&quot;, 100);
+    vendas.insert(&quot;bob&quot;, 250);
+    vendas.insert(&quot;ana&quot;, 50);
+    vendas.insert(&quot;cid&quot;, 400);
+    vendas.insert(&quot;bob&quot;, 150);
+
+    print(&quot;linhas:&quot;, vendas.count());
+    print(&quot;total geral:&quot;, vendas.total());
+    print(&quot;linhas da ana:&quot;, vendas.find(&quot;ana&quot;));
+
+    // Consulta 1: total por vendedor, agrupando com mapa.
+    let nomes = [&quot;ana&quot;, &quot;bob&quot;, &quot;ana&quot;, &quot;cid&quot;, &quot;bob&quot;];
+    let valores = [100, 250, 50, 400, 150];
+    let por_vendedor = map();
+    let i = 0;
+    while (i &lt; nomes.len()) {
+        let nome = nomes[i];
+        let atual = 0;
+        if (por_vendedor.has(nome)) {
+            atual = por_vendedor.get(nome);
+        }
+        por_vendedor.put(nome, atual + valores[i]);
+        i = i + 1;
+    }
+    for nome in por_vendedor.keys() {
+        print(&quot;total de&quot;, nome + &quot;:&quot;, por_vendedor.get(nome));
+    }
+
+    // Consulta 2: maior venda e media.
+    let maior = 0;
+    let soma = 0;
+    for valor in valores {
+        soma = soma + valor;
+        if (valor &gt; maior) {
+            maior = valor;
+        }
+    }
+    print(&quot;maior venda:&quot;, maior);
+    print(&quot;media:&quot;, soma / valores.len());
+
+    // Consulta 3: filtro - quantas vendas passaram da meta.
+    let meta = 200;
+    let acima = 0;
+    for valor in valores {
+        if (valor &gt;= meta) {
+            acima = acima + 1;
+        }
+    }
+    print(&quot;vendas de&quot;, meta, &quot;ou mais:&quot;, acima);
+}</pre></div>
+<p><strong>Saída esperada:</strong></p>
+<div class="code"><div class="code-head"><span>saída real</span><button class="copy">Copiar</button></div><pre>linhas: 5
+total geral: 950
+linhas da ana: 2
+total de ana: 150
+total de bob: 400
+total de cid: 400
+maior venda: 400
+media: 190
+vendas de 200 ou mais: 2
+event Inserted: ana
+event Inserted: bob
+event Inserted: ana
+event Inserted: cid
+event Inserted: bob</pre></div>
+<div class="grid2">
+<div class="card"><h3>Exercício</h3><p>Adicione a consulta “vendedor com maior total” varrendo <code>por_vendedor.keys()</code> e imprima nome e valor. Na massa da lição há empate entre bob e cid: decida e documente quem vence o empate.</p></div>
+<div class="card"><h3>Desafio</h3><p>Monte a consulta de faixa: conte vendas em três faixas (até 100, de 101 a 300, acima de 300) numa varredura só e confira que a soma das faixas é igual ao número de linhas da tabela — invariante de consulta conferida com <code>require</code> no <code>main</code>.</p></div>
+</div>
+
+<h3>Lição 18 — Servidor e rotas</h3>
+<p>Um servidor, no núcleo, é um mapa de <strong>rotas</strong> para respostas mais a disciplina de quem pode criar rota e de contar pedidos. O <code>GloFyStdServer</code> da biblioteca (<code>glofy::network</code>) nasce com a porta, já responde a rota <code>/</code>, aceita rota nova com <code>add_route(rota, resposta)</code> só do dono, atende com <code>handle(rota)</code> e conta cada pedido em <code>requests()</code>. Rota que não existe não devolve resposta inventada: a chamada é barrada com erro claro — <code>rota não encontrada: /nao-existe</code> — porque responder qualquer coisa para endereço errado esconde erro de quem chamou.</p>
+<p>O passo importante da lição é a última rota: <code>/relatorio</code> é montada a partir de dados vivos da tabela, com <code>text()</code> convertendo número para texto e <code>+</code> concatenando. É assim que resposta de servidor deixa de ser texto fixo e vira função do estado do sistema: cadastrou venda nova, o relatório muda. No modelo atual da GloFy, arquivos, rede e tarefas rodam em serviços em memória dentro do programa — o desenho de rotas, acesso e contagem é o mesmo que um servidor publicado usaria, e a integração completa com a rede do sistema é etapa futura declarada nos limites honestos, sem fingir que já está no ar.</p>
+<div class="code"><div class="code-head"><span>licao18.glofy</span><button class="copy">Copiar</button></div><pre>use glofy::network;
+use glofy::data;
+
+// Licao 18: servidor e rotas.
+// Cada rota devolve uma resposta; rota nova so o dono cria.
+main {
+    set_caller(&quot;alice&quot;);
+    let servidor = GloFyStdServer::instantiate(8080);
+
+    servidor.add_route(&quot;/status&quot;, &quot;online&quot;);
+    servidor.add_route(&quot;/sobre&quot;, &quot;GloFy: linguagem geral&quot;);
+    servidor.add_route(&quot;/preco&quot;, &quot;plano basico: 49.90&quot;);
+
+    print(&quot;porta:&quot;, servidor.port_now());
+    print(&quot;GET /:&quot;, servidor.handle(&quot;/&quot;));
+    print(&quot;GET /status:&quot;, servidor.handle(&quot;/status&quot;));
+    print(&quot;GET /sobre:&quot;, servidor.handle(&quot;/sobre&quot;));
+    print(&quot;GET /preco:&quot;, servidor.handle(&quot;/preco&quot;));
+    print(&quot;pedidos atendidos:&quot;, servidor.requests());
+
+    // Rota montada a partir de dados: relatorio na resposta.
+    let vendas = GloFyStdTable::instantiate();
+    vendas.insert(&quot;ana&quot;, 100);
+    vendas.insert(&quot;bob&quot;, 250);
+    servidor.add_route(&quot;/relatorio&quot;,
+        &quot;vendas: &quot; + text(vendas.count()) + &quot; total: &quot; + text(vendas.total()));
+    print(&quot;GET /relatorio:&quot;, servidor.handle(&quot;/relatorio&quot;));
+    print(&quot;pedidos no fim:&quot;, servidor.requests());
+}</pre></div>
+<p><strong>Saída esperada:</strong></p>
+<div class="code"><div class="code-head"><span>saída real</span><button class="copy">Copiar</button></div><pre>porta: 8080
+GET /: GloFy server ok
+GET /status: online
+GET /sobre: GloFy: linguagem geral
+GET /preco: plano basico: 49.90
+pedidos atendidos: 4
+GET /relatorio: vendas: 2 total: 350
+pedidos no fim: 5
+event Request: /
+event Request: /status
+event Request: /sobre
+event Request: /preco
+event Inserted: ana
+event Inserted: bob
+event Request: /relatorio</pre></div>
+<div class="grid2">
+<div class="card"><h3>Exercício</h3><p>Adicione as rotas <code>/ajuda</code> e <code>/contato</code>, atenda as duas e confira que <code>requests()</code> subiu exatamente pelo número de chamadas a <code>handle</code> que você fez.</p></div>
+<div class="card"><h3>Desafio</h3><p>Componha servidor e tabela num componente <code>LojaOnline</code>: rota <code>/estoque</code> montada a partir dos dados, método de venda que atualiza a tabela e republica a rota com o número novo. Mostre a rota antes e depois da venda.</p></div>
+</div>
+
+<h3>Lição 19 — Automação e filas</h3>
+<p>Automação é trabalho que espera numa <strong>fila</strong> e executa em ordem conhecida, sem ninguém apertando botão para cada item. A fila da biblioteca (<code>glofy::tasks</code>) é a ordem de chegada: <code>schedule</code> agenda, <code>run_next</code> executa a próxima e devolve o nome, <code>run_all</code> esvazia executando tudo e devolve quantas foram, <code>pending</code> e <code>done_count</code> contam. Serve para backup, relatório, limpeza — tarefa que pode esperar a vez.</p>
+<p>Quando a ordem de chegada não é a ordem certa, você constrói a sua fila, como a <code>FilaPrioridade</code> desta lição: duas listas paralelas (nomes e prioridades de 1 a 5), agendamento com guarda de faixa, e execução que procura o menor número de prioridade, remove o item reconstruindo as listas sem ele e emite evento. Reconstruir a lista é o jeito direto de remover por posição quando o que importa é a ordem dos que ficam. Repare no padrão de consumo no <code>main</code>: <code>while (fila.pendentes() &gt; 0)</code> executando até esvaziar — laço governado pelo estado da fila, não por contador solto que pode dessincronizar. E toda tarefa concluída vira evento, porque automação sem registro é trabalho que ninguém consegue auditar depois.</p>
+<div class="code"><div class="code-head"><span>licao19.glofy</span><button class="copy">Copiar</button></div><pre>use glofy::tasks;
+
+// Licao 19: automacao e filas.
+// Fila simples da biblioteca + fila com prioridade propria.
+component FilaPrioridade {
+    state {
+        dono: String,
+        nomes: List&lt;String&gt;,
+        prioridades: List&lt;Decimal&gt;,
+        concluidas: Decimal,
+    }
+
+    event TarefaConcluida(nome: String);
+
+    init() -&gt; Component {
+        return instantiate(Self {
+            dono: caller(),
+            nomes: [],
+            prioridades: [],
+            concluidas: 0,
+        });
+    }
+
+    method agendar(nome: String, prioridade: Decimal) {
+        require(prioridade &gt;= 1 &amp;&amp; prioridade &lt;= 5,
+                &quot;prioridade de 1 a 5 | priority from 1 to 5&quot;);
+        self.nomes.push(nome);
+        self.prioridades.push(prioridade);
+    }
+
+    // Executa a tarefa de MAIOR prioridade (menor numero).
+    method executar_proxima() -&gt; String {
+        require(self.nomes.len() &gt; 0, &quot;fila vazia | empty queue&quot;);
+        let melhor = 0;
+        let i = 1;
+        while (i &lt; self.nomes.len()) {
+            if (self.prioridades[i] &lt; self.prioridades[melhor]) {
+                melhor = i;
+            }
+            i = i + 1;
+        }
+        let nome = self.nomes[melhor];
+        // Remove da fila reconstruindo as listas sem o item.
+        let novos_nomes = [];
+        let novas_prioridades = [];
+        let j = 0;
+        while (j &lt; self.nomes.len()) {
+            if (j != melhor) {
+                novos_nomes.push(self.nomes[j]);
+                novas_prioridades.push(self.prioridades[j]);
+            }
+            j = j + 1;
+        }
+        self.nomes = novos_nomes;
+        self.prioridades = novas_prioridades;
+        self.concluidas = self.concluidas + 1;
+        emit TarefaConcluida(nome);
+        return nome;
+    }
+
+    method pendentes() -&gt; Decimal {
+        return self.nomes.len();
+    }
+
+    method total_concluidas() -&gt; Decimal {
+        return self.concluidas;
+    }
+}
+
+main {
+    set_caller(&quot;alice&quot;);
+
+    let simples = GloFyStdTasks::instantiate();
+    simples.schedule(&quot;backup diario&quot;);
+    simples.schedule(&quot;limpar temporarios&quot;);
+    print(&quot;fila simples pendente:&quot;, simples.pending());
+    print(&quot;executada:&quot;, simples.run_next());
+    print(&quot;restantes executadas:&quot;, simples.run_all());
+    print(&quot;concluidas:&quot;, simples.done_count());
+
+    let fila = FilaPrioridade::instantiate();
+    fila.agendar(&quot;relatorio mensal&quot;, 4);
+    fila.agendar(&quot;corrigir erro critico&quot;, 1);
+    fila.agendar(&quot;responder e-mails&quot;, 3);
+    fila.agendar(&quot;atualizar pagina&quot;, 2);
+    print(&quot;prioridade pendente:&quot;, fila.pendentes());
+    while (fila.pendentes() &gt; 0) {
+        print(&quot;executando:&quot;, fila.executar_proxima());
+    }
+    print(&quot;concluidas na fila:&quot;, fila.total_concluidas());
+}</pre></div>
+<p><strong>Saída esperada:</strong></p>
+<div class="code"><div class="code-head"><span>saída real</span><button class="copy">Copiar</button></div><pre>fila simples pendente: 2
+executada: backup diario
+restantes executadas: 1
+concluidas: 2
+prioridade pendente: 4
+executando: corrigir erro critico
+executando: atualizar pagina
+executando: responder e-mails
+executando: relatorio mensal
+concluidas na fila: 4
+event TaskDone: backup diario
+event TaskDone: limpar temporarios
+event TarefaConcluida: corrigir erro critico
+event TarefaConcluida: atualizar pagina
+event TarefaConcluida: responder e-mails
+event TarefaConcluida: relatorio mensal</pre></div>
+<div class="grid2">
+<div class="card"><h3>Exercício</h3><p>Agende cinco tarefas na fila simples, execute duas com <code>run_next</code>, confira <code>pending()</code> e <code>done_count()</code>, e termine com <code>run_all()</code> conferindo o total.</p></div>
+<div class="card"><h3>Desafio</h3><p>Adicione tentativas à fila com prioridade: cada tarefa tem número máximo de tentativas; <code>executar_proxima</code> recebe se deu certo e, se falhou e ainda há tentativa, reagenda com prioridade piorada em 1. Prove com uma tarefa que falha uma vez e conclui na segunda.</p></div>
+</div>
+
+<h3>Lição 20 — Testes, depuração, erros, performance, memória — e o projeto final</h3>
+<p><strong>Teste automatizado</strong> é um programa que chama o seu código com entradas conhecidas e confere as saídas sozinho, contando o que passou e o que falhou. O componente <code>Testes</code> desta lição é o quadro mínimo: <code>igual(nome, obtido, esperado)</code> imprime <code>PASS</code> ou <code>FAIL</code> com os dois valores, e o resumo fecha a conta. Teste bom cobre o caminho normal, o zero, o limite e o caso que já quebrou uma vez; teste que só confirma o óbvio não protege nada. Rode os testes a cada mudança: se um <code>FAIL</code> aparecer, a última mudança é a suspeita número um.</p>
+<p><strong>Depuração e erros:</strong> quando algo barra, leia a mensagem inteira antes de mexer no código. Os erros da GloFy são bilíngues e dizem a regra: <code>condição não cumprida: eleitor ja votou</code> é um <code>require</code> seu barrando; <code>acesso negado</code> é anotação de papel; <code>limite de segurança</code> é teto de transferência; <code>rota não encontrada</code> é endereço sem rota; <code>importação proibida</code> é tentativa de importar fora da biblioteca própria <code>glofy::</code>. O método é sempre o mesmo: reproduza o erro no menor arquivo possível, leia qual regra barrou, confira o estado naquele ponto com <code>print</code> temporário e só então corrija a causa — nunca silencie a guarda que apontou o problema.</p>
+<p><strong>Performance</strong> se mede em passos antes de se medir em relógio: a lição conta comparações e mostra a busca linear gastando 1.000.000 de comparações onde a binária gasta 20, no mesmo tamanho de problema. Contagem de passos é determinística, roda igual em qualquer máquina e aponta o algoritmo certo; relógio entra depois, para confirmar. <strong>Memória</strong> segue a mesma disciplina: a soma de 0 a 100.000 usa uma variável acumuladora e nenhuma lista — guardar todos os números para somar depois gastaria memória proporcional ao tamanho do problema sem ganhar nada. Antes de criar uma lista, pergunte se você precisa dos valores depois ou só do resultado acumulado.</p>
+<div class="code"><div class="code-head"><span>licao20.glofy</span><button class="copy">Copiar</button></div><pre>// Licao 20: testes, depuracao, erros, performance e memoria.
+// Um mini-quadro de testes: cada verificacao conta PASS ou FAIL.
+component Testes {
+    state {
+        dono: String,
+        passou: Decimal,
+        falhou: Decimal,
+    }
+
+    init() -&gt; Component {
+        return instantiate(Self { dono: caller(), passou: 0, falhou: 0 });
+    }
+
+    method igual(nome: String, obtido: Decimal, esperado: Decimal) {
+        if (obtido == esperado) {
+            self.passou = self.passou + 1;
+            print(&quot;PASS&quot;, nome);
+        } else {
+            self.falhou = self.falhou + 1;
+            print(&quot;FAIL&quot;, nome, &quot;obtido&quot;, obtido, &quot;esperado&quot;, esperado);
+        }
+    }
+
+    method resumo() -&gt; String {
+        return text(self.passou) + &quot; passaram, &quot; + text(self.falhou) + &quot; falharam&quot;;
+    }
+}
+
+fn desconto(preco: Decimal, percentual: Decimal) -&gt; Decimal {
+    return preco - (preco * percentual / 100);
+}
+
+fn fatorial(n: Decimal) -&gt; Decimal {
+    if (n &lt;= 1) {
+        return 1;
+    }
+    return n * fatorial(n - 1);
+}
+
+// Busca linear contando comparacoes: performance medida em passos,
+// nao em relogio, entao o resultado e sempre o mesmo.
+fn comparacoes_linear(tamanho: Decimal, alvo: Decimal) -&gt; Decimal {
+    let comparacoes = 0;
+    let i = 0;
+    let achou = false;
+    while (i &lt; tamanho &amp;&amp; !achou) {
+        comparacoes = comparacoes + 1;
+        if (i == alvo) {
+            achou = true;
+        }
+        i = i + 1;
+    }
+    return comparacoes;
+}
+
+fn comparacoes_binaria(tamanho: Decimal, alvo: Decimal) -&gt; Decimal {
+    let comparacoes = 0;
+    let inicio = 0;
+    let fim = tamanho - 1;
+    let achou = false;
+    while (inicio &lt;= fim &amp;&amp; !achou) {
+        comparacoes = comparacoes + 1;
+        let meio = (inicio + fim) / 2;
+        meio = meio - (meio % 1);
+        if (meio == alvo) {
+            achou = true;
+        } else if (meio &lt; alvo) {
+            inicio = meio + 1;
+        } else {
+            fim = meio - 1;
+        }
+    }
+    return comparacoes;
+}
+
+main {
+    set_caller(&quot;alice&quot;);
+    let testes = Testes::instantiate();
+    testes.igual(&quot;desconto de 25% em 200&quot;, desconto(200, 25), 150);
+    testes.igual(&quot;desconto zero&quot;, desconto(80, 0), 80);
+    testes.igual(&quot;fatorial de 5&quot;, fatorial(5), 120);
+    testes.igual(&quot;fatorial de 0&quot;, fatorial(0), 1);
+    testes.igual(&quot;decimal exato&quot;, 0.1 + 0.2, 0.3);
+    print(testes.resumo());
+
+    // Performance: 1.000.000 de itens, alvo no fim.
+    print(&quot;linear em 1 milhao:&quot;, comparacoes_linear(1000000, 999999), &quot;comparacoes&quot;);
+    print(&quot;binaria em 1 milhao:&quot;, comparacoes_binaria(1000000, 999999), &quot;comparacoes&quot;);
+
+    // Memoria: lista grande soma sem guardar copia nenhuma.
+    let soma = 0;
+    for numero in range(100001) {
+        soma = soma + numero;
+    }
+    print(&quot;soma de 0 a 100000:&quot;, soma);
+}</pre></div>
+<p><strong>Saída esperada:</strong></p>
+<div class="code"><div class="code-head"><span>saída real</span><button class="copy">Copiar</button></div><pre>PASS desconto de 25% em 200
+PASS desconto zero
+PASS fatorial de 5
+PASS fatorial de 0
+PASS decimal exato
+5 passaram, 0 falharam
+linear em 1 milhao: 1000000 comparacoes
+binaria em 1 milhao: 20 comparacoes
+soma de 0 a 100000: 5000050000</pre></div>
+<div class="grid2">
+<div class="card"><h3>Exercício</h3><p>Escreva testes para a ordenação da lição 11 usando o quadro <code>Testes</code>: lista já ordenada, lista invertida, lista com repetidos e lista de um elemento só. Todos precisam dar <code>PASS</code>.</p></div>
+<div class="card"><h3>Desafio</h3><p>Meça em comparações a ordenação por trocas para tamanhos 10, 100 e 1.000 com lista invertida, imprima os três números e explique em comentário por que multiplicar o tamanho por 10 multiplica o custo por cerca de 100.</p></div>
+</div>
+
+<h3>Projeto final da trilha — sistema completo</h3>
+<p>Agora junte tudo num sistema só, do jeito que os guias de projeto abaixo fazem passo a passo. O <code>SistemaLoja</code> compõe conta, fila de entregas, auditoria e tabela de vendas da biblioteca; tem dono que define admin, admin que cadastra e repõe, cliente que compra pagando com parcela no valor exato do preço; estoque que baixa a cada venda e nunca fica negativo; faturamento que é o saldo real da conta composta; e trilha de auditoria contando cada mudança. É o mesmo desenho das lições 13 a 19 trabalhando junto: invariante no estoque, papel no cadastro, composição nas peças, consulta no relatório, fila na entrega, evento e auditoria em tudo.</p>
+<div class="code"><div class="code-head"><span>projeto-final.glofy</span><button class="copy">Copiar</button></div><pre>use glofy::resource;
+use glofy::tasks;
+use glofy::events;
+use glofy::data;
+
+// Projeto final: sistema completo de loja.
+// Cadastro de produtos, estoque com invariante, venda com
+// pagamento que nao duplica, fila de entrega e auditoria.
+component SistemaLoja {
+    state {
+        dono: String,
+        admin: String,
+        precos: Map&lt;Decimal&gt;,
+        estoque: Map&lt;Decimal&gt;,
+        caixa: Component,
+        entregas: Component,
+        auditoria: Component,
+        vendas: Component,
+    }
+
+    event ProdutoCadastrado(nome: String, preco: Decimal);
+    event VendaRealizada(produto: String, valor: Decimal, cliente: String);
+
+    init() -&gt; Component {
+        return instantiate(Self {
+            dono: caller(),
+            admin: caller(),
+            precos: map(),
+            estoque: map(),
+            caixa: GloFyStdAccount::instantiate(&quot;saldo&quot;, 0),
+            entregas: GloFyStdTasks::instantiate(),
+            auditoria: GloFyStdEventLog::instantiate(),
+            vendas: GloFyStdTable::instantiate(),
+        });
+    }
+
+    #[only(dono)]
+    method definir_admin(quem: String) {
+        self.admin = quem;
+    }
+
+    #[role(admin)]
+    method cadastrar(produto: String, preco: Decimal, quantidade: Decimal) {
+        require(preco &gt; 0, &quot;preco positivo | price must be positive&quot;);
+        require(quantidade &gt;= 0, &quot;estoque nao negativo | stock cannot be negative&quot;);
+        require(!self.precos.has(produto),
+                &quot;produto ja cadastrado | product already registered&quot;);
+        self.precos.put(produto, preco);
+        self.estoque.put(produto, quantidade);
+        self.auditoria.record(&quot;cadastro de &quot; + produto);
+        emit ProdutoCadastrado(produto, preco);
+    }
+
+    #[role(admin)]
+    method repor(produto: String, quantidade: Decimal) {
+        require(self.precos.has(produto), &quot;produto nao existe | unknown product&quot;);
+        require(quantidade &gt; 0, &quot;quantidade positiva | amount must be positive&quot;);
+        self.estoque.put(produto, self.estoque.get(produto) + quantidade);
+        self.auditoria.record(&quot;reposicao de &quot; + produto);
+    }
+
+    method preco_de(produto: String) -&gt; Decimal {
+        require(self.precos.has(produto), &quot;produto nao existe | unknown product&quot;);
+        return self.precos.get(produto);
+    }
+
+    method estoque_de(produto: String) -&gt; Decimal {
+        if (!self.estoque.has(produto)) {
+            return 0;
+        }
+        return self.estoque.get(produto);
+    }
+
+    #[public]
+    method comprar(produto: String, pagamento: Parcel) {
+        require(self.precos.has(produto), &quot;produto nao existe | unknown product&quot;);
+        require(self.estoque.get(produto) &gt; 0,
+                &quot;produto esgotado | out of stock&quot;);
+        require(pagamento.amount() == self.precos.get(produto),
+                &quot;pagamento diferente do preco | payment differs from price&quot;);
+        self.estoque.put(produto, self.estoque.get(produto) - 1);
+        self.caixa.deposit(pagamento);
+        self.vendas.insert(produto, self.precos.get(produto));
+        self.entregas.schedule(&quot;entregar &quot; + produto + &quot; para &quot; + caller());
+        self.auditoria.record(&quot;venda de &quot; + produto + &quot; para &quot; + caller());
+        emit VendaRealizada(produto, self.precos.get(produto), caller());
+    }
+
+    method faturamento() -&gt; Decimal {
+        return self.caixa.balance();
+    }
+
+    method total_vendas() -&gt; Decimal {
+        return self.vendas.count();
+    }
+
+    method entregas_pendentes() -&gt; Decimal {
+        return self.entregas.pending();
+    }
+
+    method entregar_todas() -&gt; Decimal {
+        return self.entregas.run_all();
+    }
+
+    method linhas_auditoria() -&gt; Decimal {
+        return self.auditoria.count();
+    }
+}
+
+main {
+    set_caller(&quot;alice&quot;);
+    let loja = SistemaLoja::instantiate();
+    loja.definir_admin(&quot;bob&quot;);
+
+    set_caller(&quot;bob&quot;);
+    loja.cadastrar(&quot;teclado&quot;, 120, 5);
+    loja.cadastrar(&quot;mouse&quot;, 80, 3);
+    loja.repor(&quot;mouse&quot;, 2);
+
+    set_caller(&quot;cid&quot;);
+    let conta_cid = GloFyStdAccount::instantiate(&quot;saldo&quot;, 500);
+    loja.comprar(&quot;teclado&quot;, conta_cid.withdraw(loja.preco_de(&quot;teclado&quot;)));
+
+    set_caller(&quot;duda&quot;);
+    let conta_duda = GloFyStdAccount::instantiate(&quot;saldo&quot;, 300);
+    loja.comprar(&quot;mouse&quot;, conta_duda.withdraw(loja.preco_de(&quot;mouse&quot;)));
+    loja.comprar(&quot;teclado&quot;, conta_duda.withdraw(loja.preco_de(&quot;teclado&quot;)));
+
+    print(&quot;estoque teclado:&quot;, loja.estoque_de(&quot;teclado&quot;));
+    print(&quot;estoque mouse:&quot;, loja.estoque_de(&quot;mouse&quot;));
+    print(&quot;vendas:&quot;, loja.total_vendas());
+    print(&quot;faturamento:&quot;, loja.faturamento());
+    print(&quot;entregas pendentes:&quot;, loja.entregas_pendentes());
+    print(&quot;entregas feitas:&quot;, loja.entregar_todas());
+    print(&quot;linhas de auditoria:&quot;, loja.linhas_auditoria());
+    print(&quot;saldo da duda:&quot;, conta_duda.balance());
+}</pre></div>
+<p><strong>Saída esperada:</strong></p>
+<div class="code"><div class="code-head"><span>saída real</span><button class="copy">Copiar</button></div><pre>estoque teclado: 3
+estoque mouse: 4
+vendas: 3
+faturamento: 320
+entregas pendentes: 3
+entregas feitas: 3
+linhas de auditoria: 6
+saldo da duda: 100
+event ProdutoCadastrado: teclado, 120
+event ProdutoCadastrado: mouse, 80
+event Transfer: 120
+event Inserted: teclado
+event VendaRealizada: teclado, 120, cid
+event Transfer: 80
+event Inserted: mouse
+event VendaRealizada: mouse, 80, duda
+event Transfer: 120
+event Inserted: teclado
+event VendaRealizada: teclado, 120, duda
+event TaskDone: entregar teclado para cid
+event TaskDone: entregar mouse para duda
+event TaskDone: entregar teclado para duda</pre></div>
+<div class="code"><div class="code-head"><span>terminal — conferir, rodar e compilar nativo</span><button class="copy">Copiar</button></div><pre>glofy check projeto-final.glofy
+glofy run projeto-final.glofy
+glofy native projeto-final.glofy -o projeto-final
+./projeto-final</pre></div>
+<p class="muted">O executável nativo é ELF para Linux x86-64, gerado pelo backend próprio da GloFy, e imprime exatamente a mesma saída do <code>glofy run</code>, eventos incluídos. Windows é alvo de compatibilidade em construção, ainda não pronto — o mesmo arquivo <code>.glofy</code> é a fonte nos dois casos.</p>
+<div class="grid2">
+<div class="card"><h3>Exercício final</h3><p>Estenda o <code>SistemaLoja</code> com desconto por produto: admin define percentual, <code>preco_de</code> passa a devolver o preço com desconto e a compra continua exigindo pagamento exato. Cubra com três testes no quadro da lição 20.</p></div>
+<div class="card"><h3>Desafio final</h3><p>Troque a fila de entregas simples pela fila com prioridade da lição 19, com compra acima de 100 entrando como prioridade 1. Mantenha faturamento, estoque e auditoria idênticos e prove executando antes e depois.</p></div>
+</div>
+</section>
+
+<section id="guias-projetos" data-busca="guias projetos completos passo a passo cadastro banco de dados loja estoque votacao auditavel automacao servidor arquitetura arquivos testar compilar nativo erros comuns">
+<h2>Guias de projetos completos, passo a passo</h2>
+<p>Quatro sistemas inteiros, cada um com arquitetura, organização de arquivos, código completo executável, saída real, como testar, como compilar para executável nativo e os erros comuns de quem constrói cada um. Faça na ordem: o cadastro ensina dado e papel, a loja ensina estoque e pagamento, a votação ensina regra de unicidade e auditoria, e a automação com servidor junta fila e rotas. Todos usam só a biblioteca própria da GloFy, importada com <code>use glofy::modulo;</code> — qualquer outro import é erro do compilador, porque a linguagem é própria e independente, com biblioteca escrita nela mesma.</p>
+<div class="callout"><strong>Como usar cada guia:</strong> crie a pasta do projeto, salve o código com o nome indicado, rode <code>glofy check</code> e <code>glofy run</code>, compare com a saída real linha a linha, faça as variações dos erros comuns numa cópia para ver cada barreira funcionando, e só então compile o nativo. Projeto entendido é projeto que você consegue quebrar e consertar sozinho.</div>
+
+<h3>Guia 1 — Cadastro com banco de dados</h3>
+<p><strong>O que é:</strong> cadastro de clientes com pontos, onde só o administrador cadastra e credita, cliente duplicado é barrado, e cada mudança fica registrada em tabela e auditoria. É a base de qualquer sistema de clientes, alunos, membros ou assinantes.</p>
+<div class="grid2">
+<div class="card"><h3>Arquitetura</h3><p>Um componente <code>Cadastro</code> concentra as regras. O estado guarda dono e admin para os papéis, um mapa nome → pontos para consulta direta, uma lista <code>ordem</code> para percorrer clientes na ordem de cadastro, uma tabela da biblioteca (<code>glofy::data</code>) como banco de registros e um registro de eventos (<code>glofy::events</code>) como auditoria. Mapa responde “quantos pontos tem a ana?” sem varrer ninguém; lista responde “quem são todos?” e alimenta total e melhor cliente.</p></div>
+<div class="card"><h3>Decisões que importam</h3><p>Cadastrar e creditar são do admin (<code>#[role(admin)]</code>), definir admin é do dono (<code>#[only(dono)]</code>), consultar é livre. Nome vazio e cliente duplicado são barrados na entrada com <code>require</code>. Cada operação escreve na tabela e na auditoria antes de emitir o evento, então banco, histórico e anúncio nunca contam histórias diferentes.</p></div>
+</div>
+<table>
+<tr><th>Arquivo</th><th>Conteúdo</th></tr>
+<tr><td><code>cadastro/cadastro.glofy</code></td><td>Componente <code>Cadastro</code> e o <code>main</code> que encena dona, admin e consultas</td></tr>
+<tr><td><code>cadastro/testes.glofy</code></td><td>Sua cópia com o quadro de testes da lição 20 conferindo pontos e duplicidade</td></tr>
+<tr><td><code>cadastro</code> (executável)</td><td>Binário nativo gerado por <code>glofy native</code>, sem extensão, para Linux x86-64</td></tr>
+</table>
+<p><strong>Passo a passo:</strong></p>
+<ol>
+<li>Importe <code>glofy::data</code> e <code>glofy::events</code> e declare o componente com estado completo: papéis, mapa, lista, tabela e auditoria.</li>
+<li>No <code>init</code>, quem cria vira dono e admin inicial; instancie tabela e auditoria dentro do estado, por composição.</li>
+<li>Escreva <code>definir_admin</code> só do dono e <code>cadastrar</code>/<code>creditar</code> só do admin, com guardas de nome, duplicidade e valor positivo.</li>
+<li>Escreva as consultas sem alterar estado: pontos de um, existência, total de clientes, total de pontos e melhor cliente varrendo a lista de ordem.</li>
+<li>No <code>main</code>, encene as pessoas com <code>set_caller</code>: dona define admin, admin cadastra e credita, consultas conferem o resultado.</li>
+</ol>
+<div class="code"><div class="code-head"><span>cadastro.glofy</span><button class="copy">Copiar</button></div><pre>use glofy::data;
+use glofy::events;
+
+// Guia 1: cadastro com banco de dados.
+// Componente proprio para as regras + tabela da biblioteca
+// para os registros + auditoria de cada mudanca.
+component Cadastro {
+    state {
+        dono: String,
+        admin: String,
+        pontos: Map&lt;Decimal&gt;,
+        ordem: List&lt;String&gt;,
+        registros: Component,
+        auditoria: Component,
+    }
+
+    event ClienteCadastrado(nome: String);
+    event PontosCreditados(nome: String, valor: Decimal);
+
+    init() -&gt; Component {
+        return instantiate(Self {
+            dono: caller(),
+            admin: caller(),
+            pontos: map(),
+            ordem: [],
+            registros: GloFyStdTable::instantiate(),
+            auditoria: GloFyStdEventLog::instantiate(),
+        });
+    }
+
+    #[only(dono)]
+    method definir_admin(quem: String) {
+        self.admin = quem;
+    }
+
+    #[role(admin)]
+    method cadastrar(nome: String) {
+        require(nome.len() &gt; 0, &quot;nome vazio | empty name&quot;);
+        require(!self.pontos.has(nome),
+                &quot;cliente ja cadastrado | customer already registered&quot;);
+        self.pontos.put(nome, 0);
+        self.ordem.push(nome);
+        self.registros.insert(nome, 0);
+        self.auditoria.record(&quot;cadastro de &quot; + nome);
+        emit ClienteCadastrado(nome);
+    }
+
+    #[role(admin)]
+    method creditar(nome: String, valor: Decimal) {
+        require(self.pontos.has(nome), &quot;cliente nao existe | unknown customer&quot;);
+        require(valor &gt; 0, &quot;valor positivo | amount must be positive&quot;);
+        self.pontos.put(nome, self.pontos.get(nome) + valor);
+        self.registros.insert(nome, valor);
+        self.auditoria.record(&quot;credito de &quot; + text(valor) + &quot; para &quot; + nome);
+        emit PontosCreditados(nome, valor);
+    }
+
+    method pontos_de(nome: String) -&gt; Decimal {
+        if (!self.pontos.has(nome)) {
+            return 0;
+        }
+        return self.pontos.get(nome);
+    }
+
+    method existe(nome: String) -&gt; Bool {
+        return self.pontos.has(nome);
+    }
+
+    method total_clientes() -&gt; Decimal {
+        return self.ordem.len();
+    }
+
+    method total_pontos() -&gt; Decimal {
+        let soma = 0;
+        for nome in self.ordem {
+            soma = soma + self.pontos.get(nome);
+        }
+        return soma;
+    }
+
+    method melhor_cliente() -&gt; String {
+        let melhor = &quot;&quot;;
+        let maior = 0 - 1;
+        for nome in self.ordem {
+            if (self.pontos.get(nome) &gt; maior) {
+                maior = self.pontos.get(nome);
+                melhor = nome;
+            }
+        }
+        return melhor;
+    }
+
+    method linhas_no_banco() -&gt; Decimal {
+        return self.registros.count();
+    }
+
+    method linhas_auditoria() -&gt; Decimal {
+        return self.auditoria.count();
+    }
+}
+
+main {
+    set_caller(&quot;alice&quot;);
+    let cadastro = Cadastro::instantiate();
+    cadastro.definir_admin(&quot;bob&quot;);
+
+    set_caller(&quot;bob&quot;);
+    cadastro.cadastrar(&quot;ana&quot;);
+    cadastro.cadastrar(&quot;cid&quot;);
+    cadastro.cadastrar(&quot;duda&quot;);
+    cadastro.creditar(&quot;ana&quot;, 120);
+    cadastro.creditar(&quot;cid&quot;, 300);
+    cadastro.creditar(&quot;ana&quot;, 80);
+    cadastro.creditar(&quot;duda&quot;, 150);
+
+    print(&quot;clientes:&quot;, cadastro.total_clientes());
+    print(&quot;pontos da ana:&quot;, cadastro.pontos_de(&quot;ana&quot;));
+    print(&quot;existe eve?&quot;, cadastro.existe(&quot;eve&quot;));
+    print(&quot;total de pontos:&quot;, cadastro.total_pontos());
+    print(&quot;melhor cliente:&quot;, cadastro.melhor_cliente());
+    print(&quot;linhas no banco:&quot;, cadastro.linhas_no_banco());
+    print(&quot;linhas de auditoria:&quot;, cadastro.linhas_auditoria());
+}</pre></div>
+<p><strong>Saída esperada:</strong></p>
+<div class="code"><div class="code-head"><span>saída real</span><button class="copy">Copiar</button></div><pre>clientes: 3
+pontos da ana: 200
+existe eve? false
+total de pontos: 650
+melhor cliente: cid
+linhas no banco: 7
+linhas de auditoria: 7
+event Inserted: ana
+event ClienteCadastrado: ana
+event Inserted: cid
+event ClienteCadastrado: cid
+event Inserted: duda
+event ClienteCadastrado: duda
+event Inserted: ana
+event PontosCreditados: ana, 120
+event Inserted: cid
+event PontosCreditados: cid, 300
+event Inserted: ana
+event PontosCreditados: ana, 80
+event Inserted: duda
+event PontosCreditados: duda, 150</pre></div>
+<div class="code"><div class="code-head"><span>terminal — testar e compilar nativo</span><button class="copy">Copiar</button></div><pre>glofy check cadastro.glofy
+glofy run cadastro.glofy
+glofy native cadastro.glofy -o cadastro
+./cadastro</pre></div>
+<table>
+<tr><th>Erro comum</th><th>O que acontece</th><th>Correção</th></tr>
+<tr><td>Cadastrar o mesmo nome duas vezes</td><td>Barrado: <code>cliente ja cadastrado</code></td><td>Consulte <code>existe(nome)</code> antes, ou trate como atualização de pontos</td></tr>
+<tr><td>Creditar quem não existe</td><td>Barrado: <code>cliente nao existe</code></td><td>Cadastre primeiro; nunca crie cliente implicitamente no crédito</td></tr>
+<tr><td>Operar como dono achando que é admin</td><td>Depois de trocar o admin, o dono perde o papel de operação e recebe <code>acesso negado</code></td><td>Encene cada pessoa com <code>set_caller</code> e confira quem é admin no momento da chamada</td></tr>
+<tr><td>Guardar só o mapa e esquecer a lista</td><td>Total e melhor cliente ficam sem ordem confiável de percurso</td><td>Mantenha mapa para consulta direta e lista para percorrer, atualizando os dois na mesma operação</td></tr>
+</table>
+
+<h3>Guia 2 — Loja com estoque</h3>
+<p><strong>O que é:</strong> loja completa com preço e estoque por produto, compra paga com parcela no valor exato, reposição só do dono, faturamento real e valor parado em estoque. É o esqueleto de qualquer comércio: produto, preço, estoque, pagamento e caixa.</p>
+<div class="grid2">
+<div class="card"><h3>Arquitetura</h3><p>Dois mapas paralelos guardam preço e estoque por nome de produto. O caixa é uma conta composta da biblioteca (<code>glofy::resource</code>): o pagamento chega como <code>Parcel</code>, quantidade com dono que não duplica, e é depositado inteiro. A auditoria (<code>glofy::events</code>) registra compra e reposição. O faturamento não é um contador solto: é o saldo da conta, então ele só muda quando dinheiro de verdade entra.</p></div>
+<div class="card"><h3>Decisões que importam</h3><p>Comprar exige produto existente, estoque maior que zero e pagamento igual ao preço — nem mais, nem menos, para o caixa fechar com a prateleira. A baixa de estoque e o depósito acontecem na mesma chamada, depois de todas as guardas: compra barrada não baixa estoque nem mexe no caixa. Adicionar produto e repor são só do dono.</p></div>
+</div>
+<table>
+<tr><th>Arquivo</th><th>Conteúdo</th></tr>
+<tr><td><code>loja/loja.glofy</code></td><td>Componente <code>LojaEstoque</code> e o <code>main</code> com dona, cliente e reposição</td></tr>
+<tr><td><code>loja/testes.glofy</code></td><td>Testes de compra, esgotamento e pagamento errado com o quadro da lição 20</td></tr>
+<tr><td><code>loja</code> (executável)</td><td>Binário nativo ELF Linux x86-64 gerado por <code>glofy native</code></td></tr>
+</table>
+<p><strong>Passo a passo:</strong></p>
+<ol>
+<li>Importe <code>glofy::resource</code> e <code>glofy::events</code>; declare mapas de preço e estoque, caixa, auditoria e contador de itens.</li>
+<li><code>adicionar_produto</code> e <code>repor</code> só do dono, com guardas de preço positivo, estoque não negativo e produto único.</li>
+<li><code>comprar</code> público com três guardas — existe, tem estoque, pagamento exato — e só então baixa, depósito, contagem, auditoria e evento.</li>
+<li>Consultas: preço, estoque, faturamento pelo saldo do caixa, itens vendidos e valor em estoque somando preço × quantidade de cada produto.</li>
+<li>No <code>main</code>, cliente saca da própria conta o preço exato com <code>withdraw(loja.preco_de(...))</code> e compra; dona repõe; relatório confere tudo.</li>
+</ol>
+<div class="code"><div class="code-head"><span>loja.glofy</span><button class="copy">Copiar</button></div><pre>use glofy::resource;
+use glofy::events;
+
+// Guia 2: loja com estoque.
+// Preco e estoque por produto, compra paga com parcela que
+// nao duplica, reposicao so do dono e faturamento auditado.
+component LojaEstoque {
+    state {
+        dono: String,
+        precos: Map&lt;Decimal&gt;,
+        estoque: Map&lt;Decimal&gt;,
+        caixa: Component,
+        auditoria: Component,
+        itens_vendidos: Decimal,
+    }
+
+    event ProdutoAdicionado(nome: String, preco: Decimal);
+    event Compra(produto: String, valor: Decimal, cliente: String);
+    event Reposicao(produto: String, quantidade: Decimal);
+
+    init() -&gt; Component {
+        return instantiate(Self {
+            dono: caller(),
+            precos: map(),
+            estoque: map(),
+            caixa: GloFyStdAccount::instantiate(&quot;saldo&quot;, 0),
+            auditoria: GloFyStdEventLog::instantiate(),
+            itens_vendidos: 0,
+        });
+    }
+
+    #[only(dono)]
+    method adicionar_produto(nome: String, preco: Decimal, quantidade: Decimal) {
+        require(preco &gt; 0, &quot;preco positivo | price must be positive&quot;);
+        require(quantidade &gt;= 0, &quot;estoque nao negativo | stock cannot be negative&quot;);
+        require(!self.precos.has(nome),
+                &quot;produto ja existe | product already exists&quot;);
+        self.precos.put(nome, preco);
+        self.estoque.put(nome, quantidade);
+        emit ProdutoAdicionado(nome, preco);
+    }
+
+    #[only(dono)]
+    method repor(nome: String, quantidade: Decimal) {
+        require(self.precos.has(nome), &quot;produto nao existe | unknown product&quot;);
+        require(quantidade &gt; 0, &quot;quantidade positiva | amount must be positive&quot;);
+        self.estoque.put(nome, self.estoque.get(nome) + quantidade);
+        self.auditoria.record(&quot;reposicao de &quot; + text(quantidade) + &quot; x &quot; + nome);
+        emit Reposicao(nome, quantidade);
+    }
+
+    method preco_de(nome: String) -&gt; Decimal {
+        require(self.precos.has(nome), &quot;produto nao existe | unknown product&quot;);
+        return self.precos.get(nome);
+    }
+
+    method estoque_de(nome: String) -&gt; Decimal {
+        if (!self.estoque.has(nome)) {
+            return 0;
+        }
+        return self.estoque.get(nome);
+    }
+
+    #[public]
+    method comprar(nome: String, pagamento: Parcel) {
+        require(self.precos.has(nome), &quot;produto nao existe | unknown product&quot;);
+        require(self.estoque.get(nome) &gt; 0, &quot;produto esgotado | out of stock&quot;);
+        require(pagamento.amount() == self.precos.get(nome),
+                &quot;pagamento diferente do preco | payment differs from price&quot;);
+        self.estoque.put(nome, self.estoque.get(nome) - 1);
+        self.caixa.deposit(pagamento);
+        self.itens_vendidos = self.itens_vendidos + 1;
+        self.auditoria.record(&quot;compra de &quot; + nome + &quot; por &quot; + caller());
+        emit Compra(nome, self.precos.get(nome), caller());
+    }
+
+    method faturamento() -&gt; Decimal {
+        return self.caixa.balance();
+    }
+
+    method total_itens_vendidos() -&gt; Decimal {
+        return self.itens_vendidos;
+    }
+
+    method valor_em_estoque() -&gt; Decimal {
+        let soma = 0;
+        for nome in self.precos.keys() {
+            soma = soma + self.precos.get(nome) * self.estoque.get(nome);
+        }
+        return soma;
+    }
+}
+
+main {
+    set_caller(&quot;alice&quot;);
+    let loja = LojaEstoque::instantiate();
+    loja.adicionar_produto(&quot;cadeira&quot;, 350, 4);
+    loja.adicionar_produto(&quot;mesa&quot;, 600, 2);
+    loja.adicionar_produto(&quot;luminaria&quot;, 90, 10);
+
+    set_caller(&quot;bob&quot;);
+    let conta_bob = GloFyStdAccount::instantiate(&quot;saldo&quot;, 1000);
+    loja.comprar(&quot;cadeira&quot;, conta_bob.withdraw(loja.preco_de(&quot;cadeira&quot;)));
+    loja.comprar(&quot;luminaria&quot;, conta_bob.withdraw(loja.preco_de(&quot;luminaria&quot;)));
+
+    set_caller(&quot;alice&quot;);
+    loja.repor(&quot;cadeira&quot;, 3);
+
+    print(&quot;estoque cadeira:&quot;, loja.estoque_de(&quot;cadeira&quot;));
+    print(&quot;estoque mesa:&quot;, loja.estoque_de(&quot;mesa&quot;));
+    print(&quot;estoque luminaria:&quot;, loja.estoque_de(&quot;luminaria&quot;));
+    print(&quot;itens vendidos:&quot;, loja.total_itens_vendidos());
+    print(&quot;faturamento:&quot;, loja.faturamento());
+    print(&quot;valor em estoque:&quot;, loja.valor_em_estoque());
+    print(&quot;saldo do bob:&quot;, conta_bob.balance());
+}</pre></div>
+<p><strong>Saída esperada:</strong></p>
+<div class="code"><div class="code-head"><span>saída real</span><button class="copy">Copiar</button></div><pre>estoque cadeira: 6
+estoque mesa: 2
+estoque luminaria: 9
+itens vendidos: 2
+faturamento: 440
+valor em estoque: 4110
+saldo do bob: 560
+event ProdutoAdicionado: cadeira, 350
+event ProdutoAdicionado: mesa, 600
+event ProdutoAdicionado: luminaria, 90
+event Transfer: 350
+event Compra: cadeira, 350, bob
+event Transfer: 90
+event Compra: luminaria, 90, bob
+event Reposicao: cadeira, 3</pre></div>
+<div class="code"><div class="code-head"><span>terminal — testar e compilar nativo</span><button class="copy">Copiar</button></div><pre>glofy check loja.glofy
+glofy run loja.glofy
+glofy native loja.glofy -o loja
+./loja</pre></div>
+<table>
+<tr><th>Erro comum</th><th>O que acontece</th><th>Correção</th></tr>
+<tr><td>Pagar valor diferente do preço</td><td>Barrado: <code>pagamento diferente do preco</code>, sem baixar estoque</td><td>Saque o preço com <code>preco_de</code> na hora da compra, nunca um valor digitado de memória</td></tr>
+<tr><td>Comprar produto esgotado</td><td>Barrado: <code>produto esgotado</code></td><td>Reponha como dono ou mostre o estoque antes de vender</td></tr>
+<tr><td>Reutilizar a mesma parcela em duas compras</td><td>Depois do depósito a parcela está vazia; o valor não entra duas vezes</td><td>Cada compra saca uma parcela nova da conta do cliente</td></tr>
+<tr><td>Controlar faturamento em contador manual</td><td>Contador dessincroniza do caixa na primeira operação esquecida</td><td>Faturamento é o saldo da conta composta; contador só para itens</td></tr>
+</table>
+
+<h3>Guia 3 — Votação auditável</h3>
+<p><strong>O que é:</strong> eleição completa com candidatos, um voto por eleitor com voto duplicado barrado, apuração com percentual, vencedor, encerramento só do organizador e trilha de auditoria de cada passo. Serve para eleição de turma, condomínio, associação, enquete interna com regra séria.</p>
+<div class="grid2">
+<div class="card"><h3>Arquitetura</h3><p>O componente guarda organizador, lista de candidatos na ordem de entrada, mapa de votos por candidato, mapa de quem já votou, estado aberta/encerrada e contagem total. Compõe ainda uma tabela de registro, onde cada voto vira uma linha, e um registro de auditoria com uma linha por acontecimento. A contagem total e a soma do mapa de votos são duas visões do mesmo fato — se um dia divergirem, a auditoria mostra onde.</p></div>
+<div class="card"><h3>Decisões que importam</h3><p>Votar é público, mas com três guardas em ordem: votação aberta, candidato existente e eleitor que ainda não votou — a unicidade mora no mapa <code>ja_votou</code>, marcado na mesma chamada que conta o voto, sem janela para duplicar. Adicionar candidato e encerrar são só do organizador. Percentual protege a divisão por zero quando ainda não há voto. Empate é vencido por quem entrou primeiro na lista, porque a varredura só troca o melhor com voto estritamente maior — regra declarada, não acidente.</p></div>
+</div>
+<table>
+<tr><th>Arquivo</th><th>Conteúdo</th></tr>
+<tr><td><code>votacao/votacao.glofy</code></td><td>Componente <code>VotacaoAuditavel</code> e o <code>main</code> encenando organizador e seis eleitores</td></tr>
+<tr><td><code>votacao/testes.glofy</code></td><td>Testes de duplicidade, candidato inexistente e encerramento com o quadro da lição 20</td></tr>
+<tr><td><code>votacao</code> (executável)</td><td>Binário nativo ELF Linux x86-64 gerado por <code>glofy native</code></td></tr>
+</table>
+<p><strong>Passo a passo:</strong></p>
+<ol>
+<li>Importe <code>glofy::events</code> e <code>glofy::data</code>; declare estado com candidatos, votos, já votou, aberta, contagem, auditoria e registro.</li>
+<li><code>adicionar_candidato</code> só do organizador, barrando duplicado e votação encerrada, inicializando o candidato com zero votos.</li>
+<li><code>votar</code> público com as três guardas; marque o eleitor, some o voto, conte o total, registre na tabela, audite e emita o evento — tudo numa chamada.</li>
+<li>Consultas: apuração por candidato, percentual com guarda de zero, total, vencedor por varredura e linhas de auditoria.</li>
+<li><code>encerrar</code> só do organizador, uma única vez, emitindo vencedor e votos; depois disso, votar e adicionar são barrados.</li>
+</ol>
+<div class="code"><div class="code-head"><span>votacao.glofy</span><button class="copy">Copiar</button></div><pre>use glofy::events;
+use glofy::data;
+
+// Guia 3: votacao auditavel.
+// Um voto por eleitor, apuracao com percentual, vencedor,
+// encerramento so do organizador e trilha de auditoria.
+component VotacaoAuditavel {
+    state {
+        organizador: String,
+        candidatos: List&lt;String&gt;,
+        votos: Map&lt;Decimal&gt;,
+        ja_votou: Map&lt;Bool&gt;,
+        aberta: Bool,
+        contagem: Decimal,
+        auditoria: Component,
+        registro: Component,
+    }
+
+    event CandidatoAdicionado(nome: String);
+    event VotoRegistrado(eleitor: String, candidato: String);
+    event VotacaoEncerrada(vencedor: String, votos: Decimal);
+
+    init() -&gt; Component {
+        return instantiate(Self {
+            organizador: caller(),
+            candidatos: [],
+            votos: map(),
+            ja_votou: map(),
+            aberta: true,
+            contagem: 0,
+            auditoria: GloFyStdEventLog::instantiate(),
+            registro: GloFyStdTable::instantiate(),
+        });
+    }
+
+    #[only(organizador)]
+    method adicionar_candidato(nome: String) {
+        require(self.aberta, &quot;votacao encerrada | voting is closed&quot;);
+        require(!self.candidatos.contains(nome),
+                &quot;candidato ja existe | candidate already exists&quot;);
+        self.candidatos.push(nome);
+        self.votos.put(nome, 0);
+        self.auditoria.record(&quot;candidato adicionado: &quot; + nome);
+        emit CandidatoAdicionado(nome);
+    }
+
+    #[public]
+    method votar(candidato: String) {
+        require(self.aberta, &quot;votacao encerrada | voting is closed&quot;);
+        require(self.candidatos.contains(candidato),
+                &quot;candidato nao existe | unknown candidate&quot;);
+        require(!self.ja_votou.has(caller()),
+                &quot;eleitor ja votou | voter has already voted&quot;);
+        self.ja_votou.put(caller(), true);
+        self.votos.put(candidato, self.votos.get(candidato) + 1);
+        self.contagem = self.contagem + 1;
+        self.registro.insert(candidato, 1);
+        self.auditoria.record(&quot;voto de &quot; + caller() + &quot; em &quot; + candidato);
+        emit VotoRegistrado(caller(), candidato);
+    }
+
+    method apuracao(candidato: String) -&gt; Decimal {
+        if (!self.votos.has(candidato)) {
+            return 0;
+        }
+        return self.votos.get(candidato);
+    }
+
+    method percentual(candidato: String) -&gt; Decimal {
+        if (self.contagem == 0) {
+            return 0;
+        }
+        return self.apuracao(candidato) * 100 / self.contagem;
+    }
+
+    method total_votos() -&gt; Decimal {
+        return self.contagem;
+    }
+
+    method vencedor() -&gt; String {
+        let melhor = &quot;&quot;;
+        let maior = 0 - 1;
+        for candidato in self.candidatos {
+            if (self.votos.get(candidato) &gt; maior) {
+                maior = self.votos.get(candidato);
+                melhor = candidato;
+            }
+        }
+        return melhor;
+    }
+
+    method linhas_auditoria() -&gt; Decimal {
+        return self.auditoria.count();
+    }
+
+    #[only(organizador)]
+    method encerrar() {
+        require(self.aberta, &quot;votacao ja encerrada | voting already closed&quot;);
+        self.aberta = false;
+        let ganhador = self.vencedor();
+        self.auditoria.record(&quot;encerrada, vencedor: &quot; + ganhador);
+        emit VotacaoEncerrada(ganhador, self.votos.get(ganhador));
+    }
+}
+
+main {
+    set_caller(&quot;alice&quot;);
+    let votacao = VotacaoAuditavel::instantiate();
+    votacao.adicionar_candidato(&quot;Ana&quot;);
+    votacao.adicionar_candidato(&quot;Bruno&quot;);
+    votacao.adicionar_candidato(&quot;Carla&quot;);
+
+    set_caller(&quot;bob&quot;);
+    votacao.votar(&quot;Ana&quot;);
+    set_caller(&quot;cid&quot;);
+    votacao.votar(&quot;Bruno&quot;);
+    set_caller(&quot;duda&quot;);
+    votacao.votar(&quot;Ana&quot;);
+    set_caller(&quot;eve&quot;);
+    votacao.votar(&quot;Carla&quot;);
+    set_caller(&quot;fred&quot;);
+    votacao.votar(&quot;Ana&quot;);
+    set_caller(&quot;gabi&quot;);
+    votacao.votar(&quot;Bruno&quot;);
+
+    print(&quot;Ana:&quot;, votacao.apuracao(&quot;Ana&quot;), &quot;-&quot;, votacao.percentual(&quot;Ana&quot;), &quot;%&quot;);
+    print(&quot;Bruno:&quot;, votacao.apuracao(&quot;Bruno&quot;), &quot;-&quot;, votacao.percentual(&quot;Bruno&quot;), &quot;%&quot;);
+    print(&quot;Carla:&quot;, votacao.apuracao(&quot;Carla&quot;), &quot;-&quot;, votacao.percentual(&quot;Carla&quot;), &quot;%&quot;);
+    print(&quot;total de votos:&quot;, votacao.total_votos());
+
+    set_caller(&quot;alice&quot;);
+    votacao.encerrar();
+    print(&quot;vencedor:&quot;, votacao.vencedor());
+    print(&quot;linhas de auditoria:&quot;, votacao.linhas_auditoria());
+}</pre></div>
+<p><strong>Saída esperada:</strong></p>
+<div class="code"><div class="code-head"><span>saída real</span><button class="copy">Copiar</button></div><pre>Ana: 3 - 50 %
+Bruno: 2 - 33.333333333333 %
+Carla: 1 - 16.666666666666 %
+total de votos: 6
+vencedor: Ana
+linhas de auditoria: 10
+event CandidatoAdicionado: Ana
+event CandidatoAdicionado: Bruno
+event CandidatoAdicionado: Carla
+event Inserted: Ana
+event VotoRegistrado: bob, Ana
+event Inserted: Bruno
+event VotoRegistrado: cid, Bruno
+event Inserted: Ana
+event VotoRegistrado: duda, Ana
+event Inserted: Carla
+event VotoRegistrado: eve, Carla
+event Inserted: Ana
+event VotoRegistrado: fred, Ana
+event Inserted: Bruno
+event VotoRegistrado: gabi, Bruno
+event VotacaoEncerrada: Ana, 3</pre></div>
+<div class="code"><div class="code-head"><span>terminal — testar e compilar nativo</span><button class="copy">Copiar</button></div><pre>glofy check votacao.glofy
+glofy run votacao.glofy
+glofy native votacao.glofy -o votacao
+./votacao</pre></div>
+<table>
+<tr><th>Erro comum</th><th>O que acontece</th><th>Correção</th></tr>
+<tr><td>Mesmo eleitor votar duas vezes</td><td>Barrado: <code>eleitor ja votou</code>, e o segundo voto não conta</td><td>É a regra funcionando; para testar, troque o eleitor com <code>set_caller</code></td></tr>
+<tr><td>Votar em candidato não cadastrado</td><td>Barrado: <code>candidato nao existe</code></td><td>Cadastre todos os candidatos antes de abrir para os eleitores</td></tr>
+<tr><td>Encerrar duas vezes ou votar depois do fim</td><td>Barrado: <code>votacao ja encerrada</code> / <code>votacao encerrada</code></td><td>Apure e anuncie antes de encerrar; encerramento é o último passo</td></tr>
+<tr><td>Percentual com zero votos</td><td>Sem guarda, seria divisão por zero</td><td>Retorne 0 quando a contagem é 0, como o código faz</td></tr>
+</table>
+
+<h3>Guia 4 — Automação + servidor</h3>
+<p><strong>O que é:</strong> uma central que atende rotas de servidor, agenda tarefas numa fila e executa ciclos de automação registrando tudo em auditoria. É o desenho de painel de controle: o mundo pergunta pelo servidor, o trabalho espera na fila, o ciclo executa e o histórico explica.</p>
+<div class="grid2">
+<div class="card"><h3>Arquitetura</h3><p>O componente <code>CentralAutomacao</code> compõe três peças da biblioteca: servidor de rotas (<code>glofy::network</code>), fila de tarefas (<code>glofy::tasks</code>) e registro de auditoria (<code>glofy::events</code>). Publicar rota é só do dono; atender, agendar e executar ciclo são operações da central que delegam para as peças e registram cada passo. O contador de ciclos mora na central porque ciclo é conceito dela, não da fila.</p></div>
+<div class="card"><h3>Decisões que importam</h3><p>Rota nova só do dono impede qualquer chamador de redefinir respostas do servidor. Cada ciclo executa a fila inteira com <code>run_all</code> e devolve quantas tarefas foram, então ciclo vazio devolve zero sem erro — automação precisa tolerar fila vazia. Pedidos ao servidor e tarefas concluídas são contadores das próprias peças, consultados, nunca duplicados na central. No modelo atual, rede e tarefas rodam em serviços em memória dentro do programa; o desenho é o de produção, a integração completa com a rede do sistema é etapa futura declarada.</p></div>
+</div>
+<table>
+<tr><th>Arquivo</th><th>Conteúdo</th></tr>
+<tr><td><code>central/central.glofy</code></td><td>Componente <code>CentralAutomacao</code> e o <code>main</code> com rotas, fila e dois ciclos</td></tr>
+<tr><td><code>central/testes.glofy</code></td><td>Testes de ciclo vazio, contagem de pedidos e auditoria com o quadro da lição 20</td></tr>
+<tr><td><code>central</code> (executável)</td><td>Binário nativo ELF Linux x86-64 gerado por <code>glofy native</code></td></tr>
+</table>
+<p><strong>Passo a passo:</strong></p>
+<ol>
+<li>Importe <code>glofy::network</code>, <code>glofy::tasks</code> e <code>glofy::events</code>; o <code>init</code> recebe a porta e instancia as três peças no estado.</li>
+<li><code>publicar_rota</code> só do dono, delegando para <code>add_route</code> do servidor e auditando a publicação.</li>
+<li><code>atender</code> delega para <code>handle</code>; rota inexistente é barrada pelo servidor com erro claro, sem resposta inventada.</li>
+<li><code>agendar</code> coloca na fila e audita; <code>executar_ciclo</code> roda <code>run_all</code>, conta o ciclo, audita o resultado e emite evento com o número de tarefas.</li>
+<li>Consultas delegadas: pendentes, concluídas, pedidos, ciclos e última linha de auditoria — nenhum número duplicado.</li>
+</ol>
+<div class="code"><div class="code-head"><span>central.glofy</span><button class="copy">Copiar</button></div><pre>use glofy::network;
+use glofy::tasks;
+use glofy::events;
+
+// Guia 4: automacao + servidor.
+// Rotas respondem o estado, pedidos agendam tarefas na fila
+// e a automacao executa tudo registrando auditoria.
+component CentralAutomacao {
+    state {
+        dono: String,
+        servidor: Component,
+        fila: Component,
+        auditoria: Component,
+        ciclos: Decimal,
+    }
+
+    event CicloExecutado(tarefas: Decimal);
+
+    init(porta: Decimal) -&gt; Component {
+        return instantiate(Self {
+            dono: caller(),
+            servidor: GloFyStdServer::instantiate(porta),
+            fila: GloFyStdTasks::instantiate(),
+            auditoria: GloFyStdEventLog::instantiate(),
+            ciclos: 0,
+        });
+    }
+
+    #[only(dono)]
+    method publicar_rota(rota: String, resposta: String) {
+        self.servidor.add_route(rota, resposta);
+        self.auditoria.record(&quot;rota publicada: &quot; + rota);
+    }
+
+    method atender(rota: String) -&gt; String {
+        return self.servidor.handle(rota);
+    }
+
+    method agendar(tarefa: String) {
+        self.fila.schedule(tarefa);
+        self.auditoria.record(&quot;tarefa agendada: &quot; + tarefa);
+    }
+
+    // Um ciclo de automacao: executa a fila inteira.
+    method executar_ciclo() -&gt; Decimal {
+        let feitas = self.fila.run_all();
+        self.ciclos = self.ciclos + 1;
+        self.auditoria.record(&quot;ciclo &quot; + text(self.ciclos)
+            + &quot; executou &quot; + text(feitas) + &quot; tarefas&quot;);
+        emit CicloExecutado(feitas);
+        return feitas;
+    }
+
+    method pendentes() -&gt; Decimal {
+        return self.fila.pending();
+    }
+
+    method concluidas() -&gt; Decimal {
+        return self.fila.done_count();
+    }
+
+    method pedidos() -&gt; Decimal {
+        return self.servidor.requests();
+    }
+
+    method total_ciclos() -&gt; Decimal {
+        return self.ciclos;
+    }
+
+    method ultima_auditoria() -&gt; String {
+        return self.auditoria.last();
+    }
+}
+
+main {
+    set_caller(&quot;alice&quot;);
+    let central = CentralAutomacao::instantiate(8080);
+    central.publicar_rota(&quot;/status&quot;, &quot;online&quot;);
+    central.publicar_rota(&quot;/versao&quot;, &quot;GloFy v0.6&quot;);
+
+    print(&quot;GET /status:&quot;, central.atender(&quot;/status&quot;));
+    print(&quot;GET /versao:&quot;, central.atender(&quot;/versao&quot;));
+
+    central.agendar(&quot;backup do banco&quot;);
+    central.agendar(&quot;gerar relatorio&quot;);
+    central.agendar(&quot;limpar temporarios&quot;);
+    print(&quot;pendentes:&quot;, central.pendentes());
+    print(&quot;ciclo executou:&quot;, central.executar_ciclo());
+    print(&quot;concluidas:&quot;, central.concluidas());
+
+    central.agendar(&quot;backup do banco&quot;);
+    print(&quot;segundo ciclo executou:&quot;, central.executar_ciclo());
+    print(&quot;ciclos no total:&quot;, central.total_ciclos());
+    print(&quot;pedidos ao servidor:&quot;, central.pedidos());
+    print(&quot;auditoria:&quot;, central.ultima_auditoria());
+}</pre></div>
+<p><strong>Saída esperada:</strong></p>
+<div class="code"><div class="code-head"><span>saída real</span><button class="copy">Copiar</button></div><pre>GET /status: online
+GET /versao: GloFy v0.6
+pendentes: 3
+ciclo executou: 3
+concluidas: 3
+segundo ciclo executou: 1
+ciclos no total: 2
+pedidos ao servidor: 2
+auditoria: ciclo 2 executou 1 tarefas
+event Request: /status
+event Request: /versao
+event TaskDone: backup do banco
+event TaskDone: gerar relatorio
+event TaskDone: limpar temporarios
+event CicloExecutado: 3
+event TaskDone: backup do banco
+event CicloExecutado: 1</pre></div>
+<div class="code"><div class="code-head"><span>terminal — testar e compilar nativo</span><button class="copy">Copiar</button></div><pre>glofy check central.glofy
+glofy run central.glofy
+glofy native central.glofy -o central
+./central</pre></div>
+<table>
+<tr><th>Erro comum</th><th>O que acontece</th><th>Correção</th></tr>
+<tr><td>Atender rota que não foi publicada</td><td>Barrado: <code>rota não encontrada</code></td><td>Publique a rota como dono antes de atender, e confira a grafia do endereço</td></tr>
+<tr><td>Publicar rota como outro chamador</td><td>Barrado: <code>acesso negado</code> em <code>publicar_rota</code></td><td>Publique com o chamador dono; atender e agendar podem ser de outros</td></tr>
+<tr><td>Executar ciclo com fila vazia esperando erro</td><td>Devolve zero e conta o ciclo, sem barrar</td><td>Trate zero como “nada a fazer”; automação roda em ciclo mesmo sem trabalho</td></tr>
+<tr><td>Duplicar contadores na central</td><td>Contador próprio dessincroniza do servidor e da fila</td><td>Consulte <code>requests()</code>, <code>pending()</code> e <code>done_count()</code> das peças</td></tr>
+</table>
+
+<div class="callout"><strong>Depois dos guias:</strong> combine dois projetos num só — cadastro com loja, votação com servidor de apuração, central que agenda reposição de estoque — reaproveitando os componentes como peças. É assim que sistema grande nasce na GloFy: componente pequeno com regra clara, composição em vez de emaranhado, limite e auditoria desde o primeiro dia, teste contando PASS e FAIL, e o mesmo arquivo <code>.glofy</code> rodando no simulador e compilando para executável nativo Linux x86-64, com Windows como alvo de compatibilidade em construção.</div>
+</section>
