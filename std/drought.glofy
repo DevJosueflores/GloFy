@@ -1,0 +1,37 @@
+// glofy::drought — seca e escassez de agua, proprio GloFy, do zero.
+component GloFyStdDrought {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_days(days_per_region: Decimal, region_count: Decimal) -> Decimal { return days_per_region * region_count; }
+    method average_days(days_readings: List<Decimal>) -> Decimal { require(days_readings.len() > 0, "list must not be empty"); let total = 0; for entry in days_readings { total = total + entry; } return total / days_readings.len(); }
+    method days_percent_of_target(current_days: Decimal, target_days: Decimal) -> Decimal { require(target_days != 0, "target must not be zero"); return current_days / target_days * 100; }
+    method days_label(value: Decimal) -> String { if (value >= 90) { return "alta"; } if (value >= 60) { return "moderada"; } if (value >= 30) { return "baixa"; } return "minima"; }
+    method drought_weeks(days_value: Decimal) -> Decimal { return days_value * 0.1429; }
+}
+component GloFyStdDroughtRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method days_per_hour(total_days: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_days / hours; }
+    method days_change_percent(previous_days: Decimal, current_days: Decimal) -> Decimal { require(previous_days != 0, "previous must not be zero"); return (current_days - previous_days) / previous_days * 100; }
+    method average_daily_days(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method days_rate_label(rate: Decimal) -> String { if (rate >= 9) { return "alta"; } if (rate >= 6) { return "moderada"; } if (rate >= 3) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdDroughtGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_days: Decimal, goal_days: Decimal) -> Decimal { require(goal_days != 0, "goal must not be zero"); return current_days / goal_days * 100; }
+    method remaining_days(goal_days: Decimal, current_days: Decimal) -> Decimal { return goal_days - current_days; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_days: Decimal, goal_days: Decimal) -> Bool { return current_days >= goal_days; }
+}
+component GloFyStdDroughtReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_days(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method days_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method days_range(highest_days: Decimal, lowest_days: Decimal) -> Decimal { return highest_days - lowest_days; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 90) { return "alta"; } if (average_value >= 60) { return "moderada"; } if (average_value >= 30) { return "baixa"; } return "minima"; }
+    method matches_site(site_name: String, expected_name: String) -> Bool { return site_name.trim().lower() == expected_name.trim().lower(); }
+}

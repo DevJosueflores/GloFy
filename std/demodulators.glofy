@@ -1,0 +1,37 @@
+// glofy::demodulators — demoduladores e taxa de erro, proprio GloFy, do zero.
+component GloFyStdDemodulators {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_errors(errors_per_unit: Decimal, unit_count: Decimal) -> Decimal { return errors_per_unit * unit_count; }
+    method average_errors(errors_readings: List<Decimal>) -> Decimal { require(errors_readings.len() > 0, "list must not be empty"); let total = 0; for entry in errors_readings { total = total + entry; } return total / errors_readings.len(); }
+    method errors_percent_of_target(current_errors: Decimal, target_errors: Decimal) -> Decimal { require(target_errors != 0, "target must not be zero"); return current_errors / target_errors * 100; }
+    method errors_label(value: Decimal) -> String { if (value >= 1000) { return "alta"; } if (value >= 500) { return "moderada"; } if (value >= 200) { return "baixa"; } return "minima"; }
+    method errors_loss_estimate(errors_value: Decimal) -> Decimal { return errors_value * 0.02; }
+}
+component GloFyStdDemodulatorsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method errors_per_hour(total_errors: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_errors / hours; }
+    method errors_change_percent(previous_errors: Decimal, current_errors: Decimal) -> Decimal { require(previous_errors != 0, "previous must not be zero"); return (current_errors - previous_errors) / previous_errors * 100; }
+    method average_daily_errors(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method errors_rate_label(rate: Decimal) -> String { if (rate >= 100) { return "alta"; } if (rate >= 50) { return "moderada"; } if (rate >= 20) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdDemodulatorsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_errors: Decimal, goal_errors: Decimal) -> Decimal { require(goal_errors != 0, "goal must not be zero"); return current_errors / goal_errors * 100; }
+    method remaining_errors(goal_errors: Decimal, current_errors: Decimal) -> Decimal { return goal_errors - current_errors; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_errors: Decimal, goal_errors: Decimal) -> Bool { return current_errors >= goal_errors; }
+}
+component GloFyStdDemodulatorsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_errors(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method errors_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method errors_range(highest_errors: Decimal, lowest_errors: Decimal) -> Decimal { return highest_errors - lowest_errors; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 1000) { return "alta"; } if (average_value >= 500) { return "moderada"; } if (average_value >= 200) { return "baixa"; } return "minima"; }
+    method matches_unit(unit_name: String, expected_name: String) -> Bool { return unit_name.trim().lower() == expected_name.trim().lower(); }
+}

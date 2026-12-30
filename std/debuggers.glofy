@@ -1,0 +1,40 @@
+// glofy::debuggers — depuracao, pontos de parada e erros, proprio GloFy, do zero.
+component GloFyStdDebuggers {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_breakpoints(files: Decimal, breakpoints_per_file: Decimal) -> Decimal { return files * breakpoints_per_file; }
+    method bugs_per_hour(bugs_found: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return bugs_found / hours; }
+    method fixed_percent(fixed_bugs: Decimal, found_bugs: Decimal) -> Decimal { require(found_bugs != 0, "found_bugs must not be zero"); return fixed_bugs / found_bugs * 100; }
+    method average_fix_minutes(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method severity_label(open_bugs: Decimal) -> String { if (open_bugs >= 100) { return "critica"; } if (open_bugs >= 50) { return "alta"; } if (open_bugs >= 10) { return "media"; } return "baixa"; }
+}
+
+component GloFyStdDebuggersRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method bug_per_hour(amount: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return amount / hours; }
+    method bug_per_day(amount: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return amount / days; }
+    method bug_capacity_percent(used: Decimal, capacity: Decimal) -> Decimal { require(capacity != 0, "capacity must not be zero"); return used / capacity * 100; }
+    method average_bug_per_shift(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method bug_capacity_label(percent: Decimal) -> String { if (percent >= 90) { return "critica"; } if (percent >= 70) { return "alta"; } if (percent >= 40) { return "moderada"; } return "baixa"; }
+}
+
+component GloFyStdDebuggersGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method bug_goal_progress_percent(current: Decimal, goal: Decimal) -> Decimal { require(goal != 0, "goal must not be zero"); return current / goal * 100; }
+    method bug_remaining_to_goal(goal: Decimal, current: Decimal) -> Decimal { return goal - current; }
+    method bug_needed_per_day(remaining: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return remaining / days; }
+    method average_bug_daily_progress(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method bug_goal_reached(current: Decimal, goal: Decimal) -> Bool { return current >= goal; }
+}
+
+component GloFyStdDebuggersReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method average_bug_score(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method best_bug_score(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for item in values { if (item > best) { best = item; } } return best; }
+    method bug_pass_percent(passed: Decimal, total: Decimal) -> Decimal { require(total != 0, "total must not be zero"); return passed / total * 100; }
+    method bug_review_label(score: Decimal) -> String { if (score >= 90) { return "excelente"; } if (score >= 75) { return "bom"; } if (score >= 60) { return "regular"; } return "fraco"; }
+    method bug_approved(score: Decimal) -> Bool { return score >= 60; }
+}

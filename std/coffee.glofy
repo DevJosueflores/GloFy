@@ -1,0 +1,13 @@
+// glofy::coffee — cafe, extracao e proporcoes, proprio GloFy, do zero.
+component GloFyStdCoffee {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method water_ml(coffee_grams: Decimal, ratio: Decimal) -> Decimal { return coffee_grams * ratio; }
+    method ratio(water_ml: Decimal, coffee_grams: Decimal) -> Decimal { require(coffee_grams > 0, "coffee_grams must be positive"); return water_ml / coffee_grams; }
+    method beans_per_week_grams(grams_per_day: Decimal, days: Decimal) -> Decimal { return grams_per_day * days; }
+    method bags_per_month(grams_month: Decimal, grams_per_bag: Decimal) -> Decimal { require(grams_per_bag > 0, "grams_per_bag must be positive"); let full = (grams_month - grams_month % grams_per_bag) / grams_per_bag; if (grams_month % grams_per_bag > 0) { return full + 1; } return full; }
+    method extraction_percent(dissolved_grams: Decimal, coffee_grams: Decimal) -> Decimal { require(coffee_grams != 0, "coffee_grams must not be zero"); return dissolved_grams / coffee_grams * 100; }
+    method strength_label(ratio: Decimal) -> String { if (ratio >= 18) { return "suave"; } if (ratio >= 15) { return "equilibrado"; } if (ratio >= 12) { return "forte"; } return "intenso"; }
+    method good_water_temperature(celsius: Decimal) -> Bool { return celsius >= 90 && celsius <= 96; }
+    method cups_from_bag(bag_grams: Decimal, grams_per_cup: Decimal) -> Decimal { require(grams_per_cup > 0, "grams_per_cup must be positive"); return bag_grams / grams_per_cup; }
+}

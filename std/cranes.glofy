@@ -1,0 +1,40 @@
+// glofy::cranes — guindastes e icamento, proprio GloFy, do zero.
+component GloFyStdCranes {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_lifted_tons(lifts: Decimal, tons_per_lift: Decimal) -> Decimal { return lifts * tons_per_lift; }
+    method lifts_per_hour(lifts: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return lifts / hours; }
+    method load_limit_percent(load_tons: Decimal, limit_tons: Decimal) -> Decimal { require(limit_tons != 0, "limit_tons must not be zero"); return load_tons / limit_tons * 100; }
+    method average_lift_minutes(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method reach_label(meters: Decimal) -> String { if (meters >= 80) { return "longa"; } if (meters >= 50) { return "media"; } if (meters >= 25) { return "curta"; } return "compacta"; }
+}
+
+component GloFyStdCranesRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method lift_per_hour(amount: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return amount / hours; }
+    method lift_per_day(amount: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return amount / days; }
+    method lift_capacity_percent(used: Decimal, capacity: Decimal) -> Decimal { require(capacity != 0, "capacity must not be zero"); return used / capacity * 100; }
+    method average_lift_per_shift(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method lift_capacity_label(percent: Decimal) -> String { if (percent >= 90) { return "critica"; } if (percent >= 70) { return "alta"; } if (percent >= 40) { return "moderada"; } return "baixa"; }
+}
+
+component GloFyStdCranesGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method lift_goal_progress_percent(current: Decimal, goal: Decimal) -> Decimal { require(goal != 0, "goal must not be zero"); return current / goal * 100; }
+    method lift_remaining_to_goal(goal: Decimal, current: Decimal) -> Decimal { return goal - current; }
+    method lift_needed_per_day(remaining: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return remaining / days; }
+    method average_lift_daily_progress(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method lift_goal_reached(current: Decimal, goal: Decimal) -> Bool { return current >= goal; }
+}
+
+component GloFyStdCranesReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method average_lift_score(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method best_lift_score(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for item in values { if (item > best) { best = item; } } return best; }
+    method lift_pass_percent(passed: Decimal, total: Decimal) -> Decimal { require(total != 0, "total must not be zero"); return passed / total * 100; }
+    method lift_review_label(score: Decimal) -> String { if (score >= 90) { return "excelente"; } if (score >= 75) { return "bom"; } if (score >= 60) { return "regular"; } return "fraco"; }
+    method lift_approved(score: Decimal) -> Bool { return score >= 60; }
+}

@@ -1,0 +1,37 @@
+// glofy::drywallers — instaladores de drywall, proprio GloFy, do zero.
+component GloFyStdDrywallers {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_sheets(per_item_sheets: Decimal, item_count: Decimal) -> Decimal { return per_item_sheets * item_count; }
+    method average_sheets(sheets_readings: List<Decimal>) -> Decimal { require(sheets_readings.len() > 0, "list must not be empty"); let total = 0; for entry in sheets_readings { total = total + entry; } return total / sheets_readings.len(); }
+    method sheets_percent_of_target(current_sheets: Decimal, target_sheets: Decimal) -> Decimal { require(target_sheets != 0, "target must not be zero"); return current_sheets / target_sheets * 100; }
+    method sheets_label(value: Decimal) -> String { if (value >= 225) { return "alta"; } if (value >= 112.5) { return "moderada"; } if (value >= 45) { return "baixa"; } return "minima"; }
+    method screw_kg_needed(sheets_value: Decimal) -> Decimal { return sheets_value * 0.4; }
+}
+component GloFyStdDrywallersRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method sheets_per_hour(total_sheets: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_sheets / hours; }
+    method sheets_change_percent(previous_sheets: Decimal, current_sheets: Decimal) -> Decimal { require(previous_sheets != 0, "previous must not be zero"); return (current_sheets - previous_sheets) / previous_sheets * 100; }
+    method average_daily_sheets(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method sheets_rate_label(rate: Decimal) -> String { if (rate >= 22.5) { return "alta"; } if (rate >= 11.25) { return "moderada"; } if (rate >= 4.5) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdDrywallersGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_sheets: Decimal, goal_sheets: Decimal) -> Decimal { require(goal_sheets != 0, "goal must not be zero"); return current_sheets / goal_sheets * 100; }
+    method remaining_sheets(goal_sheets: Decimal, current_sheets: Decimal) -> Decimal { return goal_sheets - current_sheets; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_sheets: Decimal, goal_sheets: Decimal) -> Bool { return current_sheets >= goal_sheets; }
+}
+component GloFyStdDrywallersReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_sheets(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method sheets_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method sheets_range(highest_sheets: Decimal, lowest_sheets: Decimal) -> Decimal { return highest_sheets - lowest_sheets; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 225) { return "alta"; } if (average_value >= 112.5) { return "moderada"; } if (average_value >= 45) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

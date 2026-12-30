@@ -1,0 +1,13 @@
+// glofy::coupons — cupons e descontos, proprio GloFy, do zero.
+component GloFyStdCoupons {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method discount_amount(price: Decimal, percent: Decimal) -> Decimal { return price * percent / 100; }
+    method final_price(price: Decimal, percent: Decimal) -> Decimal { require(percent >= 0 && percent <= 100, "percent out of range"); return price * (100 - percent) / 100; }
+    method savings_share(saved: Decimal, original: Decimal) -> Decimal { require(original != 0, "original must not be zero"); return saved / original * 100; }
+    method coupons_needed(goal_discount: Decimal, coupon_value: Decimal) -> Decimal { require(coupon_value > 0, "coupon_value must be positive"); let units = 0; let covered = 0; while (covered < goal_discount) { covered = covered + coupon_value; units = units + 1; } return units; }
+    method is_valid_code(code: String) -> Bool { return code.starts_with("GLOFY"); }
+    method code_length(code: String) -> Decimal { return code.len(); }
+    method stacked_price(price: Decimal, percent: Decimal, coupons: Decimal) -> Decimal { let amount = price; let i = 0; while (i < coupons) { amount = amount - amount * percent / 100; i = i + 1; } return amount; }
+    method coupon_label(percent: Decimal) -> String { if (percent >= 50) { return "imperdivel"; } if (percent >= 30) { return "otimo"; } if (percent >= 15) { return "bom"; } return "leve"; }
+}

@@ -1,0 +1,41 @@
+// glofy::dates — calendário próprio GloFy, do zero.
+component GloFyStdDates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method is_leap(year: Decimal) -> Bool {
+        if (year % 400 == 0) { return true; }
+        if (year % 100 == 0) { return false; }
+        return year % 4 == 0;
+    }
+    method days_in_month(year: Decimal, month: Decimal) -> Decimal {
+        require(month >= 1 && month <= 12, "month out of range");
+        if (month == 2) { if (self.is_leap(year)) { return 29; } return 28; }
+        if (month == 4 || month == 6 || month == 9 || month == 11) { return 30; }
+        return 31;
+    }
+    method is_valid(year: Decimal, month: Decimal, day: Decimal) -> Bool {
+        if (month < 1 || month > 12 || day < 1) { return false; }
+        return day <= self.days_in_month(year, month);
+    }
+    method day_of_year(year: Decimal, month: Decimal, day: Decimal) -> Decimal {
+        let total = day; let m = 1;
+        while (m < month) { total = total + self.days_in_month(year, m); m = m + 1; }
+        return total;
+    }
+    method days_in_year(year: Decimal) -> Decimal { if (self.is_leap(year)) { return 366; } return 365; }
+    method age(birth_year: Decimal, current_year: Decimal) -> Decimal { return current_year - birth_year; }
+    method seconds_in(days: Decimal) -> Decimal { return days * 86400; }
+    method minutes_in(hours: Decimal) -> Decimal { return hours * 60; }
+    method hours_in(days: Decimal) -> Decimal { return days * 24; }
+    method weeks_in(days: Decimal) -> Decimal { return (days - days % 7) / 7; }
+    method quarter(month: Decimal) -> Decimal {
+        require(month >= 1 && month <= 12, "month out of range");
+        return (month - 1 - (month - 1) % 3) / 3 + 1;
+    }
+    method semester(month: Decimal) -> Decimal { if (month <= 6) { return 1; } return 2; }
+    method month_name(month: Decimal) -> String {
+        let names = ["janeiro","fevereiro","marco","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+        require(month >= 1 && month <= 12, "month out of range");
+        return names.get(month - 1);
+    }
+}

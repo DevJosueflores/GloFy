@@ -1,0 +1,14 @@
+// glofy::color — cores RGB/hex, próprio GloFy, do zero.
+component GloFyStdColor {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+
+    method byte_hex(value: Decimal) -> String { let digits = "0123456789abcdef"; return digits.char_at((value - value % 16) / 16) + digits.char_at(value % 16); }
+    method rgb_hex(r: Decimal, g: Decimal, b: Decimal) -> String { return "#" + self.byte_hex(r) + self.byte_hex(g) + self.byte_hex(b); }
+    method luminance(r: Decimal, g: Decimal, b: Decimal) -> Decimal { return (r * 299 + g * 587 + b * 114) / 1000; }
+    method is_dark(r: Decimal, g: Decimal, b: Decimal) -> Bool { return self.luminance(r, g, b) < 128; }
+    method mix(a: Decimal, b: Decimal, percent: Decimal) -> Decimal { return a + (b - a) * percent / 100; }
+    method invert(value: Decimal) -> Decimal { return 255 - value; }
+    method clamp(value: Decimal) -> Decimal { if (value < 0) { return 0; } if (value > 255) { return 255; } return value; }
+    method grayscale(r: Decimal, g: Decimal, b: Decimal) -> Decimal { return (r + g + b) / 3; }
+}

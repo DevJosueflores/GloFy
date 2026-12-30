@@ -1,0 +1,13 @@
+// glofy::dictionary — dicionario, verbetes e significados, proprio GloFy, do zero.
+component GloFyStdDictionary {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method entry_title(word: String) -> String { return "" + word + ":"; }
+    method definition_length(definition: String) -> Decimal { return definition.len(); }
+    method definition_words(definition: String) -> Decimal { let clean = definition.trim(); if (clean.len() == 0) { return 0; } return clean.split(" ").len(); }
+    method alphabet_position(letter: String) -> Decimal { let alphabet = "abcdefghijklmnopqrstuvwxyz"; let i = 0; while (i < 26) { if (alphabet.char_at(i) == letter) { return i + 1; } i = i + 1; } return 0; }
+    method long_words(lengths: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for item in lengths { if (item >= threshold) { total = total + 1; } } return total; }
+    method average_word_length(lengths: List<Decimal>) -> Decimal { require(lengths.len() > 0, "list must not be empty"); let total = 0; for item in lengths { total = total + item; } return total / lengths.len(); }
+    method headword_upper(word: String) -> String { return word.upper(); }
+    method entry_label(meanings: Decimal) -> String { if (meanings >= 6) { return "rica"; } if (meanings >= 3) { return "completa"; } if (meanings >= 1) { return "simples"; } return "vazia"; }
+}

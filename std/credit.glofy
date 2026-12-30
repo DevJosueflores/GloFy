@@ -1,0 +1,13 @@
+// glofy::credit — credito, limite e score, proprio GloFy, do zero.
+component GloFyStdCredit {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method utilization_percent(used: Decimal, limit: Decimal) -> Decimal { require(limit != 0, "limit must not be zero"); return used / limit * 100; }
+    method available_limit(limit: Decimal, used: Decimal) -> Decimal { require(limit >= used, "limit must cover used"); return limit - used; }
+    method minimum_payment(balance: Decimal, rate_percent: Decimal) -> Decimal { return balance * rate_percent / 100; }
+    method score_label(score: Decimal) -> String { if (score >= 800) { return "excelente"; } if (score >= 650) { return "bom"; } if (score >= 450) { return "regular"; } return "baixo"; }
+    method monthly_interest(balance: Decimal, yearly_rate_percent: Decimal) -> Decimal { return balance * yearly_rate_percent / 1200; }
+    method payoff_months(balance: Decimal, monthly_payment: Decimal) -> Decimal { require(monthly_payment > 0, "monthly_payment must be positive"); let periods = 0; let reached = 0; while (reached < balance) { reached = reached + monthly_payment; periods = periods + 1; } return periods; }
+    method debt_ratio(monthly_debt: Decimal, monthly_income: Decimal) -> Decimal { require(monthly_income != 0, "monthly_income must not be zero"); return monthly_debt * 100 / monthly_income; }
+    method healthy_utilization(utilization_percent: Decimal) -> Bool { return utilization_percent <= 30; }
+}

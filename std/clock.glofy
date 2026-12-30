@@ -1,0 +1,13 @@
+// glofy::clock — relogio, horas e minutos, proprio GloFy, do zero.
+component GloFyStdClock {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method to_minutes(hours: Decimal, minutes: Decimal) -> Decimal { return hours * 60 + minutes; }
+    method to_seconds(hours: Decimal, minutes: Decimal, seconds: Decimal) -> Decimal { return hours * 3600 + minutes * 60 + seconds; }
+    method whole_hours_minutes(total_minutes: Decimal) -> Decimal { return total_minutes - total_minutes % 60; }
+    method leftover_minutes(total_minutes: Decimal, per_hour: Decimal) -> Decimal { require(per_hour > 0, "per_hour must be positive"); return total_minutes % per_hour; }
+    method hour_12h(hour_24: Decimal) -> Decimal { let value = hour_24 % 12; if (value == 0) { return 12; } return value; }
+    method period_label(hour: Decimal) -> String { if (hour >= 18) { return "noite"; } if (hour >= 12) { return "tarde"; } if (hour >= 6) { return "manha"; } return "madrugada"; }
+    method minutes_late(actual_minutes: Decimal, planned_minutes: Decimal) -> Decimal { return actual_minutes - planned_minutes; }
+    method is_lunch_time(hour: Decimal) -> Bool { return hour >= 11 && hour <= 14; }
+}

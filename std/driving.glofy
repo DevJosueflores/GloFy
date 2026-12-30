@@ -1,0 +1,13 @@
+// glofy::driving — direcao, velocidade e trajeto, proprio GloFy, do zero.
+component GloFyStdDriving {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method trip_hours(distance_km: Decimal, average_speed_kmh: Decimal) -> Decimal { require(average_speed_kmh > 0, "average_speed_kmh must be positive"); return distance_km / average_speed_kmh; }
+    method distance_covered_km(speed_kmh: Decimal, hours: Decimal) -> Decimal { return speed_kmh * hours; }
+    method braking_distance_m(speed_kmh: Decimal) -> Decimal { return speed_kmh * speed_kmh / 182; }
+    method speed_ms(speed_kmh: Decimal) -> Decimal { let result = speed_kmh * 0.277778; return result; }
+    method route_done_percent(covered_km: Decimal, total_km: Decimal) -> Decimal { require(total_km != 0, "total_km must not be zero"); return covered_km / total_km * 100; }
+    method km_remaining(total_km: Decimal, covered_km: Decimal) -> Decimal { require(total_km >= covered_km, "total_km must cover covered_km"); return total_km - covered_km; }
+    method within_city_limit(speed_kmh: Decimal) -> Bool { return speed_kmh <= 50; }
+    method traffic_label(average_speed_kmh: Decimal) -> String { if (average_speed_kmh >= 70) { return "livre"; } if (average_speed_kmh >= 40) { return "moderado"; } if (average_speed_kmh >= 20) { return "lento"; } return "parado"; }
+}

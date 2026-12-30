@@ -1,0 +1,37 @@
+// glofy::diving — mergulho e profundidade alcancada, proprio GloFy, do zero.
+component GloFyStdDiving {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_depth_meters(depth_meters_per_match: Decimal, match_count: Decimal) -> Decimal { return depth_meters_per_match * match_count; }
+    method average_depth_meters(depth_meters_readings: List<Decimal>) -> Decimal { require(depth_meters_readings.len() > 0, "list must not be empty"); let total = 0; for entry in depth_meters_readings { total = total + entry; } return total / depth_meters_readings.len(); }
+    method depth_meters_percent_of_target(current_depth_meters: Decimal, target_depth_meters: Decimal) -> Decimal { require(target_depth_meters != 0, "target must not be zero"); return current_depth_meters / target_depth_meters * 100; }
+    method depth_meters_label(value: Decimal) -> String { if (value >= 60) { return "alta"; } if (value >= 30) { return "moderada"; } if (value >= 15) { return "baixa"; } return "minima"; }
+    method monthly_depth_meters(depth_meters_value: Decimal) -> Decimal { return depth_meters_value * 30; }
+}
+component GloFyStdDivingRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method depth_meters_per_hour(total_depth_meters: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_depth_meters / hours; }
+    method depth_meters_change_percent(previous_depth_meters: Decimal, current_depth_meters: Decimal) -> Decimal { require(previous_depth_meters != 0, "previous must not be zero"); return (current_depth_meters - previous_depth_meters) / previous_depth_meters * 100; }
+    method average_daily_depth_meters(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method depth_meters_rate_label(rate: Decimal) -> String { if (rate >= 15) { return "alta"; } if (rate >= 7.5) { return "moderada"; } if (rate >= 3) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdDivingGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_depth_meters: Decimal, goal_depth_meters: Decimal) -> Decimal { require(goal_depth_meters != 0, "goal must not be zero"); return current_depth_meters / goal_depth_meters * 100; }
+    method remaining_depth_meters(goal_depth_meters: Decimal, current_depth_meters: Decimal) -> Decimal { return goal_depth_meters - current_depth_meters; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_depth_meters: Decimal, goal_depth_meters: Decimal) -> Bool { return current_depth_meters >= goal_depth_meters; }
+}
+component GloFyStdDivingReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_depth_meters(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method depth_meters_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method depth_meters_range(highest_depth_meters: Decimal, lowest_depth_meters: Decimal) -> Decimal { return highest_depth_meters - lowest_depth_meters; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 60) { return "alta"; } if (average_value >= 30) { return "moderada"; } if (average_value >= 15) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

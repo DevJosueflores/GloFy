@@ -1,0 +1,14 @@
+// glofy::chemistry — química, próprio GloFy, do zero.
+component GloFyStdChemistry {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+
+    method moles(mass_g: Decimal, molar_mass: Decimal) -> Decimal { require(molar_mass > 0, "molar mass positive"); return mass_g / molar_mass; }
+    method concentration(moles: Decimal, liters: Decimal) -> Decimal { require(liters > 0, "liters positive"); return moles / liters; }
+    method dilution(c1: Decimal, v1: Decimal, v2: Decimal) -> Decimal { require(v2 > 0, "volume positive"); return c1 * v1 / v2; }
+    method ph_category(ph: Decimal) -> String { if (ph < 7) { return "acido"; } if (ph > 7) { return "basico"; } return "neutro"; }
+    method kelvin(celsius: Decimal) -> Decimal { return celsius + 273.15; }
+    method gas_volume_liters(moles: Decimal, temp_k: Decimal, pressure_atm: Decimal) -> Decimal { return moles * 0.082057 * temp_k / pressure_atm; }
+    method percent_yield(actual: Decimal, theoretical: Decimal) -> Decimal { require(theoretical > 0, "theoretical positive"); return actual / theoretical * 100; }
+    method molar_mass_water() -> Decimal { return 18.015; }
+}

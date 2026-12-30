@@ -1,0 +1,13 @@
+// glofy::drones — drones, voo e bateria, proprio GloFy, do zero.
+component GloFyStdDrones {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method flight_minutes(battery_mah: Decimal, drain_ma_per_minute: Decimal) -> Decimal { require(drain_ma_per_minute > 0, "drain_ma_per_minute must be positive"); return battery_mah / drain_ma_per_minute; }
+    method range_km(speed_kmh: Decimal, hours: Decimal) -> Decimal { return speed_kmh * hours; }
+    method battery_left_percent(charge_mah: Decimal, capacity_mah: Decimal) -> Decimal { require(capacity_mah != 0, "capacity_mah must not be zero"); return charge_mah / capacity_mah * 100; }
+    method drone_label(weight_grams: Decimal) -> String { if (weight_grams >= 4000) { return "industrial"; } if (weight_grams >= 900) { return "profissional"; } if (weight_grams >= 250) { return "leve"; } return "mini"; }
+    method altitude_left_m(limit_m: Decimal, current_m: Decimal) -> Decimal { return limit_m - current_m; }
+    method within_altitude_limit(altitude_m: Decimal) -> Bool { return altitude_m <= 120; }
+    method photo_coverage_m2(width_m: Decimal, length_m: Decimal) -> Decimal { return width_m * length_m; }
+    method flight_minutes_week(daily_minutes: List<Decimal>) -> Decimal { let total = 0; for item in daily_minutes { total = total + item; } return total; }
+}

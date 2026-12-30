@@ -1,0 +1,13 @@
+// glofy::cleaning — limpeza da casa e organizacao, proprio GloFy, do zero.
+component GloFyStdCleaning {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method minutes_per_room(total_minutes: Decimal, rooms: Decimal) -> Decimal { require(rooms > 0, "rooms must be positive"); return total_minutes / rooms; }
+    method weekly_minutes(minutes_per_session: Decimal, sessions: Decimal) -> Decimal { return minutes_per_session * sessions; }
+    method done_percent(rooms_done: Decimal, total_rooms: Decimal) -> Decimal { require(total_rooms != 0, "total_rooms must not be zero"); return rooms_done / total_rooms * 100; }
+    method rooms_left(total_rooms: Decimal, rooms_done: Decimal) -> Decimal { require(total_rooms >= rooms_done, "total_rooms must cover rooms_done"); return total_rooms - rooms_done; }
+    method supplies_cost(prices: List<Decimal>) -> Decimal { let total = 0; for item in prices { total = total + item; } return total; }
+    method home_label(tidiness_score: Decimal) -> String { if (tidiness_score >= 9) { return "impecavel"; } if (tidiness_score >= 7) { return "arrumada"; } if (tidiness_score >= 4) { return "regular"; } return "baguncada"; }
+    method trash_bags_needed(liters: Decimal, bag_liters: Decimal) -> Decimal { require(bag_liters > 0, "bag_liters must be positive"); let units = 0; let covered = 0; while (covered < liters) { covered = covered + bag_liters; units = units + 1; } return units; }
+    method total_tasks(daily_tasks: Decimal, weekly_tasks: Decimal) -> Decimal { return daily_tasks + weekly_tasks; }
+}

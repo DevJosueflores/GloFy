@@ -1,0 +1,37 @@
+// glofy::curtains — cortinas, proprio GloFy, do zero.
+component GloFyStdCurtains {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_panels(per_item_panels: Decimal, item_count: Decimal) -> Decimal { return per_item_panels * item_count; }
+    method average_panels(panels_readings: List<Decimal>) -> Decimal { require(panels_readings.len() > 0, "list must not be empty"); let total = 0; for entry in panels_readings { total = total + entry; } return total / panels_readings.len(); }
+    method panels_percent_of_target(current_panels: Decimal, target_panels: Decimal) -> Decimal { require(target_panels != 0, "target must not be zero"); return current_panels / target_panels * 100; }
+    method panels_label(value: Decimal) -> String { if (value >= 40) { return "alta"; } if (value >= 20) { return "moderada"; } if (value >= 8) { return "baixa"; } return "minima"; }
+    method ring_count_needed(panels_value: Decimal) -> Decimal { return panels_value * 10; }
+}
+component GloFyStdCurtainsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method panels_per_hour(total_panels: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_panels / hours; }
+    method panels_change_percent(previous_panels: Decimal, current_panels: Decimal) -> Decimal { require(previous_panels != 0, "previous must not be zero"); return (current_panels - previous_panels) / previous_panels * 100; }
+    method average_daily_panels(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method panels_rate_label(rate: Decimal) -> String { if (rate >= 4) { return "alta"; } if (rate >= 2) { return "moderada"; } if (rate >= 0.8) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdCurtainsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_panels: Decimal, goal_panels: Decimal) -> Decimal { require(goal_panels != 0, "goal must not be zero"); return current_panels / goal_panels * 100; }
+    method remaining_panels(goal_panels: Decimal, current_panels: Decimal) -> Decimal { return goal_panels - current_panels; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_panels: Decimal, goal_panels: Decimal) -> Bool { return current_panels >= goal_panels; }
+}
+component GloFyStdCurtainsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_panels(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method panels_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method panels_range(highest_panels: Decimal, lowest_panels: Decimal) -> Decimal { return highest_panels - lowest_panels; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 40) { return "alta"; } if (average_value >= 20) { return "moderada"; } if (average_value >= 8) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

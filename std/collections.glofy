@@ -1,0 +1,37 @@
+// glofy::collections — coleções próprias GloFy (lista e mapa), do zero.
+component GloFyStdRegistry {
+    state {
+        items: List<Decimal>,
+        values: Map<String>,
+        owner: String,
+    }
+
+    init() -> Component {
+        return instantiate(Self {
+            items: [],
+            values: map(),
+            owner: caller(),
+        });
+    }
+
+    method add(value: Decimal) {
+        self.items.push(value);
+    }
+
+    method total() -> Decimal {
+        return self.items.sum();
+    }
+
+    method count() -> Decimal {
+        return self.items.len();
+    }
+
+    method add_to(who: String, amount: Decimal) {
+        require(amount > 0, "amount must be positive");
+        self.values.put(who, self.values.get(who) + amount);
+    }
+
+    method value_of(who: String) -> Decimal {
+        return self.values.get(who);
+    }
+}

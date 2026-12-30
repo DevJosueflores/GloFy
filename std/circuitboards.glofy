@@ -1,0 +1,37 @@
+// glofy::circuitboards — placas de circuito e trilhas, proprio GloFy, do zero.
+component GloFyStdCircuitboards {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_traces(traces_per_unit: Decimal, unit_count: Decimal) -> Decimal { return traces_per_unit * unit_count; }
+    method average_traces(traces_readings: List<Decimal>) -> Decimal { require(traces_readings.len() > 0, "list must not be empty"); let total = 0; for entry in traces_readings { total = total + entry; } return total / traces_readings.len(); }
+    method traces_percent_of_target(current_traces: Decimal, target_traces: Decimal) -> Decimal { require(target_traces != 0, "target must not be zero"); return current_traces / target_traces * 100; }
+    method traces_label(value: Decimal) -> String { if (value >= 5000) { return "alta"; } if (value >= 2500) { return "moderada"; } if (value >= 1000) { return "baixa"; } return "minima"; }
+    method traces_loss_estimate(traces_value: Decimal) -> Decimal { return traces_value * 0.01; }
+}
+component GloFyStdCircuitboardsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method traces_per_hour(total_traces: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_traces / hours; }
+    method traces_change_percent(previous_traces: Decimal, current_traces: Decimal) -> Decimal { require(previous_traces != 0, "previous must not be zero"); return (current_traces - previous_traces) / previous_traces * 100; }
+    method average_daily_traces(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method traces_rate_label(rate: Decimal) -> String { if (rate >= 500) { return "alta"; } if (rate >= 250) { return "moderada"; } if (rate >= 100) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdCircuitboardsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_traces: Decimal, goal_traces: Decimal) -> Decimal { require(goal_traces != 0, "goal must not be zero"); return current_traces / goal_traces * 100; }
+    method remaining_traces(goal_traces: Decimal, current_traces: Decimal) -> Decimal { return goal_traces - current_traces; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_traces: Decimal, goal_traces: Decimal) -> Bool { return current_traces >= goal_traces; }
+}
+component GloFyStdCircuitboardsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_traces(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method traces_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method traces_range(highest_traces: Decimal, lowest_traces: Decimal) -> Decimal { return highest_traces - lowest_traces; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 5000) { return "alta"; } if (average_value >= 2500) { return "moderada"; } if (average_value >= 1000) { return "baixa"; } return "minima"; }
+    method matches_unit(unit_name: String, expected_name: String) -> Bool { return unit_name.trim().lower() == expected_name.trim().lower(); }
+}

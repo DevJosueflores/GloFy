@@ -1,0 +1,12 @@
+// glofy::checksum — somas de verificação (formato, não sigilo), próprio GloFy, do zero.
+component GloFyStdChecksum {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+
+    method sum_codes(text: String) -> Decimal { let letters = "abcdefghijklmnopqrstuvwxyz"; let total = 0; let lower = text.lower(); let i = 0; while (i < lower.len()) { let j = 0; while (j < 26) { if (letters.char_at(j) == lower.char_at(i)) { total = total + j + 1; } j = j + 1; } i = i + 1; } return total; }
+    method mod_check(text: String, modulus: Decimal) -> Decimal { return self.sum_codes(text) % modulus; }
+    method verify(text: String, expected: Decimal, modulus: Decimal) -> Bool { return self.mod_check(text, modulus) == expected; }
+    method digit_sum(n: Decimal) -> Decimal { let v = n; let t = 0; while (v > 0) { t = t + v % 10; v = (v - v % 10) / 10; } return t; }
+    method digital_root(n: Decimal) -> Decimal { let v = n; while (v >= 10) { v = self.digit_sum(v); } return v; }
+    method is_palindrome_number(n: Decimal) -> Bool { let v = n; let rev = 0; while (v > 0) { rev = rev * 10 + v % 10; v = (v - v % 10) / 10; } return rev == n; }
+}

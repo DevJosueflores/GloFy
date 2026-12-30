@@ -1,0 +1,37 @@
+// glofy::datastreams — fluxos de dados e eventos por segundo, proprio GloFy, do zero.
+component GloFyStdDatastreams {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_events(events_per_unit: Decimal, unit_count: Decimal) -> Decimal { return events_per_unit * unit_count; }
+    method average_events(events_readings: List<Decimal>) -> Decimal { require(events_readings.len() > 0, "list must not be empty"); let total = 0; for entry in events_readings { total = total + entry; } return total / events_readings.len(); }
+    method events_percent_of_target(current_events: Decimal, target_events: Decimal) -> Decimal { require(target_events != 0, "target must not be zero"); return current_events / target_events * 100; }
+    method events_label(value: Decimal) -> String { if (value >= 10000) { return "alta"; } if (value >= 5000) { return "moderada"; } if (value >= 2000) { return "baixa"; } return "minima"; }
+    method events_loss_estimate(events_value: Decimal) -> Decimal { return events_value * 0.01; }
+}
+component GloFyStdDatastreamsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method events_per_hour(total_events: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_events / hours; }
+    method events_change_percent(previous_events: Decimal, current_events: Decimal) -> Decimal { require(previous_events != 0, "previous must not be zero"); return (current_events - previous_events) / previous_events * 100; }
+    method average_daily_events(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method events_rate_label(rate: Decimal) -> String { if (rate >= 1000) { return "alta"; } if (rate >= 500) { return "moderada"; } if (rate >= 200) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdDatastreamsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_events: Decimal, goal_events: Decimal) -> Decimal { require(goal_events != 0, "goal must not be zero"); return current_events / goal_events * 100; }
+    method remaining_events(goal_events: Decimal, current_events: Decimal) -> Decimal { return goal_events - current_events; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_events: Decimal, goal_events: Decimal) -> Bool { return current_events >= goal_events; }
+}
+component GloFyStdDatastreamsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_events(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method events_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method events_range(highest_events: Decimal, lowest_events: Decimal) -> Decimal { return highest_events - lowest_events; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 10000) { return "alta"; } if (average_value >= 5000) { return "moderada"; } if (average_value >= 2000) { return "baixa"; } return "minima"; }
+    method matches_unit(unit_name: String, expected_name: String) -> Bool { return unit_name.trim().lower() == expected_name.trim().lower(); }
+}

@@ -1,0 +1,37 @@
+// glofy::crystals — cristais e redes ordenadas, proprio GloFy, do zero.
+component GloFyStdCrystals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_size_mm(size_mm_per_unit: Decimal, unit_count: Decimal) -> Decimal { return size_mm_per_unit * unit_count; }
+    method average_size_mm(size_mm_readings: List<Decimal>) -> Decimal { require(size_mm_readings.len() > 0, "list must not be empty"); let total = 0; for entry in size_mm_readings { total = total + entry; } return total / size_mm_readings.len(); }
+    method size_mm_percent_of_reference(current_size_mm: Decimal, reference_size_mm: Decimal) -> Decimal { require(reference_size_mm != 0, "reference must not be zero"); return current_size_mm / reference_size_mm * 100; }
+    method size_mm_label(value: Decimal) -> String { if (value >= 100) { return "alta"; } if (value >= 30) { return "moderada"; } if (value >= 5) { return "baixa"; } return "minima"; }
+    method micrometers_from_mm(value: Decimal) -> Decimal { return value * 1000; }
+}
+component GloFyStdCrystalsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method size_mm_per_day(total_size_mm: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return total_size_mm / days; }
+    method size_mm_change_percent(previous_size_mm: Decimal, current_size_mm: Decimal) -> Decimal { require(previous_size_mm != 0, "previous must not be zero"); return (current_size_mm - previous_size_mm) / previous_size_mm * 100; }
+    method average_daily_size_mm(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method size_mm_rate_label(rate: Decimal) -> String { if (rate >= 10) { return "alta"; } if (rate >= 3) { return "moderada"; } if (rate >= 0.5) { return "baixa"; } return "minima"; }
+    method rate_meets_reference(rate: Decimal, reference_rate: Decimal) -> Bool { return rate >= reference_rate; }
+}
+component GloFyStdCrystalsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_size_mm: Decimal, goal_size_mm: Decimal) -> Decimal { require(goal_size_mm != 0, "goal must not be zero"); return current_size_mm / goal_size_mm * 100; }
+    method remaining_size_mm(goal_size_mm: Decimal, current_size_mm: Decimal) -> Decimal { return goal_size_mm - current_size_mm; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_size_mm: Decimal, goal_size_mm: Decimal) -> Bool { return current_size_mm >= goal_size_mm; }
+}
+component GloFyStdCrystalsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_size_mm(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method size_mm_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method size_mm_range(highest_size_mm: Decimal, lowest_size_mm: Decimal) -> Decimal { return highest_size_mm - lowest_size_mm; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 100) { return "alta"; } if (average_value >= 30) { return "moderada"; } if (average_value >= 5) { return "baixa"; } return "minima"; }
+    method matches_place(place_name: String, expected_name: String) -> Bool { return place_name.trim().lower() == expected_name.trim().lower(); }
+}

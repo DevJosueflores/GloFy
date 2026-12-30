@@ -1,0 +1,13 @@
+// glofy::cinema — cinema, filmes e sessoes, proprio GloFy, do zero.
+component GloFyStdCinema {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method runtime_hours(runtime_minutes: Decimal) -> Decimal { return runtime_minutes / 60; }
+    method ticket_revenue(tickets: Decimal, ticket_price: Decimal) -> Decimal { return tickets * ticket_price; }
+    method room_occupancy_percent(viewers: Decimal, seats: Decimal) -> Decimal { require(seats != 0, "seats must not be zero"); return viewers / seats * 100; }
+    method average_rating(ratings: List<Decimal>) -> Decimal { require(ratings.len() > 0, "list must not be empty"); let total = 0; for item in ratings { total = total + item; } return total / ratings.len(); }
+    method film_label(minutes: Decimal) -> String { if (minutes >= 180) { return "epico"; } if (minutes >= 120) { return "longo"; } if (minutes >= 90) { return "padrao"; } return "curto"; }
+    method total_session_minutes(film_minutes: Decimal, trailer_minutes: Decimal) -> Decimal { return film_minutes + trailer_minutes; }
+    method seats_left(seats: Decimal, viewers: Decimal) -> Decimal { require(seats >= viewers, "seats must cover viewers"); return seats - viewers; }
+    method five_star_films(ratings: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for item in ratings { if (item >= threshold) { total = total + 1; } } return total; }
+}

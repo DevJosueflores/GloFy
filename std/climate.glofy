@@ -1,0 +1,13 @@
+// glofy::climate — clima, chuva e estacoes, proprio GloFy, do zero.
+component GloFyStdClimate {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method average_temperature(daily_temperatures: List<Decimal>) -> Decimal { require(daily_temperatures.len() > 0, "list must not be empty"); let total = 0; for item in daily_temperatures { total = total + item; } return total / daily_temperatures.len(); }
+    method monthly_rain_mm(daily_rain: List<Decimal>) -> Decimal { let total = 0; for item in daily_rain { total = total + item; } return total; }
+    method hottest_day(temperatures: List<Decimal>) -> Decimal { require(temperatures.len() > 0, "list must not be empty"); let best = temperatures.get(0); for item in temperatures { if (item > best) { best = item; } } return best; }
+    method coldest_day(temperatures: List<Decimal>) -> Decimal { require(temperatures.len() > 0, "list must not be empty"); let best = temperatures.get(0); let i = 1; while (i < temperatures.len()) { if (temperatures.get(i) < best) { best = temperatures.get(i); } i = i + 1; } return best; }
+    method temperature_range(hottest: Decimal, coldest: Decimal) -> Decimal { return hottest - coldest; }
+    method rain_label(rain_mm_month: Decimal) -> String { if (rain_mm_month >= 300) { return "muito chuvoso"; } if (rain_mm_month >= 150) { return "chuvoso"; } if (rain_mm_month >= 50) { return "moderado"; } return "seco"; }
+    method hot_days(temperatures: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for item in temperatures { if (item >= threshold) { total = total + 1; } } return total; }
+    method rain_change_percent(current_mm: Decimal, past_mm: Decimal) -> Decimal { require(past_mm != 0, "past_mm must not be zero"); return (current_mm - past_mm) / past_mm * 100; }
+}

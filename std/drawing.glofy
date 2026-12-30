@@ -1,0 +1,13 @@
+// glofy::drawing — desenho, traco e proporcao, proprio GloFy, do zero.
+component GloFyStdDrawing {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method canvas_area_cm2(width_cm: Decimal, height_cm: Decimal) -> Decimal { return width_cm * height_cm; }
+    method aspect_ratio(width: Decimal, height: Decimal) -> Decimal { require(height != 0, "height must not be zero"); return width / height; }
+    method sketches_per_week(sketches_month: Decimal, weeks: Decimal) -> Decimal { require(weeks > 0, "weeks must be positive"); let full = (sketches_month - sketches_month % weeks) / weeks; if (sketches_month % weeks > 0) { return full + 1; } return full; }
+    method practice_minutes_week(daily_minutes: List<Decimal>) -> Decimal { let total = 0; for item in daily_minutes { total = total + item; } return total; }
+    method canvas_label(width_cm: Decimal) -> String { if (width_cm >= 120) { return "enorme"; } if (width_cm >= 70) { return "grande"; } if (width_cm >= 35) { return "medio"; } return "pequeno"; }
+    method ink_used_percent(used_ml: Decimal, total_ml: Decimal) -> Decimal { require(total_ml != 0, "total_ml must not be zero"); return used_ml / total_ml * 100; }
+    method pages_left(sketchbook_pages: Decimal, pages_used: Decimal) -> Decimal { return sketchbook_pages - pages_used; }
+    method good_light_lux(lux: Decimal) -> Bool { return lux >= 300 && lux <= 750; }
+}

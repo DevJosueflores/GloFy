@@ -1,0 +1,13 @@
+// glofy::charts — graficos, barras e escalas visuais, proprio GloFy, do zero.
+component GloFyStdCharts {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method bar_length(value: Decimal, max_value: Decimal, width: Decimal) -> Decimal { require(max_value > 0, "max must be positive"); return value / max_value * width; }
+    method bar_text(block: String, length: Decimal) -> String { require(length >= 0, "times must not be negative"); let out = ""; let i = 0; while (i < length) { out = out + block; i = i + 1; } return out; }
+    method slice_percent(slice: Decimal, total: Decimal) -> Decimal { require(total != 0, "total must not be zero"); return slice / total * 100; }
+    method slice_degrees(slice: Decimal, total: Decimal) -> Decimal { require(total > 0, "total must be positive"); return slice / total * 360; }
+    method axis_max(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for item in values { if (item > best) { best = item; } } return best; }
+    method scaled_values(values: List<Decimal>, factor: Decimal) -> List<Decimal> { let out = []; for item in values { out.push(item * factor); } return out; }
+    method trend_label(change_percent: Decimal) -> String { if (change_percent >= 10) { return "subindo forte"; } if (change_percent >= 2) { return "subindo"; } if (change_percent >= -2) { return "estavel"; } return "caindo"; }
+    method growth_percent(current: Decimal, previous: Decimal) -> Decimal { require(previous != 0, "previous must not be zero"); return (current - previous) / previous * 100; }
+}

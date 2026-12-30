@@ -1,0 +1,13 @@
+// glofy::dentistry — dentes, boca e higiene oral, proprio GloFy, do zero.
+component GloFyStdDentistry {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method brushing_minutes_month(minutes_per_day: Decimal, days: Decimal) -> Decimal { return minutes_per_day * days; }
+    method toothpaste_tubes_year(grams_year: Decimal, grams_per_tube: Decimal) -> Decimal { require(grams_per_tube > 0, "grams_per_tube must be positive"); let full = (grams_year - grams_year % grams_per_tube) / grams_per_tube; if (grams_year % grams_per_tube > 0) { return full + 1; } return full; }
+    method healthy_teeth_percent(healthy: Decimal, total_teeth: Decimal) -> Decimal { require(total_teeth != 0, "total_teeth must not be zero"); return healthy / total_teeth * 100; }
+    method teeth_missing(total_teeth: Decimal, present_teeth: Decimal) -> Decimal { return total_teeth - present_teeth; }
+    method checkup_label(months_since_visit: Decimal) -> String { if (months_since_visit >= 24) { return "atrasado"; } if (months_since_visit >= 12) { return "devido"; } if (months_since_visit >= 6) { return "recente"; } return "em dia"; }
+    method floss_meters_year(cm_per_day: Decimal) -> Decimal { return cm_per_day * 365 / 100; }
+    method brushes_enough(times_per_day: Decimal) -> Bool { return times_per_day >= 2; }
+    method total_teeth_count(upper_teeth: Decimal, lower_teeth: Decimal) -> Decimal { return upper_teeth + lower_teeth; }
+}

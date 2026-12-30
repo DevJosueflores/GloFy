@@ -1,0 +1,37 @@
+// glofy::citizenship — cidadania e documentos emitidos, proprio GloFy, do zero.
+component GloFyStdCitizenship {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_documents_issued(documents_issued_per_period: Decimal, period_count: Decimal) -> Decimal { return documents_issued_per_period * period_count; }
+    method average_documents_issued(documents_issued_readings: List<Decimal>) -> Decimal { require(documents_issued_readings.len() > 0, "list must not be empty"); let total = 0; for entry in documents_issued_readings { total = total + entry; } return total / documents_issued_readings.len(); }
+    method documents_issued_percent_of_target(current_documents_issued: Decimal, target_documents_issued: Decimal) -> Decimal { require(target_documents_issued != 0, "target must not be zero"); return current_documents_issued / target_documents_issued * 100; }
+    method documents_issued_label(value: Decimal) -> String { if (value >= 400) { return "alta"; } if (value >= 200) { return "moderada"; } if (value >= 100) { return "baixa"; } return "minima"; }
+    method monthly_documents_issued(documents_issued_value: Decimal) -> Decimal { return documents_issued_value * 30; }
+}
+component GloFyStdCitizenshipRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method documents_issued_per_hour(total_documents_issued: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_documents_issued / hours; }
+    method documents_issued_change_percent(previous_documents_issued: Decimal, current_documents_issued: Decimal) -> Decimal { require(previous_documents_issued != 0, "previous must not be zero"); return (current_documents_issued - previous_documents_issued) / previous_documents_issued * 100; }
+    method average_daily_documents_issued(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method documents_issued_rate_label(rate: Decimal) -> String { if (rate >= 100) { return "alta"; } if (rate >= 50) { return "moderada"; } if (rate >= 20) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdCitizenshipGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_documents_issued: Decimal, goal_documents_issued: Decimal) -> Decimal { require(goal_documents_issued != 0, "goal must not be zero"); return current_documents_issued / goal_documents_issued * 100; }
+    method remaining_documents_issued(goal_documents_issued: Decimal, current_documents_issued: Decimal) -> Decimal { return goal_documents_issued - current_documents_issued; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_documents_issued: Decimal, goal_documents_issued: Decimal) -> Bool { return current_documents_issued >= goal_documents_issued; }
+}
+component GloFyStdCitizenshipReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_documents_issued(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method documents_issued_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method documents_issued_range(highest_documents_issued: Decimal, lowest_documents_issued: Decimal) -> Decimal { return highest_documents_issued - lowest_documents_issued; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 400) { return "alta"; } if (average_value >= 200) { return "moderada"; } if (average_value >= 100) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

@@ -1,0 +1,37 @@
+// glofy::crochet — croche e pontos trabalhados, proprio GloFy, do zero.
+component GloFyStdCrochet {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_crochet_stitches(crochet_stitches_per_work: Decimal, work_count: Decimal) -> Decimal { return crochet_stitches_per_work * work_count; }
+    method average_crochet_stitches(crochet_stitches_readings: List<Decimal>) -> Decimal { require(crochet_stitches_readings.len() > 0, "list must not be empty"); let total = 0; for entry in crochet_stitches_readings { total = total + entry; } return total / crochet_stitches_readings.len(); }
+    method crochet_stitches_percent_of_target(current_crochet_stitches: Decimal, target_crochet_stitches: Decimal) -> Decimal { require(target_crochet_stitches != 0, "target must not be zero"); return current_crochet_stitches / target_crochet_stitches * 100; }
+    method crochet_stitches_label(value: Decimal) -> String { if (value >= 1000) { return "alta"; } if (value >= 500) { return "moderada"; } if (value >= 250) { return "baixa"; } return "minima"; }
+    method weekly_crochet_stitches(crochet_stitches_value: Decimal) -> Decimal { return crochet_stitches_value * 7; }
+}
+component GloFyStdCrochetRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method crochet_stitches_per_hour(total_crochet_stitches: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_crochet_stitches / hours; }
+    method crochet_stitches_change_percent(previous_crochet_stitches: Decimal, current_crochet_stitches: Decimal) -> Decimal { require(previous_crochet_stitches != 0, "previous must not be zero"); return (current_crochet_stitches - previous_crochet_stitches) / previous_crochet_stitches * 100; }
+    method average_daily_crochet_stitches(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method crochet_stitches_rate_label(rate: Decimal) -> String { if (rate >= 250) { return "alta"; } if (rate >= 125) { return "moderada"; } if (rate >= 50) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdCrochetGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_crochet_stitches: Decimal, goal_crochet_stitches: Decimal) -> Decimal { require(goal_crochet_stitches != 0, "goal must not be zero"); return current_crochet_stitches / goal_crochet_stitches * 100; }
+    method remaining_crochet_stitches(goal_crochet_stitches: Decimal, current_crochet_stitches: Decimal) -> Decimal { return goal_crochet_stitches - current_crochet_stitches; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_crochet_stitches: Decimal, goal_crochet_stitches: Decimal) -> Bool { return current_crochet_stitches >= goal_crochet_stitches; }
+}
+component GloFyStdCrochetReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_crochet_stitches(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method crochet_stitches_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method crochet_stitches_range(highest_crochet_stitches: Decimal, lowest_crochet_stitches: Decimal) -> Decimal { return highest_crochet_stitches - lowest_crochet_stitches; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 1000) { return "alta"; } if (average_value >= 500) { return "moderada"; } if (average_value >= 250) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

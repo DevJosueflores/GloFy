@@ -1,0 +1,16 @@
+// glofy::cooking — cozinha, próprio GloFy, do zero.
+component GloFyStdCooking {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+
+    method scale(amount: Decimal, from_servings: Decimal, to_servings: Decimal) -> Decimal { return amount * to_servings / from_servings; }
+    method cups_to_ml(cups: Decimal) -> Decimal { return cups * 240; }
+    method tbsp_to_ml(tbsp: Decimal) -> Decimal { return tbsp * 15; }
+    method tsp_to_ml(tsp: Decimal) -> Decimal { return tsp * 5; }
+    method oven_fahrenheit(celsius: Decimal) -> Decimal { return celsius * 9 / 5 + 32; }
+    method oven_celsius(fahrenheit: Decimal) -> Decimal { return (fahrenheit - 32) * 5 / 9; }
+    method rice_water_cups(rice_cups: Decimal) -> Decimal { return rice_cups * 2; }
+    method salt_grams(food_kg: Decimal) -> Decimal { return food_kg * 10; }
+    method hydration_percent(water: Decimal, flour: Decimal) -> Decimal { return water / flour * 100; }
+    method portions(total_grams: Decimal, per_person: Decimal) -> Decimal { return total_grams / per_person; }
+}

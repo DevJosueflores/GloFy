@@ -1,0 +1,13 @@
+// glofy::construction — construção, próprio GloFy, do zero.
+component GloFyStdConstruction {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+
+    method wall_area(width: Decimal, height: Decimal) -> Decimal { return width * height; }
+    method bricks_needed(area_m2: Decimal, per_m2: Decimal, waste_percent: Decimal) -> Decimal { return area_m2 * per_m2 * (1 + waste_percent / 100); }
+    method concrete_volume(length: Decimal, width: Decimal, depth: Decimal) -> Decimal { return length * width * depth; }
+    method paint_liters(area_m2: Decimal, coverage_per_liter: Decimal, coats: Decimal) -> Decimal { require(coverage_per_liter > 0, "coverage positive"); return area_m2 * coats / coverage_per_liter; }
+    method slope_percent(rise: Decimal, run: Decimal) -> Decimal { require(run > 0, "run positive"); return rise / run * 100; }
+    method stair_steps(total_height: Decimal, step_height: Decimal) -> Decimal { require(step_height > 0, "step positive"); let n = (total_height - total_height % step_height) / step_height; if (total_height % step_height > 0) { n = n + 1; } return n; }
+    method cost_per_m2(total_cost: Decimal, area_m2: Decimal) -> Decimal { require(area_m2 > 0, "area positive"); return total_cost / area_m2; }
+}

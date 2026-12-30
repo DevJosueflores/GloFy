@@ -1,0 +1,13 @@
+// glofy::childcare — cuidados com criancas e rotina, proprio GloFy, do zero.
+component GloFyStdChildcare {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method diapers_per_week(diapers_per_day: Decimal, days: Decimal) -> Decimal { return diapers_per_day * days; }
+    method packs_needed(diapers: Decimal, diapers_per_pack: Decimal) -> Decimal { require(diapers_per_pack > 0, "diapers_per_pack must be positive"); let full = (diapers - diapers % diapers_per_pack) / diapers_per_pack; if (diapers % diapers_per_pack > 0) { return full + 1; } return full; }
+    method milk_ml_day(ml_per_feed: Decimal, feeds: Decimal) -> Decimal { return ml_per_feed * feeds; }
+    method sleep_hours_day(naps_hours: List<Decimal>) -> Decimal { let total = 0; for item in naps_hours { total = total + item; } return total; }
+    method age_label(age_years: Decimal) -> String { if (age_years >= 12) { return "pre-adolescente"; } if (age_years >= 6) { return "escolar"; } if (age_years >= 3) { return "pre-escolar"; } if (age_years >= 1) { return "bebe"; } return "recem-nascido"; }
+    method months_old(current_month: Decimal, birth_month: Decimal) -> Decimal { return current_month - birth_month; }
+    method play_share_percent(play_hours: Decimal, awake_hours: Decimal) -> Decimal { require(awake_hours != 0, "awake_hours must not be zero"); return play_hours / awake_hours * 100; }
+    method good_sleep_hours(hours: Decimal) -> Bool { return hours >= 10 && hours <= 13; }
+}

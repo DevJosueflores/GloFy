@@ -1,0 +1,37 @@
+// glofy::curriculum — curriculo escolar e disciplinas, proprio GloFy, do zero.
+component GloFyStdCurriculum {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_subjects(subjects_per_period: Decimal, period_count: Decimal) -> Decimal { return subjects_per_period * period_count; }
+    method average_subjects(subjects_readings: List<Decimal>) -> Decimal { require(subjects_readings.len() > 0, "list must not be empty"); let total = 0; for entry in subjects_readings { total = total + entry; } return total / subjects_readings.len(); }
+    method subjects_percent_of_target(current_subjects: Decimal, target_subjects: Decimal) -> Decimal { require(target_subjects != 0, "target must not be zero"); return current_subjects / target_subjects * 100; }
+    method subjects_label(value: Decimal) -> String { if (value >= 24) { return "alta"; } if (value >= 12) { return "moderada"; } if (value >= 6) { return "baixa"; } return "minima"; }
+    method annual_subjects(subjects_value: Decimal) -> Decimal { return subjects_value * 12; }
+}
+component GloFyStdCurriculumRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method subjects_per_hour(total_subjects: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_subjects / hours; }
+    method subjects_change_percent(previous_subjects: Decimal, current_subjects: Decimal) -> Decimal { require(previous_subjects != 0, "previous must not be zero"); return (current_subjects - previous_subjects) / previous_subjects * 100; }
+    method average_daily_subjects(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method subjects_rate_label(rate: Decimal) -> String { if (rate >= 6) { return "alta"; } if (rate >= 3) { return "moderada"; } if (rate >= 1.2) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdCurriculumGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_subjects: Decimal, goal_subjects: Decimal) -> Decimal { require(goal_subjects != 0, "goal must not be zero"); return current_subjects / goal_subjects * 100; }
+    method remaining_subjects(goal_subjects: Decimal, current_subjects: Decimal) -> Decimal { return goal_subjects - current_subjects; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_subjects: Decimal, goal_subjects: Decimal) -> Bool { return current_subjects >= goal_subjects; }
+}
+component GloFyStdCurriculumReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_subjects(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method subjects_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method subjects_range(highest_subjects: Decimal, lowest_subjects: Decimal) -> Decimal { return highest_subjects - lowest_subjects; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 24) { return "alta"; } if (average_value >= 12) { return "moderada"; } if (average_value >= 6) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

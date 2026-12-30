@@ -1,0 +1,41 @@
+// glofy::data — dados e tabelas próprios GloFy, do zero.
+// Tabela em memória com linhas (mapas), inserção, busca e soma.
+component GloFyStdTable {
+    state {
+        table: Table,
+        owner: String,
+    }
+
+    event Inserted(name: String);
+
+    init() -> Component {
+        return instantiate(Self {
+            table: table(),
+            owner: caller(),
+        });
+    }
+
+    method insert(name: String, value: Decimal) {
+        let row = map();
+        row.put("name", name);
+        row.put("value", value);
+        self.table.insert(row);
+        emit Inserted(name);
+    }
+
+    method count() -> Decimal {
+        return self.table.count();
+    }
+
+    method total() -> Decimal {
+        return self.table.sum("value");
+    }
+
+    method find(name: String) -> Decimal {
+        return self.table.count_where("name", name);
+    }
+
+    method rows() -> List<Map> {
+        return self.table.all();
+    }
+}

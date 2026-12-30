@@ -1,0 +1,37 @@
+// glofy::diners — lanchonetes, proprio GloFy, do zero.
+component GloFyStdDiners {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_covers(per_item_covers: Decimal, item_count: Decimal) -> Decimal { return per_item_covers * item_count; }
+    method average_covers(covers_readings: List<Decimal>) -> Decimal { require(covers_readings.len() > 0, "list must not be empty"); let total = 0; for entry in covers_readings { total = total + entry; } return total / covers_readings.len(); }
+    method covers_percent_of_target(current_covers: Decimal, target_covers: Decimal) -> Decimal { require(target_covers != 0, "target must not be zero"); return current_covers / target_covers * 100; }
+    method covers_label(value: Decimal) -> String { if (value >= 550) { return "alta"; } if (value >= 275) { return "moderada"; } if (value >= 110) { return "baixa"; } return "minima"; }
+    method coffee_refills_estimate(covers_value: Decimal) -> Decimal { return covers_value * 1.4; }
+}
+component GloFyStdDinersRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method covers_per_hour(total_covers: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_covers / hours; }
+    method covers_change_percent(previous_covers: Decimal, current_covers: Decimal) -> Decimal { require(previous_covers != 0, "previous must not be zero"); return (current_covers - previous_covers) / previous_covers * 100; }
+    method average_daily_covers(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method covers_rate_label(rate: Decimal) -> String { if (rate >= 55) { return "alta"; } if (rate >= 27.5) { return "moderada"; } if (rate >= 11) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdDinersGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_covers: Decimal, goal_covers: Decimal) -> Decimal { require(goal_covers != 0, "goal must not be zero"); return current_covers / goal_covers * 100; }
+    method remaining_covers(goal_covers: Decimal, current_covers: Decimal) -> Decimal { return goal_covers - current_covers; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_covers: Decimal, goal_covers: Decimal) -> Bool { return current_covers >= goal_covers; }
+}
+component GloFyStdDinersReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_covers(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method covers_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method covers_range(highest_covers: Decimal, lowest_covers: Decimal) -> Decimal { return highest_covers - lowest_covers; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 550) { return "alta"; } if (average_value >= 275) { return "moderada"; } if (average_value >= 110) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

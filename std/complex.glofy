@@ -1,0 +1,15 @@
+// glofy::complex — números complexos, próprio GloFy, do zero.
+component GloFyStdComplex {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+
+    method mul_real(a: Decimal, b: Decimal, c: Decimal, d: Decimal) -> Decimal { return a * c - b * d; }
+    method mul_imag(a: Decimal, b: Decimal, c: Decimal, d: Decimal) -> Decimal { return a * d + b * c; }
+    method conjugate_imag(b: Decimal) -> Decimal { return 0 - b; }
+    method norm_sq(a: Decimal, b: Decimal) -> Decimal { return a * a + b * b; }
+    method div_real(a: Decimal, b: Decimal, c: Decimal, d: Decimal) -> Decimal { return (a * c + b * d) / (c * c + d * d); }
+    method div_imag(a: Decimal, b: Decimal, c: Decimal, d: Decimal) -> Decimal { return (b * c - a * d) / (c * c + d * d); }
+    method is_real(b: Decimal) -> Bool { return b == 0; }
+    method pow2_real(a: Decimal, b: Decimal) -> Decimal { return a * a - b * b; }
+    method pow2_imag(a: Decimal, b: Decimal) -> Decimal { return 2 * a * b; }
+}

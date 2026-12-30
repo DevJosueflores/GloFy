@@ -1,0 +1,37 @@
+// glofy::diplomacy — diplomacia e acordos assinados, proprio GloFy, do zero.
+component GloFyStdDiplomacy {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_agreements(agreements_per_period: Decimal, period_count: Decimal) -> Decimal { return agreements_per_period * period_count; }
+    method average_agreements(agreements_readings: List<Decimal>) -> Decimal { require(agreements_readings.len() > 0, "list must not be empty"); let total = 0; for entry in agreements_readings { total = total + entry; } return total / agreements_readings.len(); }
+    method agreements_percent_of_target(current_agreements: Decimal, target_agreements: Decimal) -> Decimal { require(target_agreements != 0, "target must not be zero"); return current_agreements / target_agreements * 100; }
+    method agreements_label(value: Decimal) -> String { if (value >= 24) { return "alta"; } if (value >= 12) { return "moderada"; } if (value >= 6) { return "baixa"; } return "minima"; }
+    method annual_agreements(agreements_value: Decimal) -> Decimal { return agreements_value * 12; }
+}
+component GloFyStdDiplomacyRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method agreements_per_hour(total_agreements: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_agreements / hours; }
+    method agreements_change_percent(previous_agreements: Decimal, current_agreements: Decimal) -> Decimal { require(previous_agreements != 0, "previous must not be zero"); return (current_agreements - previous_agreements) / previous_agreements * 100; }
+    method average_daily_agreements(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method agreements_rate_label(rate: Decimal) -> String { if (rate >= 6) { return "alta"; } if (rate >= 3) { return "moderada"; } if (rate >= 1.2) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdDiplomacyGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_agreements: Decimal, goal_agreements: Decimal) -> Decimal { require(goal_agreements != 0, "goal must not be zero"); return current_agreements / goal_agreements * 100; }
+    method remaining_agreements(goal_agreements: Decimal, current_agreements: Decimal) -> Decimal { return goal_agreements - current_agreements; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_agreements: Decimal, goal_agreements: Decimal) -> Bool { return current_agreements >= goal_agreements; }
+}
+component GloFyStdDiplomacyReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_agreements(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method agreements_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method agreements_range(highest_agreements: Decimal, lowest_agreements: Decimal) -> Decimal { return highest_agreements - lowest_agreements; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 24) { return "alta"; } if (average_value >= 12) { return "moderada"; } if (average_value >= 6) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

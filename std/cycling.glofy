@@ -1,0 +1,13 @@
+// glofy::cycling — ciclismo, pedal e marchas, proprio GloFy, do zero.
+component GloFyStdCycling {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method average_speed_kmh(distance_km: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return distance_km / hours; }
+    method gear_ratio(chainring_teeth: Decimal, cog_teeth: Decimal) -> Decimal { require(cog_teeth > 0, "cog must be positive"); return chainring_teeth / cog_teeth; }
+    method distance_km(speed_kmh: Decimal, hours: Decimal) -> Decimal { return speed_kmh * hours; }
+    method cadence_rpm(pedal_turns: Decimal, minutes: Decimal) -> Decimal { require(minutes > 0, "minutes must be positive"); return pedal_turns / minutes; }
+    method climb_grade_percent(rise_m: Decimal, run_m: Decimal) -> Decimal { require(run_m != 0, "run_m must not be zero"); return rise_m / run_m * 100; }
+    method calories_estimate(distance_km: Decimal) -> Decimal { return distance_km * 28; }
+    method ride_label(distance_km: Decimal) -> String { if (distance_km >= 150) { return "fundo"; } if (distance_km >= 80) { return "longo"; } if (distance_km >= 30) { return "medio"; } return "curto"; }
+    method elevation_gain_m(top_m: Decimal, start_m: Decimal) -> Decimal { return top_m - start_m; }
+}

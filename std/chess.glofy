@@ -1,0 +1,13 @@
+// glofy::chess — xadrez, pecas e classificacao, proprio GloFy, do zero.
+component GloFyStdChess {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method material_points(pawns: Decimal, knights: Decimal, bishops: Decimal, rooks: Decimal, queens: Decimal) -> Decimal { return pawns + knights * 3 + bishops * 3 + rooks * 5 + queens * 9; }
+    method material_lead(our_points: Decimal, their_points: Decimal) -> Decimal { return our_points - their_points; }
+    method win_rate_percent(wins: Decimal, games: Decimal) -> Decimal { require(games != 0, "games must not be zero"); return wins / games * 100; }
+    method rating_label(rating: Decimal) -> String { if (rating >= 2400) { return "mestre"; } if (rating >= 2000) { return "expert"; } if (rating >= 1600) { return "forte"; } if (rating >= 1200) { return "intermediario"; } return "iniciante"; }
+    method minutes_per_move(clock_minutes: Decimal, moves: Decimal) -> Decimal { require(moves > 0, "moves must be positive"); return clock_minutes / moves; }
+    method average_game_moves(game_moves: List<Decimal>) -> Decimal { require(game_moves.len() > 0, "list must not be empty"); let total = 0; for item in game_moves { total = total + item; } return total / game_moves.len(); }
+    method is_endgame(pieces_left: Decimal) -> Bool { return pieces_left <= 10; }
+    method score_points(wins: Decimal, draws: Decimal) -> Decimal { return wins + draws * 0.5; }
+}

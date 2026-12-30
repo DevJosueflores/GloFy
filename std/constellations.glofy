@@ -1,0 +1,37 @@
+// glofy::constellations — constelacoes e padroes estelares, proprio GloFy, do zero.
+component GloFyStdConstellations {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_stars_count(stars_count_per_unit: Decimal, unit_count: Decimal) -> Decimal { return stars_count_per_unit * unit_count; }
+    method average_stars_count(stars_count_readings: List<Decimal>) -> Decimal { require(stars_count_readings.len() > 0, "list must not be empty"); let total = 0; for entry in stars_count_readings { total = total + entry; } return total / stars_count_readings.len(); }
+    method stars_count_percent_of_reference(current_stars_count: Decimal, reference_stars_count: Decimal) -> Decimal { require(reference_stars_count != 0, "reference must not be zero"); return current_stars_count / reference_stars_count * 100; }
+    method stars_count_label(value: Decimal) -> String { if (value >= 100) { return "alta"; } if (value >= 50) { return "moderada"; } if (value >= 20) { return "baixa"; } return "minima"; }
+    method dozens_from_count(value: Decimal) -> Decimal { return value * 0.0833; }
+}
+component GloFyStdConstellationsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method stars_count_per_day(total_stars_count: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return total_stars_count / days; }
+    method stars_count_change_percent(previous_stars_count: Decimal, current_stars_count: Decimal) -> Decimal { require(previous_stars_count != 0, "previous must not be zero"); return (current_stars_count - previous_stars_count) / previous_stars_count * 100; }
+    method average_daily_stars_count(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method stars_count_rate_label(rate: Decimal) -> String { if (rate >= 10) { return "alta"; } if (rate >= 5) { return "moderada"; } if (rate >= 2) { return "baixa"; } return "minima"; }
+    method rate_meets_reference(rate: Decimal, reference_rate: Decimal) -> Bool { return rate >= reference_rate; }
+}
+component GloFyStdConstellationsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_stars_count: Decimal, goal_stars_count: Decimal) -> Decimal { require(goal_stars_count != 0, "goal must not be zero"); return current_stars_count / goal_stars_count * 100; }
+    method remaining_stars_count(goal_stars_count: Decimal, current_stars_count: Decimal) -> Decimal { return goal_stars_count - current_stars_count; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_stars_count: Decimal, goal_stars_count: Decimal) -> Bool { return current_stars_count >= goal_stars_count; }
+}
+component GloFyStdConstellationsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_stars_count(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method stars_count_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method stars_count_range(highest_stars_count: Decimal, lowest_stars_count: Decimal) -> Decimal { return highest_stars_count - lowest_stars_count; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 100) { return "alta"; } if (average_value >= 50) { return "moderada"; } if (average_value >= 20) { return "baixa"; } return "minima"; }
+    method matches_place(place_name: String, expected_name: String) -> Bool { return place_name.trim().lower() == expected_name.trim().lower(); }
+}

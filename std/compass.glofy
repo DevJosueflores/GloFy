@@ -1,0 +1,13 @@
+// glofy::compass — bussola, rumos e direcoes, proprio GloFy, do zero.
+component GloFyStdCompass {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method direction_name(index: Decimal) -> String { let names = ["norte", "nordeste", "leste", "sudeste", "sul", "sudoeste", "oeste", "noroeste"]; require(index >= 0 && index < 8, "index out of range"); return names.get(index); }
+    method normalize_degrees(degrees: Decimal) -> Decimal { let value = degrees % 360; if (value < 0) { return value + 360; } return value; }
+    method opposite_direction(degrees: Decimal) -> Decimal { return (degrees + 180) % 360; }
+    method turn_right(degrees: Decimal) -> Decimal { return (degrees + 90) % 360; }
+    method turn_left(degrees: Decimal) -> Decimal { let value = (degrees - 90) % 360; if (value < 0) { return value + 360; } return value; }
+    method is_northward(degrees: Decimal) -> Bool { return degrees >= 315 && degrees <= 360; }
+    method wind_label(speed_kmh: Decimal) -> String { if (speed_kmh >= 60) { return "tempestade"; } if (speed_kmh >= 30) { return "forte"; } if (speed_kmh >= 10) { return "moderado"; } return "calmo"; }
+    method degrees_to_radians(degrees: Decimal) -> Decimal { return degrees * 0.017453; }
+}

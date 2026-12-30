@@ -1,0 +1,13 @@
+// glofy::dice — dados, chances e somas, proprio GloFy, do zero.
+component GloFyStdDice {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method expected_sum(dice_count: Decimal) -> Decimal { return dice_count * 3.5; }
+    method max_sum(dice_count: Decimal) -> Decimal { return dice_count * 6; }
+    method min_sum(dice_count: Decimal) -> Decimal { return dice_count; }
+    method roll_total(rolls: List<Decimal>) -> Decimal { let total = 0; for item in rolls { total = total + item; } return total; }
+    method average_roll(rolls: List<Decimal>) -> Decimal { require(rolls.len() > 0, "list must not be empty"); let total = 0; for item in rolls { total = total + item; } return total / rolls.len(); }
+    method six_rate_percent(sixes: Decimal, rolls: Decimal) -> Decimal { require(rolls != 0, "rolls must not be zero"); return sixes / rolls * 100; }
+    method roll_label(sum_value: Decimal) -> String { if (sum_value >= 17) { return "altissima"; } if (sum_value >= 14) { return "alta"; } if (sum_value >= 9) { return "media"; } return "baixa"; }
+    method high_rolls(rolls: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for item in rolls { if (item >= threshold) { total = total + 1; } } return total; }
+}

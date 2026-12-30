@@ -1,0 +1,37 @@
+// glofy::comets — cometas de gelo e poeira, proprio GloFy, do zero.
+component GloFyStdComets {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_tail_million_km(tail_million_km_per_unit: Decimal, unit_count: Decimal) -> Decimal { return tail_million_km_per_unit * unit_count; }
+    method average_tail_million_km(tail_million_km_readings: List<Decimal>) -> Decimal { require(tail_million_km_readings.len() > 0, "list must not be empty"); let total = 0; for entry in tail_million_km_readings { total = total + entry; } return total / tail_million_km_readings.len(); }
+    method tail_million_km_percent_of_reference(current_tail_million_km: Decimal, reference_tail_million_km: Decimal) -> Decimal { require(reference_tail_million_km != 0, "reference must not be zero"); return current_tail_million_km / reference_tail_million_km * 100; }
+    method tail_million_km_label(value: Decimal) -> String { if (value >= 100) { return "alta"; } if (value >= 40) { return "moderada"; } if (value >= 10) { return "baixa"; } return "minima"; }
+    method km_from_million_km(value: Decimal) -> Decimal { return value * 1000000; }
+}
+component GloFyStdCometsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method tail_million_km_per_day(total_tail_million_km: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return total_tail_million_km / days; }
+    method tail_million_km_change_percent(previous_tail_million_km: Decimal, current_tail_million_km: Decimal) -> Decimal { require(previous_tail_million_km != 0, "previous must not be zero"); return (current_tail_million_km - previous_tail_million_km) / previous_tail_million_km * 100; }
+    method average_daily_tail_million_km(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method tail_million_km_rate_label(rate: Decimal) -> String { if (rate >= 10) { return "alta"; } if (rate >= 4) { return "moderada"; } if (rate >= 1) { return "baixa"; } return "minima"; }
+    method rate_meets_reference(rate: Decimal, reference_rate: Decimal) -> Bool { return rate >= reference_rate; }
+}
+component GloFyStdCometsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_tail_million_km: Decimal, goal_tail_million_km: Decimal) -> Decimal { require(goal_tail_million_km != 0, "goal must not be zero"); return current_tail_million_km / goal_tail_million_km * 100; }
+    method remaining_tail_million_km(goal_tail_million_km: Decimal, current_tail_million_km: Decimal) -> Decimal { return goal_tail_million_km - current_tail_million_km; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_tail_million_km: Decimal, goal_tail_million_km: Decimal) -> Bool { return current_tail_million_km >= goal_tail_million_km; }
+}
+component GloFyStdCometsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_tail_million_km(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method tail_million_km_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method tail_million_km_range(highest_tail_million_km: Decimal, lowest_tail_million_km: Decimal) -> Decimal { return highest_tail_million_km - lowest_tail_million_km; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 100) { return "alta"; } if (average_value >= 40) { return "moderada"; } if (average_value >= 10) { return "baixa"; } return "minima"; }
+    method matches_place(place_name: String, expected_name: String) -> Bool { return place_name.trim().lower() == expected_name.trim().lower(); }
+}

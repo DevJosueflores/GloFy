@@ -1,0 +1,13 @@
+// glofy::dance — danca, ritmo e coreografia, proprio GloFy, do zero.
+component GloFyStdDance {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method beat_seconds(bpm: Decimal) -> Decimal { require(bpm > 0, "bpm must be positive"); return 60 / bpm; }
+    method beats_in_song(bpm: Decimal, minutes: Decimal) -> Decimal { return bpm * minutes; }
+    method steps_per_minute(steps: Decimal, minutes: Decimal) -> Decimal { require(minutes > 0, "minutes must be positive"); return steps / minutes; }
+    method practice_minutes_week(daily_minutes: List<Decimal>) -> Decimal { let total = 0; for item in daily_minutes { total = total + item; } return total; }
+    method tempo_label(bpm: Decimal) -> String { if (bpm >= 160) { return "muito rapido"; } if (bpm >= 120) { return "animado"; } if (bpm >= 80) { return "moderado"; } return "lento"; }
+    method routine_done_percent(learned_steps: Decimal, total_steps: Decimal) -> Decimal { require(total_steps != 0, "total_steps must not be zero"); return learned_steps / total_steps * 100; }
+    method steps_left(total_steps: Decimal, learned_steps: Decimal) -> Decimal { require(total_steps >= learned_steps, "total_steps must cover learned_steps"); return total_steps - learned_steps; }
+    method warmup_minutes_good(minutes: Decimal) -> Bool { return minutes >= 10 && minutes <= 20; }
+}
