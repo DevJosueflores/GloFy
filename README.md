@@ -364,3 +364,9 @@ files, network and tasks are in-memory runtime services, not
 disk/network OS integration; the native heap is a bump allocator
 without garbage collection, so very large compilations use
 gigabytes of virtual memory. Nothing here has been published.
+
+## License
+
+GloFy is open source, licensed under the
+[Apache License, Version 2.0](LICENSE) — including its express
+grant of patent rights. Copyright 2026 Josué Flores.
