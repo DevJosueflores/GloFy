@@ -1,0 +1,37 @@
+// glofy::switchgear — quadros de manobra e corrente de curto, proprio GloFy, do zero.
+component GloFyStdSwitchgear {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_kiloamps(kiloamps_per_unit: Decimal, unit_count: Decimal) -> Decimal { return kiloamps_per_unit * unit_count; }
+    method average_kiloamps(kiloamps_readings: List<Decimal>) -> Decimal { require(kiloamps_readings.len() > 0, "list must not be empty"); let total = 0; for entry in kiloamps_readings { total = total + entry; } return total / kiloamps_readings.len(); }
+    method kiloamps_percent_of_target(current_kiloamps: Decimal, target_kiloamps: Decimal) -> Decimal { require(target_kiloamps != 0, "target must not be zero"); return current_kiloamps / target_kiloamps * 100; }
+    method kiloamps_label(value: Decimal) -> String { if (value >= 200) { return "alta"; } if (value >= 100) { return "moderada"; } if (value >= 40) { return "baixa"; } return "minima"; }
+    method kiloamps_loss_estimate(kiloamps_value: Decimal) -> Decimal { return kiloamps_value * 0.01; }
+}
+component GloFyStdSwitchgearRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method kiloamps_per_hour(total_kiloamps: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_kiloamps / hours; }
+    method kiloamps_change_percent(previous_kiloamps: Decimal, current_kiloamps: Decimal) -> Decimal { require(previous_kiloamps != 0, "previous must not be zero"); return (current_kiloamps - previous_kiloamps) / previous_kiloamps * 100; }
+    method average_daily_kiloamps(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method kiloamps_rate_label(rate: Decimal) -> String { if (rate >= 20) { return "alta"; } if (rate >= 10) { return "moderada"; } if (rate >= 4) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdSwitchgearGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_kiloamps: Decimal, goal_kiloamps: Decimal) -> Decimal { require(goal_kiloamps != 0, "goal must not be zero"); return current_kiloamps / goal_kiloamps * 100; }
+    method remaining_kiloamps(goal_kiloamps: Decimal, current_kiloamps: Decimal) -> Decimal { return goal_kiloamps - current_kiloamps; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_kiloamps: Decimal, goal_kiloamps: Decimal) -> Bool { return current_kiloamps >= goal_kiloamps; }
+}
+component GloFyStdSwitchgearReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_kiloamps(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method kiloamps_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method kiloamps_range(highest_kiloamps: Decimal, lowest_kiloamps: Decimal) -> Decimal { return highest_kiloamps - lowest_kiloamps; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 200) { return "alta"; } if (average_value >= 100) { return "moderada"; } if (average_value >= 40) { return "baixa"; } return "minima"; }
+    method matches_unit(unit_name: String, expected_name: String) -> Bool { return unit_name.trim().lower() == expected_name.trim().lower(); }
+}

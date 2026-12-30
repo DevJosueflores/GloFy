@@ -1,0 +1,13 @@
+// glofy::tennis — tenis, sets e saque, proprio GloFy, do zero.
+component GloFyStdTennis {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method first_serve_percent(first_serves_in: Decimal, serve_attempts: Decimal) -> Decimal { require(serve_attempts != 0, "serve_attempts must not be zero"); return first_serves_in / serve_attempts * 100; }
+    method break_points_saved_percent(saved: Decimal, faced: Decimal) -> Decimal { require(faced != 0, "faced must not be zero"); return saved / faced * 100; }
+    method games_margin(games_won: Decimal, games_lost: Decimal) -> Decimal { return games_won - games_lost; }
+    method aces_this_month(match_aces: List<Decimal>) -> Decimal { let total = 0; for item in match_aces { total = total + item; } return total; }
+    method match_label(minutes: Decimal) -> String { if (minutes >= 240) { return "maratona"; } if (minutes >= 150) { return "longo"; } if (minutes >= 90) { return "normal"; } return "rapido"; }
+    method minutes_per_set(match_minutes: Decimal, sets: Decimal) -> Decimal { require(sets > 0, "sets must be positive"); return match_minutes / sets; }
+    method strong_server(aces: Decimal) -> Bool { return aces >= 10; }
+    method tiebreak_needed(games_a: Decimal, games_b: Decimal) -> Bool { return games_a == 6 && games_b == 6; }
+}

@@ -1,0 +1,37 @@
+// glofy::stethoscopes — estetoscopios e ausculta, proprio GloFy, do zero.
+component GloFyStdStethoscopes {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method heartbeats_per_minute(beats: Decimal, seconds: Decimal) -> Decimal { require(seconds > 0, "seconds must be positive"); return beats * 60 / seconds; }
+    method exams_per_doctors(exams: Decimal, doctors: Decimal) -> Decimal { require(doctors > 0, "doctors must be positive"); return exams / doctors; }
+    method storage_cases_use_percent(used_storage_cases: Decimal, total_storage_cases: Decimal) -> Decimal { require(total_storage_cases != 0, "total_storage_cases must not be zero"); return used_storage_cases / total_storage_cases * 100; }
+    method average_heart_rate_bpm(heart_rate_bpm_readings: List<Decimal>) -> Decimal { require(heart_rate_bpm_readings.len() > 0, "list must not be empty"); let total = 0; for entry in heart_rate_bpm_readings { total = total + entry; } return total / heart_rate_bpm_readings.len(); }
+    method heart_rate_bpm_label(value: Decimal) -> String { if (value >= 120) { return "alto"; } if (value >= 90) { return "medio"; } if (value >= 60) { return "baixo"; } return "minimo"; }
+}
+component GloFyStdStethoscopesRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method exams_per_1000_people(exams: Decimal, population: Decimal) -> Decimal { require(population > 0, "population must be positive"); return exams / population * 1000; }
+    method daily_exams(total_exams: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return total_exams / days; }
+    method completion_rate_percent(completed_exams: Decimal, total_exams: Decimal) -> Decimal { require(total_exams != 0, "total_exams must not be zero"); return completed_exams / total_exams * 100; }
+    method change_percent(current_exams: Decimal, previous_exams: Decimal) -> Decimal { require(previous_exams != 0, "previous_exams must not be zero"); return (current_exams - previous_exams) / previous_exams * 100; }
+    method rate_meets_target(rate_percent: Decimal, target_percent: Decimal) -> Bool { return rate_percent >= target_percent; }
+}
+component GloFyStdStethoscopesGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method goal_progress_percent(current_exams: Decimal, goal_exams: Decimal) -> Decimal { require(goal_exams != 0, "goal_exams must not be zero"); return current_exams / goal_exams * 100; }
+    method exams_left_to_goal(goal_exams: Decimal, current_exams: Decimal) -> Decimal { return goal_exams - current_exams; }
+    method exams_needed_per_day(remaining_exams: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return remaining_exams / days; }
+    method projected_exams(current_exams: Decimal, exams_per_day: Decimal, days: Decimal) -> Decimal { return current_exams + exams_per_day * days; }
+    method goal_reached(current_exams: Decimal, goal_exams: Decimal) -> Bool { return current_exams >= goal_exams; }
+}
+component GloFyStdStethoscopesReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method average_review_score(scores: List<Decimal>) -> Decimal { require(scores.len() > 0, "list must not be empty"); let total = 0; for entry in scores { total = total + entry; } return total / scores.len(); }
+    method highest_review_score(scores: List<Decimal>) -> Decimal { require(scores.len() > 0, "list must not be empty"); let best = scores.get(0); for entry in scores { if (entry > best) { best = entry; } } return best; }
+    method scores_at_least(scores: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in scores { if (entry >= threshold) { total = total + 1; } } return total; }
+    method approval_percent(approved_reviews: Decimal, total_reviews: Decimal) -> Decimal { require(total_reviews != 0, "total_reviews must not be zero"); return approved_reviews / total_reviews * 100; }
+    method review_label(score: Decimal) -> String { if (score >= 90) { return "excelente"; } if (score >= 75) { return "bom"; } if (score >= 60) { return "regular"; } return "fraco"; }
+}

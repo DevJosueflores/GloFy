@@ -1,0 +1,13 @@
+// glofy::video — video, quadros e duracao, proprio GloFy, do zero.
+component GloFyStdVideo {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_frames(seconds: Decimal, frames_per_second: Decimal) -> Decimal { return seconds * frames_per_second; }
+    method file_size_mb(minutes: Decimal, mb_per_minute: Decimal) -> Decimal { return minutes * mb_per_minute; }
+    method watched_percent(watched_minutes: Decimal, total_minutes: Decimal) -> Decimal { require(total_minutes != 0, "total_minutes must not be zero"); return watched_minutes / total_minutes * 100; }
+    method minutes_left(total_minutes: Decimal, watched_minutes: Decimal) -> Decimal { require(total_minutes >= watched_minutes, "total_minutes must cover watched_minutes"); return total_minutes - watched_minutes; }
+    method quality_label(height_px: Decimal) -> String { if (height_px >= 2160) { return "4k"; } if (height_px >= 1440) { return "qhd"; } if (height_px >= 1080) { return "full hd"; } if (height_px >= 720) { return "hd"; } return "baixa"; }
+    method mb_per_minute(file_mb: Decimal, minutes: Decimal) -> Decimal { require(minutes > 0, "minutes must be positive"); return file_mb / minutes; }
+    method smooth_motion(frames_per_second: Decimal) -> Bool { return frames_per_second >= 60; }
+    method total_runtime_minutes(episode_minutes: Decimal, extra_minutes: Decimal) -> Decimal { return episode_minutes + extra_minutes; }
+}

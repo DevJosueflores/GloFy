@@ -1,0 +1,13 @@
+// glofy::survey — pesquisas, respostas e opinioes, proprio GloFy, do zero.
+component GloFyStdSurvey {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method response_rate(responses: Decimal, invited: Decimal) -> Decimal { require(invited != 0, "invited must not be zero"); return responses / invited * 100; }
+    method approval_percent(approvals: Decimal, responses: Decimal) -> Decimal { require(responses != 0, "responses must not be zero"); return approvals * 100 / responses; }
+    method no_response(invited: Decimal, responses: Decimal) -> Decimal { return invited - responses; }
+    method average_score(scores: List<Decimal>) -> Decimal { require(scores.len() > 0, "list must not be empty"); let total = 0; for item in scores { total = total + item; } return total / scores.len(); }
+    method promoters(scores: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for item in scores { if (item >= threshold) { total = total + 1; } } return total; }
+    method detractors(scores: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; let i = 0; while (i < scores.len()) { if (scores.get(i) <= threshold) { total = total + 1; } i = i + 1; } return total; }
+    method net_score(promoter_percent: Decimal, detractor_percent: Decimal) -> Decimal { return promoter_percent - detractor_percent; }
+    method satisfaction_label(score: Decimal) -> String { if (score >= 9) { return "excelente"; } if (score >= 7) { return "boa"; } if (score >= 5) { return "regular"; } return "baixa"; }
+}

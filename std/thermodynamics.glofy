@@ -1,0 +1,13 @@
+// glofy::thermodynamics — termodinamica, calor e temperatura, proprio GloFy, do zero.
+component GloFyStdThermodynamics {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method celsius_to_kelvin(celsius: Decimal) -> Decimal { return celsius + 273.15; }
+    method kelvin_to_celsius(kelvin: Decimal) -> Decimal { return kelvin - 273.15; }
+    method celsius_to_fahrenheit(celsius: Decimal) -> Decimal { return celsius * 9 / 5 + 32; }
+    method fahrenheit_to_celsius(fahrenheit: Decimal) -> Decimal { return (fahrenheit - 32) * 5 / 9; }
+    method heat_joules(mass_kg: Decimal, specific_heat: Decimal, delta_c: Decimal) -> Decimal { return mass_kg * specific_heat * delta_c; }
+    method temperature_rise(final_c: Decimal, initial_c: Decimal) -> Decimal { return final_c - initial_c; }
+    method temperature_label(celsius: Decimal) -> String { if (celsius >= 35) { return "muito quente"; } if (celsius >= 25) { return "quente"; } if (celsius >= 15) { return "ameno"; } if (celsius >= 5) { return "frio"; } return "gelado"; }
+    method efficiency_percent(useful_energy: Decimal, input_energy: Decimal) -> Decimal { require(input_energy != 0, "input_energy must not be zero"); return useful_energy / input_energy * 100; }
+}

@@ -1,0 +1,37 @@
+// glofy::vacationfunds — fundos de ferias, proprio GloFy, do zero.
+component GloFyStdVacationfunds {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_goal(per_item_goal: Decimal, item_count: Decimal) -> Decimal { return per_item_goal * item_count; }
+    method average_goal(goal_readings: List<Decimal>) -> Decimal { require(goal_readings.len() > 0, "list must not be empty"); let total = 0; for entry in goal_readings { total = total + entry; } return total / goal_readings.len(); }
+    method goal_percent_of_target(current_goal: Decimal, target_goal: Decimal) -> Decimal { require(target_goal != 0, "target must not be zero"); return current_goal / target_goal * 100; }
+    method goal_label(value: Decimal) -> String { if (value >= 17500) { return "alta"; } if (value >= 8750) { return "moderada"; } if (value >= 3500) { return "baixa"; } return "minima"; }
+    method monthly_saving_estimate(goal_value: Decimal) -> Decimal { return goal_value * 0.12; }
+}
+component GloFyStdVacationfundsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method goal_per_hour(total_goal: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_goal / hours; }
+    method goal_change_percent(previous_goal: Decimal, current_goal: Decimal) -> Decimal { require(previous_goal != 0, "previous must not be zero"); return (current_goal - previous_goal) / previous_goal * 100; }
+    method average_daily_goal(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method goal_rate_label(rate: Decimal) -> String { if (rate >= 1750) { return "alta"; } if (rate >= 875) { return "moderada"; } if (rate >= 350) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdVacationfundsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_goal: Decimal, goal_goal: Decimal) -> Decimal { require(goal_goal != 0, "goal must not be zero"); return current_goal / goal_goal * 100; }
+    method remaining_goal(goal_goal: Decimal, current_goal: Decimal) -> Decimal { return goal_goal - current_goal; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_goal: Decimal, goal_goal: Decimal) -> Bool { return current_goal >= goal_goal; }
+}
+component GloFyStdVacationfundsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_goal(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method goal_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method goal_range(highest_goal: Decimal, lowest_goal: Decimal) -> Decimal { return highest_goal - lowest_goal; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 17500) { return "alta"; } if (average_value >= 8750) { return "moderada"; } if (average_value >= 3500) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

@@ -1,0 +1,13 @@
+// glofy::trains — trens, trilhos e estacoes, proprio GloFy, do zero.
+component GloFyStdTrains {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method trip_hours(distance_km: Decimal, speed_kmh: Decimal) -> Decimal { require(speed_kmh > 0, "speed_kmh must be positive"); return distance_km / speed_kmh; }
+    method passenger_capacity(cars: Decimal, seats_per_car: Decimal) -> Decimal { return cars * seats_per_car; }
+    method occupancy_percent(passengers: Decimal, capacity: Decimal) -> Decimal { require(capacity != 0, "capacity must not be zero"); return passengers / capacity * 100; }
+    method stops_time_minutes(stops: Decimal, minutes_per_stop: Decimal) -> Decimal { return stops * minutes_per_stop; }
+    method speed_ms(speed_kmh: Decimal) -> Decimal { return speed_kmh * 0.277778; }
+    method trains_needed(passengers: Decimal, capacity_per_train: Decimal) -> Decimal { require(capacity_per_train > 0, "capacity_per_train must be positive"); let full = (passengers - passengers % capacity_per_train) / capacity_per_train; if (passengers % capacity_per_train > 0) { return full + 1; } return full; }
+    method train_label(speed_kmh: Decimal) -> String { if (speed_kmh >= 250) { return "alta velocidade"; } if (speed_kmh >= 120) { return "expresso"; } if (speed_kmh >= 60) { return "regional"; } return "urbano"; }
+    method minutes_late(actual_minutes: Decimal, scheduled_minutes: Decimal) -> Decimal { return actual_minutes - scheduled_minutes; }
+}

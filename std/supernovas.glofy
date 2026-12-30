@@ -1,0 +1,37 @@
+// glofy::supernovas — supernovas, explosoes estelares, proprio GloFy, do zero.
+component GloFyStdSupernovas {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_brightness_suns(brightness_suns_per_unit: Decimal, unit_count: Decimal) -> Decimal { return brightness_suns_per_unit * unit_count; }
+    method average_brightness_suns(brightness_suns_readings: List<Decimal>) -> Decimal { require(brightness_suns_readings.len() > 0, "list must not be empty"); let total = 0; for entry in brightness_suns_readings { total = total + entry; } return total / brightness_suns_readings.len(); }
+    method brightness_suns_percent_of_reference(current_brightness_suns: Decimal, reference_brightness_suns: Decimal) -> Decimal { require(reference_brightness_suns != 0, "reference must not be zero"); return current_brightness_suns / reference_brightness_suns * 100; }
+    method brightness_suns_label(value: Decimal) -> String { if (value >= 1000000000) { return "alta"; } if (value >= 100000000) { return "moderada"; } if (value >= 10000000) { return "baixa"; } return "minima"; }
+    method thousand_suns_from_suns(value: Decimal) -> Decimal { return value * 0.001; }
+}
+component GloFyStdSupernovasRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method brightness_suns_per_day(total_brightness_suns: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return total_brightness_suns / days; }
+    method brightness_suns_change_percent(previous_brightness_suns: Decimal, current_brightness_suns: Decimal) -> Decimal { require(previous_brightness_suns != 0, "previous must not be zero"); return (current_brightness_suns - previous_brightness_suns) / previous_brightness_suns * 100; }
+    method average_daily_brightness_suns(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method brightness_suns_rate_label(rate: Decimal) -> String { if (rate >= 100000000) { return "alta"; } if (rate >= 10000000) { return "moderada"; } if (rate >= 1000000) { return "baixa"; } return "minima"; }
+    method rate_meets_reference(rate: Decimal, reference_rate: Decimal) -> Bool { return rate >= reference_rate; }
+}
+component GloFyStdSupernovasGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_brightness_suns: Decimal, goal_brightness_suns: Decimal) -> Decimal { require(goal_brightness_suns != 0, "goal must not be zero"); return current_brightness_suns / goal_brightness_suns * 100; }
+    method remaining_brightness_suns(goal_brightness_suns: Decimal, current_brightness_suns: Decimal) -> Decimal { return goal_brightness_suns - current_brightness_suns; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_brightness_suns: Decimal, goal_brightness_suns: Decimal) -> Bool { return current_brightness_suns >= goal_brightness_suns; }
+}
+component GloFyStdSupernovasReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_brightness_suns(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method brightness_suns_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method brightness_suns_range(highest_brightness_suns: Decimal, lowest_brightness_suns: Decimal) -> Decimal { return highest_brightness_suns - lowest_brightness_suns; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 1000000000) { return "alta"; } if (average_value >= 100000000) { return "moderada"; } if (average_value >= 10000000) { return "baixa"; } return "minima"; }
+    method matches_place(place_name: String, expected_name: String) -> Bool { return place_name.trim().lower() == expected_name.trim().lower(); }
+}

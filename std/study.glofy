@@ -1,0 +1,13 @@
+// glofy::study — estudo, revisao e foco, proprio GloFy, do zero.
+component GloFyStdStudy {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method weekly_study_minutes(minutes_per_day: Decimal, days: Decimal) -> Decimal { return minutes_per_day * days; }
+    method material_done_percent(pages_done: Decimal, total_pages: Decimal) -> Decimal { require(total_pages != 0, "total_pages must not be zero"); return pages_done / total_pages * 100; }
+    method days_to_finish(pages_left: Decimal, pages_per_day: Decimal) -> Decimal { require(pages_per_day > 0, "pages_per_day must be positive"); let periods = 0; let reached = 0; while (reached < pages_left) { reached = reached + pages_per_day; periods = periods + 1; } return periods; }
+    method focus_blocks(study_minutes: Decimal, block_minutes: Decimal) -> Decimal { require(block_minutes > 0, "block_minutes must be positive"); let full = (study_minutes - study_minutes % block_minutes) / block_minutes; if (study_minutes % block_minutes > 0) { return full + 1; } return full; }
+    method questions_solved(daily_questions: List<Decimal>) -> Decimal { let total = 0; for item in daily_questions { total = total + item; } return total; }
+    method accuracy_percent(correct: Decimal, total: Decimal) -> Decimal { require(total != 0, "total must not be zero"); return correct / total * 100; }
+    method focus_label(minutes: Decimal) -> String { if (minutes >= 120) { return "profundo"; } if (minutes >= 60) { return "solido"; } if (minutes >= 25) { return "leve"; } return "curto"; }
+    method score_growth_percent(current_score: Decimal, past_score: Decimal) -> Decimal { require(past_score != 0, "past_score must not be zero"); return (current_score - past_score) / past_score * 100; }
+}

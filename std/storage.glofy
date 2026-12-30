@@ -1,0 +1,13 @@
+// glofy::storage — armazenamento, espaco e arquivos, proprio GloFy, do zero.
+component GloFyStdStorage {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method used_percent(used_gb: Decimal, total_gb: Decimal) -> Decimal { require(total_gb != 0, "total_gb must not be zero"); return used_gb / total_gb * 100; }
+    method free_gb(total_gb: Decimal, used_gb: Decimal) -> Decimal { require(total_gb >= used_gb, "total_gb must cover used_gb"); return total_gb - used_gb; }
+    method gb_to_mb(gb: Decimal) -> Decimal { return gb * 1000; }
+    method mb_to_gb(mb: Decimal) -> Decimal { let result = mb * 0.001; return result; }
+    method drives_needed(data_gb: Decimal, drive_gb: Decimal) -> Decimal { require(drive_gb > 0, "drive_gb must be positive"); let units = 0; let covered = 0; while (covered < data_gb) { covered = covered + drive_gb; units = units + 1; } return units; }
+    method storage_label(total_gb: Decimal) -> String { if (total_gb >= 4000) { return "enorme"; } if (total_gb >= 1000) { return "grande"; } if (total_gb >= 256) { return "medio"; } return "pequeno"; }
+    method average_file_mb(total_mb: Decimal, files: Decimal) -> Decimal { require(files > 0, "files must be positive"); return total_mb / files; }
+    method almost_full(free_percent: Decimal) -> Bool { return free_percent <= 10; }
+}

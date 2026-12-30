@@ -1,0 +1,13 @@
+// glofy::typography — tipografia, linhas e paragrafos, proprio GloFy, do zero.
+component GloFyStdTypography {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method words_per_line(line_chars: Decimal, chars_per_word: Decimal) -> Decimal { require(chars_per_word > 0, "chars_per_word must be positive"); return line_chars / chars_per_word; }
+    method paragraph_height_px(lines: Decimal, line_height_px: Decimal) -> Decimal { return lines * line_height_px; }
+    method heading_share_percent(heading_px: Decimal, body_px: Decimal) -> Decimal { require(body_px != 0, "body_px must not be zero"); return heading_px / body_px * 100; }
+    method measure_label(chars_per_line: Decimal) -> String { if (chars_per_line >= 90) { return "larga"; } if (chars_per_line >= 70) { return "ideal"; } if (chars_per_line >= 45) { return "estreita"; } return "curta"; }
+    method ideal_line_chars(chars: Decimal) -> Bool { return chars >= 55 && chars <= 75; }
+    method total_text_height_px(heading_px: Decimal, body_px: Decimal) -> Decimal { return heading_px + body_px; }
+    method leading_gap_px(line_height_px: Decimal, font_px: Decimal) -> Decimal { return line_height_px - font_px; }
+    method average_line_chars(line_lengths: List<Decimal>) -> Decimal { require(line_lengths.len() > 0, "list must not be empty"); let total = 0; for item in line_lengths { total = total + item; } return total / line_lengths.len(); }
+}

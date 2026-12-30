@@ -1,0 +1,40 @@
+// glofy::structures — pilha, fila e conjunto próprios GloFy, do zero.
+component GloFyStdStack {
+    state { items: List<Decimal>, owner: String, }
+    init() -> Component { return instantiate(Self { items: [], owner: caller() }); }
+    method push(value: Decimal) { self.items.push(value); }
+    method pop() -> Decimal { require(self.items.len() > 0, "empty stack"); return self.items.pop(); }
+    method peek() -> Decimal { require(self.items.len() > 0, "empty stack"); return self.items.get(self.items.len() - 1); }
+    method size() -> Decimal { return self.items.len(); }
+    method is_empty() -> Bool { return self.items.len() == 0; }
+    method clear() { self.items = []; }
+}
+component GloFyStdQueue {
+    state { items: List<String>, owner: String, }
+    init() -> Component { return instantiate(Self { items: [], owner: caller() }); }
+    method enqueue(value: String) { self.items.push(value); }
+    method dequeue() -> String {
+        require(self.items.len() > 0, "empty queue");
+        let first = self.items.get(0); self.items.remove(first); return first;
+    }
+    method front() -> String { require(self.items.len() > 0, "empty queue"); return self.items.get(0); }
+    method size() -> Decimal { return self.items.len(); }
+    method is_empty() -> Bool { return self.items.len() == 0; }
+}
+component GloFyStdSet {
+    state { items: List<String>, owner: String, }
+    init() -> Component { return instantiate(Self { items: [], owner: caller() }); }
+    method add(value: String) -> Bool {
+        if (self.items.contains(value)) { return false; }
+        self.items.push(value); return true;
+    }
+    method has(value: String) -> Bool { return self.items.contains(value); }
+    method remove(value: String) -> Bool { return self.items.remove(value); }
+    method size() -> Decimal { return self.items.len(); }
+    method all() -> List<String> { return self.items; }
+    method union_count(other: List<String>) -> Decimal {
+        let total = self.items.len();
+        for v in other { if (self.items.contains(v) == false) { total = total + 1; } }
+        return total;
+    }
+}

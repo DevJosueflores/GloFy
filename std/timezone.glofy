@@ -1,0 +1,13 @@
+// glofy::timezone — fusos horarios e horarios locais, proprio GloFy, do zero.
+component GloFyStdTimezone {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method local_hour(utc_hour: Decimal, offset_hours: Decimal) -> Decimal { let value = (utc_hour + offset_hours) % 24; if (value < 0) { return value + 24; } return value; }
+    method offset_gap(offset_a: Decimal, offset_b: Decimal) -> Decimal { if (offset_a >= offset_b) { return offset_a - offset_b; } return offset_b - offset_a; }
+    method offset_minutes(offset_hours: Decimal) -> Decimal { return offset_hours * 60; }
+    method flight_arrival_hour(departure_hour: Decimal, flight_hours: Decimal, offset_hours: Decimal) -> Decimal { let value = (departure_hour + flight_hours + offset_hours) % 24; if (value < 0) { return value + 24; } return value; }
+    method is_business_hour(hour: Decimal) -> Bool { return hour >= 9 && hour <= 18; }
+    method day_period(hour: Decimal) -> String { if (hour >= 18) { return "noite"; } if (hour >= 12) { return "tarde"; } if (hour >= 6) { return "manha"; } return "madrugada"; }
+    method meeting_hour_there(hour_here: Decimal, offset_gap: Decimal) -> Decimal { return hour_here + offset_gap; }
+    method crosses_midnight(hour_sum: Decimal) -> Bool { return hour_sum >= 24; }
+}

@@ -1,0 +1,13 @@
+// glofy::timer — temporizador e contagem regressiva, proprio GloFy, do zero.
+component GloFyStdTimer {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method seconds_left(total_seconds: Decimal, elapsed_seconds: Decimal) -> Decimal { return total_seconds - elapsed_seconds; }
+    method elapsed_percent(elapsed_seconds: Decimal, total_seconds: Decimal) -> Decimal { require(total_seconds != 0, "total_seconds must not be zero"); return elapsed_seconds / total_seconds * 100; }
+    method minutes_left(seconds_left: Decimal) -> Decimal { return seconds_left / 60; }
+    method is_finished(elapsed_seconds: Decimal, total_seconds: Decimal) -> Bool { return elapsed_seconds >= total_seconds; }
+    method total_seconds(minutes: Decimal, seconds_per_minute: Decimal) -> Decimal { return minutes * seconds_per_minute; }
+    method timer_label(seconds_left: Decimal) -> String { if (seconds_left >= 600) { return "longo"; } if (seconds_left >= 180) { return "medio"; } if (seconds_left >= 30) { return "curto"; } return "acabando"; }
+    method extended_seconds(seconds_left: Decimal, extra_seconds: Decimal) -> Decimal { return seconds_left + extra_seconds; }
+    method pomodoros_needed(work_minutes: Decimal, focus_minutes: Decimal) -> Decimal { require(focus_minutes > 0, "focus_minutes must be positive"); let full = (work_minutes - work_minutes % focus_minutes) / focus_minutes; if (work_minutes % focus_minutes > 0) { return full + 1; } return full; }
+}

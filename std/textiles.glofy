@@ -1,0 +1,40 @@
+// glofy::textiles — texteis, fios e tecidos, proprio GloFy, do zero.
+component GloFyStdTextiles {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_fabric_meters(rolls: Decimal, meters_per_roll: Decimal) -> Decimal { return rolls * meters_per_roll; }
+    method meters_per_hour(fabric_meters: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return fabric_meters / hours; }
+    method good_fabric_percent(good_meters: Decimal, total_meters: Decimal) -> Decimal { require(total_meters != 0, "total_meters must not be zero"); return good_meters / total_meters * 100; }
+    method average_thread_count(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method weight_label(grams_per_m2: Decimal) -> String { if (grams_per_m2 >= 400) { return "pesado"; } if (grams_per_m2 >= 200) { return "medio"; } if (grams_per_m2 >= 100) { return "leve"; } return "ultrafino"; }
+}
+
+component GloFyStdTextilesRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method roll_per_hour(amount: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return amount / hours; }
+    method roll_per_day(amount: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return amount / days; }
+    method roll_capacity_percent(used: Decimal, capacity: Decimal) -> Decimal { require(capacity != 0, "capacity must not be zero"); return used / capacity * 100; }
+    method average_roll_per_shift(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method roll_capacity_label(percent: Decimal) -> String { if (percent >= 90) { return "critica"; } if (percent >= 70) { return "alta"; } if (percent >= 40) { return "moderada"; } return "baixa"; }
+}
+
+component GloFyStdTextilesGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method roll_goal_progress_percent(current: Decimal, goal: Decimal) -> Decimal { require(goal != 0, "goal must not be zero"); return current / goal * 100; }
+    method roll_remaining_to_goal(goal: Decimal, current: Decimal) -> Decimal { return goal - current; }
+    method roll_needed_per_day(remaining: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return remaining / days; }
+    method average_roll_daily_progress(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method roll_goal_reached(current: Decimal, goal: Decimal) -> Bool { return current >= goal; }
+}
+
+component GloFyStdTextilesReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method average_roll_score(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method best_roll_score(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for item in values { if (item > best) { best = item; } } return best; }
+    method roll_pass_percent(passed: Decimal, total: Decimal) -> Decimal { require(total != 0, "total must not be zero"); return passed / total * 100; }
+    method roll_review_label(score: Decimal) -> String { if (score >= 90) { return "excelente"; } if (score >= 75) { return "bom"; } if (score >= 60) { return "regular"; } return "fraco"; }
+    method roll_approved(score: Decimal) -> Bool { return score >= 60; }
+}

@@ -1,0 +1,13 @@
+// glofy::taxes — impostos e taxas sobre valores, proprio GloFy, do zero.
+component GloFyStdTaxes {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method tax_amount(amount: Decimal, rate_percent: Decimal) -> Decimal { return amount * rate_percent / 100; }
+    method net_after_tax(amount: Decimal, rate_percent: Decimal) -> Decimal { require(rate_percent >= 0 && rate_percent <= 100, "percent out of range"); return amount * (100 - rate_percent) / 100; }
+    method effective_rate(tax_paid: Decimal, income: Decimal) -> Decimal { require(income != 0, "income must not be zero"); return tax_paid / income * 100; }
+    method bracket_label(income: Decimal) -> String { if (income >= 20000) { return "alta"; } if (income >= 8000) { return "media"; } if (income >= 3000) { return "baixa"; } return "isenta"; }
+    method quarterly_tax(annual_tax: Decimal) -> Decimal { return annual_tax / 4; }
+    method monthly_tax(annual_tax: Decimal) -> Decimal { let each = annual_tax / 12; return each; }
+    method deductible_share(deductible: Decimal, income: Decimal) -> Decimal { require(income != 0, "income must not be zero"); return deductible * 100 / income; }
+    method gross_from_net(net: Decimal, rate_percent: Decimal) -> Decimal { require(rate_percent < 100, "rate must stay below 100"); return net * 100 / (100 - rate_percent); }
+}

@@ -1,0 +1,73 @@
+// glofy::text — texto próprio GloFy, do zero.
+component GloFyStdText {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method reverse(text: String) -> String {
+        let out = ""; let i = text.len() - 1;
+        while (i >= 0) { out = out + text.char_at(i); i = i - 1; }
+        return out;
+    }
+    method repeat(text: String, times: Decimal) -> String {
+        require(times >= 0, "times must not be negative");
+        let out = ""; let i = 0;
+        while (i < times) { out = out + text; i = i + 1; }
+        return out;
+    }
+    method count_char(text: String, ch: String) -> Decimal {
+        let total = 0; let i = 0;
+        while (i < text.len()) { if (text.char_at(i) == ch) { total = total + 1; } i = i + 1; }
+        return total;
+    }
+    method count_words(text: String) -> Decimal {
+        let clean = text.trim(); if (clean.len() == 0) { return 0; }
+        return clean.split(" ").len();
+    }
+    method is_palindrome(text: String) -> Bool {
+        let clean = text.lower().replace(" ", "");
+        return clean == self.reverse(clean);
+    }
+    method capitalize(text: String) -> String {
+        if (text.len() == 0) { return text; }
+        return text.char_at(0).upper() + text.substring(1, text.len()).lower();
+    }
+    method initials(name: String) -> String {
+        let parts = name.trim().split(" "); let out = "";
+        for part in parts { if (part.len() > 0) { out = out + part.char_at(0).upper(); } }
+        return out;
+    }
+    method only_digits(text: String) -> String {
+        let digits = "0123456789"; let out = ""; let i = 0;
+        while (i < text.len()) { if (digits.contains(text.char_at(i))) { out = out + text.char_at(i); } i = i + 1; }
+        return out;
+    }
+    method remove_spaces(text: String) -> String { return text.replace(" ", ""); }
+    method slug(text: String) -> String { return text.lower().trim().replace(" ", "-"); }
+    method pad_left(text: String, width: Decimal, fill: String) -> String {
+        let out = text;
+        while (out.len() < width) { out = fill + out; }
+        return out;
+    }
+    method pad_right(text: String, width: Decimal, fill: String) -> String {
+        let out = text;
+        while (out.len() < width) { out = out + fill; }
+        return out;
+    }
+    method starts_with(text: String, prefix: String) -> Bool { return text.starts_with(prefix); }
+    method ends_with(text: String, suffix: String) -> Bool {
+        if (suffix.len() > text.len()) { return false; }
+        return text.substring(text.len() - suffix.len(), text.len()) == suffix;
+    }
+    method join_words(words: List<String>, separator: String) -> String {
+        let out = ""; let i = 0;
+        while (i < words.len()) {
+            if (i > 0) { out = out + separator; }
+            out = out + words.get(i); i = i + 1;
+        }
+        return out;
+    }
+    method vowel_count(text: String) -> Decimal {
+        let vowels = "aeiouAEIOU"; let total = 0; let i = 0;
+        while (i < text.len()) { if (vowels.contains(text.char_at(i))) { total = total + 1; } i = i + 1; }
+        return total;
+    }
+}

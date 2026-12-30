@@ -1,0 +1,15 @@
+// glofy::url — URLs, próprio GloFy, do zero.
+component GloFyStdUrl {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+
+    method scheme(url: String) -> String { let parts = url.split("://"); if (parts.len() < 2) { return ""; } return parts.get(0); }
+    method host(url: String) -> String { let parts = url.split("://"); let rest = url; if (parts.len() >= 2) { rest = parts.get(1); } return rest.split("/").get(0); }
+    method is_https(url: String) -> Bool { return url.starts_with("https://"); }
+    method slugify(text: String) -> String { return text.lower().trim().replace(" ", "-"); }
+    method query_value(url: String, key: String) -> String { let parts = url.split("?"); if (parts.len() < 2) { return ""; } for pair in parts.get(1).split("&") { let kv = pair.split("="); if (kv.len() >= 2 && kv.get(0) == key) { return kv.get(1); } } return ""; }
+    method has_query(url: String) -> Bool { return url.contains("?"); }
+    method domain_suffix(url: String) -> String { let parts = self.host(url).split("."); return parts.get(parts.len() - 1); }
+    method encode_space(text: String) -> String { return text.replace(" ", "%20"); }
+    method decode_space(text: String) -> String { return text.replace("%20", " "); }
+}

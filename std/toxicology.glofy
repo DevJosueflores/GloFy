@@ -1,0 +1,37 @@
+// glofy::toxicology — toxicologia e substancias toxicas, proprio GloFy, do zero.
+component GloFyStdToxicology {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method dose_mg_per_kg(dose_mg: Decimal, weight_kg: Decimal) -> Decimal { require(weight_kg > 0, "weight_kg must be positive"); return dose_mg / weight_kg; }
+    method cases_per_toxicologists(cases: Decimal, toxicologists: Decimal) -> Decimal { require(toxicologists > 0, "toxicologists must be positive"); return cases / toxicologists; }
+    method laboratory_benches_use_percent(used_laboratory_benches: Decimal, total_laboratory_benches: Decimal) -> Decimal { require(total_laboratory_benches != 0, "total_laboratory_benches must not be zero"); return used_laboratory_benches / total_laboratory_benches * 100; }
+    method average_toxin_level_mg(toxin_level_mg_readings: List<Decimal>) -> Decimal { require(toxin_level_mg_readings.len() > 0, "list must not be empty"); let total = 0; for entry in toxin_level_mg_readings { total = total + entry; } return total / toxin_level_mg_readings.len(); }
+    method toxin_level_mg_label(value: Decimal) -> String { if (value >= 200) { return "alto"; } if (value >= 100) { return "medio"; } if (value >= 40) { return "baixo"; } return "minimo"; }
+}
+component GloFyStdToxicologyRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method cases_per_1000_people(cases: Decimal, population: Decimal) -> Decimal { require(population > 0, "population must be positive"); return cases / population * 1000; }
+    method daily_cases(total_cases: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return total_cases / days; }
+    method completion_rate_percent(completed_cases: Decimal, total_cases: Decimal) -> Decimal { require(total_cases != 0, "total_cases must not be zero"); return completed_cases / total_cases * 100; }
+    method change_percent(current_cases: Decimal, previous_cases: Decimal) -> Decimal { require(previous_cases != 0, "previous_cases must not be zero"); return (current_cases - previous_cases) / previous_cases * 100; }
+    method rate_meets_target(rate_percent: Decimal, target_percent: Decimal) -> Bool { return rate_percent >= target_percent; }
+}
+component GloFyStdToxicologyGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method goal_progress_percent(current_cases: Decimal, goal_cases: Decimal) -> Decimal { require(goal_cases != 0, "goal_cases must not be zero"); return current_cases / goal_cases * 100; }
+    method cases_left_to_goal(goal_cases: Decimal, current_cases: Decimal) -> Decimal { return goal_cases - current_cases; }
+    method cases_needed_per_day(remaining_cases: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return remaining_cases / days; }
+    method projected_cases(current_cases: Decimal, cases_per_day: Decimal, days: Decimal) -> Decimal { return current_cases + cases_per_day * days; }
+    method goal_reached(current_cases: Decimal, goal_cases: Decimal) -> Bool { return current_cases >= goal_cases; }
+}
+component GloFyStdToxicologyReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method average_review_score(scores: List<Decimal>) -> Decimal { require(scores.len() > 0, "list must not be empty"); let total = 0; for entry in scores { total = total + entry; } return total / scores.len(); }
+    method highest_review_score(scores: List<Decimal>) -> Decimal { require(scores.len() > 0, "list must not be empty"); let best = scores.get(0); for entry in scores { if (entry > best) { best = entry; } } return best; }
+    method scores_at_least(scores: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in scores { if (entry >= threshold) { total = total + 1; } } return total; }
+    method approval_percent(approved_reviews: Decimal, total_reviews: Decimal) -> Decimal { require(total_reviews != 0, "total_reviews must not be zero"); return approved_reviews / total_reviews * 100; }
+    method review_label(score: Decimal) -> String { if (score >= 90) { return "excelente"; } if (score >= 75) { return "bom"; } if (score >= 60) { return "regular"; } return "fraco"; }
+}

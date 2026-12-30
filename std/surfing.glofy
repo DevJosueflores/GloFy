@@ -1,0 +1,37 @@
+// glofy::surfing — surfe e ondas surfadas, proprio GloFy, do zero.
+component GloFyStdSurfing {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_waves(waves_per_match: Decimal, match_count: Decimal) -> Decimal { return waves_per_match * match_count; }
+    method average_waves(waves_readings: List<Decimal>) -> Decimal { require(waves_readings.len() > 0, "list must not be empty"); let total = 0; for entry in waves_readings { total = total + entry; } return total / waves_readings.len(); }
+    method waves_percent_of_target(current_waves: Decimal, target_waves: Decimal) -> Decimal { require(target_waves != 0, "target must not be zero"); return current_waves / target_waves * 100; }
+    method waves_label(value: Decimal) -> String { if (value >= 30) { return "alta"; } if (value >= 15) { return "moderada"; } if (value >= 7.5) { return "baixa"; } return "minima"; }
+    method weekly_waves(waves_value: Decimal) -> Decimal { return waves_value * 7; }
+}
+component GloFyStdSurfingRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method waves_per_hour(total_waves: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_waves / hours; }
+    method waves_change_percent(previous_waves: Decimal, current_waves: Decimal) -> Decimal { require(previous_waves != 0, "previous must not be zero"); return (current_waves - previous_waves) / previous_waves * 100; }
+    method average_daily_waves(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method waves_rate_label(rate: Decimal) -> String { if (rate >= 7.5) { return "alta"; } if (rate >= 3.75) { return "moderada"; } if (rate >= 1.5) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdSurfingGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_waves: Decimal, goal_waves: Decimal) -> Decimal { require(goal_waves != 0, "goal must not be zero"); return current_waves / goal_waves * 100; }
+    method remaining_waves(goal_waves: Decimal, current_waves: Decimal) -> Decimal { return goal_waves - current_waves; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_waves: Decimal, goal_waves: Decimal) -> Bool { return current_waves >= goal_waves; }
+}
+component GloFyStdSurfingReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_waves(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method waves_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method waves_range(highest_waves: Decimal, lowest_waves: Decimal) -> Decimal { return highest_waves - lowest_waves; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 30) { return "alta"; } if (average_value >= 15) { return "moderada"; } if (average_value >= 7.5) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

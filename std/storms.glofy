@@ -1,0 +1,37 @@
+// glofy::storms — tempestades e ventos fortes, proprio GloFy, do zero.
+component GloFyStdStorms {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_kmh(kmh_per_station: Decimal, station_count: Decimal) -> Decimal { return kmh_per_station * station_count; }
+    method average_kmh(kmh_readings: List<Decimal>) -> Decimal { require(kmh_readings.len() > 0, "list must not be empty"); let total = 0; for entry in kmh_readings { total = total + entry; } return total / kmh_readings.len(); }
+    method kmh_percent_of_target(current_kmh: Decimal, target_kmh: Decimal) -> Decimal { require(target_kmh != 0, "target must not be zero"); return current_kmh / target_kmh * 100; }
+    method kmh_label(value: Decimal) -> String { if (value >= 120) { return "alta"; } if (value >= 80) { return "moderada"; } if (value >= 50) { return "baixa"; } return "minima"; }
+    method speed_ms(kmh_value: Decimal) -> Decimal { return kmh_value * 0.2778; }
+}
+component GloFyStdStormsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method kmh_per_hour(total_kmh: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_kmh / hours; }
+    method kmh_change_percent(previous_kmh: Decimal, current_kmh: Decimal) -> Decimal { require(previous_kmh != 0, "previous must not be zero"); return (current_kmh - previous_kmh) / previous_kmh * 100; }
+    method average_daily_kmh(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method kmh_rate_label(rate: Decimal) -> String { if (rate >= 12) { return "alta"; } if (rate >= 8) { return "moderada"; } if (rate >= 5) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdStormsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_kmh: Decimal, goal_kmh: Decimal) -> Decimal { require(goal_kmh != 0, "goal must not be zero"); return current_kmh / goal_kmh * 100; }
+    method remaining_kmh(goal_kmh: Decimal, current_kmh: Decimal) -> Decimal { return goal_kmh - current_kmh; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_kmh: Decimal, goal_kmh: Decimal) -> Bool { return current_kmh >= goal_kmh; }
+}
+component GloFyStdStormsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_kmh(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method kmh_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method kmh_range(highest_kmh: Decimal, lowest_kmh: Decimal) -> Decimal { return highest_kmh - lowest_kmh; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 120) { return "alta"; } if (average_value >= 80) { return "moderada"; } if (average_value >= 50) { return "baixa"; } return "minima"; }
+    method matches_site(site_name: String, expected_name: String) -> Bool { return site_name.trim().lower() == expected_name.trim().lower(); }
+}

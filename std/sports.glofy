@@ -1,0 +1,14 @@
+// glofy::sports — esporte, próprio GloFy, do zero.
+component GloFyStdSports {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+
+    method pace_min_per_km(minutes: Decimal, km: Decimal) -> Decimal { require(km > 0, "km positive"); return minutes / km; }
+    method speed_kmh(km: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours positive"); return km / hours; }
+    method points(wins: Decimal, draws: Decimal) -> Decimal { return wins * 3 + draws; }
+    method goal_difference(scored: Decimal, conceded: Decimal) -> Decimal { return scored - conceded; }
+    method win_percent(wins: Decimal, games: Decimal) -> Decimal { require(games > 0, "games positive"); return wins / games * 100; }
+    method one_rep_max(weight: Decimal, reps: Decimal) -> Decimal { return weight * (1 + reps / 30); }
+    method calories_run(kg: Decimal, km: Decimal) -> Decimal { return kg * km * 1.036; }
+    method league_position(points_list: List<Decimal>, mine: Decimal) -> Decimal { let pos = 1; for p in points_list { if (p > mine) { pos = pos + 1; } } return pos; }
+}

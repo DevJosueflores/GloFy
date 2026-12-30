@@ -1,0 +1,37 @@
+// glofy::taxpreparers — preparadores de impostos, proprio GloFy, do zero.
+component GloFyStdTaxpreparers {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_returns(per_item_returns: Decimal, item_count: Decimal) -> Decimal { return per_item_returns * item_count; }
+    method average_returns(returns_readings: List<Decimal>) -> Decimal { require(returns_readings.len() > 0, "list must not be empty"); let total = 0; for entry in returns_readings { total = total + entry; } return total / returns_readings.len(); }
+    method returns_percent_of_target(current_returns: Decimal, target_returns: Decimal) -> Decimal { require(target_returns != 0, "target must not be zero"); return current_returns / target_returns * 100; }
+    method returns_label(value: Decimal) -> String { if (value >= 125) { return "alta"; } if (value >= 62.5) { return "moderada"; } if (value >= 25) { return "baixa"; } return "minima"; }
+    method software_cost_estimate(returns_value: Decimal) -> Decimal { return returns_value * 4; }
+}
+component GloFyStdTaxpreparersRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method returns_per_hour(total_returns: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_returns / hours; }
+    method returns_change_percent(previous_returns: Decimal, current_returns: Decimal) -> Decimal { require(previous_returns != 0, "previous must not be zero"); return (current_returns - previous_returns) / previous_returns * 100; }
+    method average_daily_returns(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method returns_rate_label(rate: Decimal) -> String { if (rate >= 12.5) { return "alta"; } if (rate >= 6.25) { return "moderada"; } if (rate >= 2.5) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdTaxpreparersGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_returns: Decimal, goal_returns: Decimal) -> Decimal { require(goal_returns != 0, "goal must not be zero"); return current_returns / goal_returns * 100; }
+    method remaining_returns(goal_returns: Decimal, current_returns: Decimal) -> Decimal { return goal_returns - current_returns; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_returns: Decimal, goal_returns: Decimal) -> Bool { return current_returns >= goal_returns; }
+}
+component GloFyStdTaxpreparersReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_returns(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method returns_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method returns_range(highest_returns: Decimal, lowest_returns: Decimal) -> Decimal { return highest_returns - lowest_returns; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 125) { return "alta"; } if (average_value >= 62.5) { return "moderada"; } if (average_value >= 25) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

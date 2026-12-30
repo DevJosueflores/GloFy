@@ -1,0 +1,13 @@
+// glofy::swimming — natacao, piscina e voltas, proprio GloFy, do zero.
+component GloFyStdSwimming {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method distance_m(laps: Decimal, pool_length_m: Decimal) -> Decimal { return laps * pool_length_m; }
+    method seconds_per_lap(total_seconds: Decimal, laps: Decimal) -> Decimal { require(laps > 0, "laps must be positive"); return total_seconds / laps; }
+    method speed_ms(distance_m: Decimal, seconds: Decimal) -> Decimal { require(seconds > 0, "seconds must be positive"); return distance_m / seconds; }
+    method workout_done_percent(done_m: Decimal, goal_m: Decimal) -> Decimal { require(goal_m != 0, "goal_m must not be zero"); return done_m / goal_m * 100; }
+    method pool_label(length_m: Decimal) -> String { if (length_m >= 50) { return "olimpica"; } if (length_m >= 25) { return "semiolimpica"; } if (length_m >= 15) { return "media"; } return "pequena"; }
+    method meters_left(goal_m: Decimal, done_m: Decimal) -> Decimal { require(goal_m >= done_m, "goal_m must cover done_m"); return goal_m - done_m; }
+    method weekly_distance_m(daily_m: List<Decimal>) -> Decimal { let total = 0; for item in daily_m { total = total + item; } return total; }
+    method good_session(distance_m: Decimal) -> Bool { return distance_m >= 1000; }
+}

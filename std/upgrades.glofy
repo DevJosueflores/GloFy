@@ -1,0 +1,37 @@
+// glofy::upgrades — upgrades de cabine, proprio GloFy, do zero.
+component GloFyStdUpgrades {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_seats(per_item_seats: Decimal, item_count: Decimal) -> Decimal { return per_item_seats * item_count; }
+    method average_seats(seats_readings: List<Decimal>) -> Decimal { require(seats_readings.len() > 0, "list must not be empty"); let total = 0; for entry in seats_readings { total = total + entry; } return total / seats_readings.len(); }
+    method seats_percent_of_target(current_seats: Decimal, target_seats: Decimal) -> Decimal { require(target_seats != 0, "target must not be zero"); return current_seats / target_seats * 100; }
+    method seats_label(value: Decimal) -> String { if (value >= 60) { return "alta"; } if (value >= 30) { return "moderada"; } if (value >= 12) { return "baixa"; } return "minima"; }
+    method meal_count_needed(seats_value: Decimal) -> Decimal { return seats_value * 1; }
+}
+component GloFyStdUpgradesRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method seats_per_hour(total_seats: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_seats / hours; }
+    method seats_change_percent(previous_seats: Decimal, current_seats: Decimal) -> Decimal { require(previous_seats != 0, "previous must not be zero"); return (current_seats - previous_seats) / previous_seats * 100; }
+    method average_daily_seats(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method seats_rate_label(rate: Decimal) -> String { if (rate >= 6) { return "alta"; } if (rate >= 3) { return "moderada"; } if (rate >= 1.2) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdUpgradesGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_seats: Decimal, goal_seats: Decimal) -> Decimal { require(goal_seats != 0, "goal must not be zero"); return current_seats / goal_seats * 100; }
+    method remaining_seats(goal_seats: Decimal, current_seats: Decimal) -> Decimal { return goal_seats - current_seats; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_seats: Decimal, goal_seats: Decimal) -> Bool { return current_seats >= goal_seats; }
+}
+component GloFyStdUpgradesReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_seats(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method seats_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method seats_range(highest_seats: Decimal, lowest_seats: Decimal) -> Decimal { return highest_seats - lowest_seats; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 60) { return "alta"; } if (average_value >= 30) { return "moderada"; } if (average_value >= 12) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

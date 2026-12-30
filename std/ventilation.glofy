@@ -1,0 +1,40 @@
+// glofy::ventilation — ventilacao e renovacao de ar, proprio GloFy, do zero.
+component GloFyStdVentilation {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_air_m3_per_hour(fans: Decimal, m3_per_hour_per_fan: Decimal) -> Decimal { return fans * m3_per_hour_per_fan; }
+    method air_changes_per_hour(air_m3_per_hour: Decimal, room_m3: Decimal) -> Decimal { require(room_m3 > 0, "room_m3 must be positive"); return air_m3_per_hour / room_m3; }
+    method fresh_air_percent(fresh_m3: Decimal, total_m3: Decimal) -> Decimal { require(total_m3 != 0, "total_m3 must not be zero"); return fresh_m3 / total_m3 * 100; }
+    method average_co2_ppm(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method airflow_label(m3_per_hour: Decimal) -> String { if (m3_per_hour >= 50000) { return "industrial"; } if (m3_per_hour >= 10000) { return "forte"; } if (m3_per_hour >= 1000) { return "medio"; } return "leve"; }
+}
+
+component GloFyStdVentilationRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method fan_per_hour(amount: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return amount / hours; }
+    method fan_per_day(amount: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return amount / days; }
+    method fan_capacity_percent(used: Decimal, capacity: Decimal) -> Decimal { require(capacity != 0, "capacity must not be zero"); return used / capacity * 100; }
+    method average_fan_per_shift(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method fan_capacity_label(percent: Decimal) -> String { if (percent >= 90) { return "critica"; } if (percent >= 70) { return "alta"; } if (percent >= 40) { return "moderada"; } return "baixa"; }
+}
+
+component GloFyStdVentilationGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method fan_goal_progress_percent(current: Decimal, goal: Decimal) -> Decimal { require(goal != 0, "goal must not be zero"); return current / goal * 100; }
+    method fan_remaining_to_goal(goal: Decimal, current: Decimal) -> Decimal { return goal - current; }
+    method fan_needed_per_day(remaining: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return remaining / days; }
+    method average_fan_daily_progress(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method fan_goal_reached(current: Decimal, goal: Decimal) -> Bool { return current >= goal; }
+}
+
+component GloFyStdVentilationReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method average_fan_score(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method best_fan_score(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for item in values { if (item > best) { best = item; } } return best; }
+    method fan_pass_percent(passed: Decimal, total: Decimal) -> Decimal { require(total != 0, "total must not be zero"); return passed / total * 100; }
+    method fan_review_label(score: Decimal) -> String { if (score >= 90) { return "excelente"; } if (score >= 75) { return "bom"; } if (score >= 60) { return "regular"; } return "fraco"; }
+    method fan_approved(score: Decimal) -> Bool { return score >= 60; }
+}

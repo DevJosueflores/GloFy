@@ -1,0 +1,13 @@
+// glofy::spelling — ortografia e letras das palavras, proprio GloFy, do zero.
+component GloFyStdSpelling {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method count_letter_a(word: String) -> Decimal { let total = 0; let i = 0; while (i < word.len()) { if (word.char_at(i) == "a") { total = total + 1; } i = i + 1; } return total; }
+    method count_letter_e(word: String) -> Decimal { let total = 0; let i = 0; while (i < word.len()) { if (word.char_at(i) == "e") { total = total + 1; } i = i + 1; } return total; }
+    method word_length(word: String) -> Decimal { return word.len(); }
+    method vowel_count(word: String) -> Decimal { let vowels = "aeiou"; let total = 0; let i = 0; while (i < word.len()) { if (vowels.contains(word.char_at(i))) { total = total + 1; } i = i + 1; } return total; }
+    method consonant_count(word: String) -> Decimal { let vowels = "aeiou "; let total = 0; let i = 0; while (i < word.len()) { if (vowels.contains(word.char_at(i)) == false) { total = total + 1; } i = i + 1; } return total; }
+    method first_letter(word: String) -> String { require(word.len() > 0, "word must not be empty"); return word.char_at(0).upper(); }
+    method last_letter(word: String) -> String { require(word.len() > 0, "word must not be empty"); return word.char_at(word.len() - 1); }
+    method word_label(letters: Decimal) -> String { if (letters >= 12) { return "longa"; } if (letters >= 8) { return "media"; } if (letters >= 5) { return "curta"; } return "minima"; }
+}

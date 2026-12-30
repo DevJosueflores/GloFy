@@ -1,0 +1,13 @@
+// glofy::translation — traducao e idiomas, proprio GloFy, do zero.
+component GloFyStdTranslation {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method translated_percent(done_words: Decimal, total_words: Decimal) -> Decimal { require(total_words != 0, "total_words must not be zero"); return done_words / total_words * 100; }
+    method words_remaining(total_words: Decimal, done_words: Decimal) -> Decimal { require(total_words >= done_words, "total_words must cover done_words"); return total_words - done_words; }
+    method words_per_hour(words: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return words / hours; }
+    method hours_needed(words: Decimal, words_per_hour: Decimal) -> Decimal { require(words_per_hour > 0, "words_per_hour must be positive"); let periods = 0; let reached = 0; while (reached < words) { reached = reached + words_per_hour; periods = periods + 1; } return periods; }
+    method expansion_ratio(translated_chars: Decimal, original_chars: Decimal) -> Decimal { require(original_chars != 0, "original must not be zero"); return translated_chars / original_chars; }
+    method source_words(sentence: String) -> Decimal { let clean = sentence.trim(); if (clean.len() == 0) { return 0; } return clean.split(" ").len(); }
+    method fluency_label(score: Decimal) -> String { if (score >= 90) { return "fluente"; } if (score >= 70) { return "avancado"; } if (score >= 45) { return "intermediario"; } return "inicial"; }
+    method pages_translated(daily_pages: List<Decimal>) -> Decimal { let total = 0; for item in daily_pages { total = total + item; } return total; }
+}

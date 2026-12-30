@@ -1,0 +1,68 @@
+// glofy::validation — validação própria GloFy, do zero.
+component GloFyStdValidation {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method digits_of(text: String) -> String {
+        let digits = "0123456789"; let out = ""; let i = 0;
+        while (i < text.len()) { if (digits.contains(text.char_at(i))) { out = out + text.char_at(i); } i = i + 1; }
+        return out;
+    }
+    method digit_value(ch: String) -> Decimal {
+        let digits = "0123456789"; let i = 0;
+        while (i < 10) { if (digits.char_at(i) == ch) { return i; } i = i + 1; }
+        return 0 - 1;
+    }
+    method is_email(text: String) -> Bool {
+        if (text.contains("@") == false) { return false; }
+        let parts = text.split("@");
+        if (parts.len() != 2) { return false; }
+        if (parts.get(0).len() == 0) { return false; }
+        return parts.get(1).contains(".") && parts.get(1).len() > 3;
+    }
+    method is_url(text: String) -> Bool {
+        return text.starts_with("https://") || text.starts_with("http://");
+    }
+    method password_score(text: String) -> Decimal {
+        let score = 0;
+        if (text.len() >= 8) { score = score + 1; }
+        if (text.len() >= 12) { score = score + 1; }
+        if (text != text.lower()) { score = score + 1; }
+        if (text != text.upper()) { score = score + 1; }
+        if (self.digits_of(text).len() > 0) { score = score + 1; }
+        return score;
+    }
+    method is_strong_password(text: String) -> Bool { return self.password_score(text) >= 4; }
+    method is_cpf(text: String) -> Bool {
+        let d = self.digits_of(text);
+        if (d.len() != 11) { return false; }
+        let sum = 0; let i = 0;
+        while (i < 9) { sum = sum + self.digit_value(d.char_at(i)) * (10 - i); i = i + 1; }
+        let first = (sum * 10) % 11; if (first == 10) { first = 0; }
+        if (first != self.digit_value(d.char_at(9))) { return false; }
+        sum = 0; i = 0;
+        while (i < 10) { sum = sum + self.digit_value(d.char_at(i)) * (11 - i); i = i + 1; }
+        let second = (sum * 10) % 11; if (second == 10) { second = 0; }
+        return second == self.digit_value(d.char_at(10));
+    }
+    method luhn_ok(text: String) -> Bool {
+        let d = self.digits_of(text);
+        if (d.len() < 12) { return false; }
+        let sum = 0; let i = d.len() - 1; let double_it = false;
+        while (i >= 0) {
+            let v = self.digit_value(d.char_at(i));
+            if (double_it) { v = v * 2; if (v > 9) { v = v - 9; } }
+            sum = sum + v; double_it = double_it == false; i = i - 1;
+        }
+        return sum % 10 == 0;
+    }
+    method is_phone_br(text: String) -> Bool {
+        let d = self.digits_of(text);
+        return d.len() == 10 || d.len() == 11;
+    }
+    method is_hex_color(text: String) -> Bool {
+        if (text.len() != 7 || text.starts_with("#") == false) { return false; }
+        let hex = "0123456789abcdefABCDEF"; let i = 1;
+        while (i < 7) { if (hex.contains(text.char_at(i)) == false) { return false; } i = i + 1; }
+        return true;
+    }
+}

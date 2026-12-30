@@ -1,0 +1,13 @@
+// glofy::tables — tabelas, linhas e colunas, proprio GloFy, do zero.
+component GloFyStdTables {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method cell_count(rows: Decimal, columns: Decimal) -> Decimal { return rows * columns; }
+    method average_per_row(total: Decimal, rows: Decimal) -> Decimal { require(rows > 0, "rows must be positive"); return total / rows; }
+    method column_total(values: List<Decimal>) -> Decimal { let total = 0; for item in values { total = total + item; } return total; }
+    method column_average(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method pages_needed(rows: Decimal, rows_per_page: Decimal) -> Decimal { require(rows_per_page > 0, "rows_per_page must be positive"); let full = (rows - rows % rows_per_page) / rows_per_page; if (rows % rows_per_page > 0) { return full + 1; } return full; }
+    method row_index(position: Decimal, columns: Decimal) -> Decimal { require(columns > 0, "columns must be positive"); return (position - position % columns) / columns; }
+    method column_index(position: Decimal, columns: Decimal) -> Decimal { require(columns > 0, "columns must be positive"); return position % columns; }
+    method table_label(rows: Decimal) -> String { if (rows >= 10000) { return "enorme"; } if (rows >= 1000) { return "grande"; } if (rows >= 100) { return "media"; } return "pequena"; }
+}

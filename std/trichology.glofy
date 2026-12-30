@@ -1,0 +1,37 @@
+// glofy::trichology — tricologia e densidade capilar, proprio GloFy, do zero.
+component GloFyStdTrichology {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_hairs_per_cm2(hairs_per_cm2_per_case: Decimal, case_count: Decimal) -> Decimal { return hairs_per_cm2_per_case * case_count; }
+    method average_hairs_per_cm2(hairs_per_cm2_readings: List<Decimal>) -> Decimal { require(hairs_per_cm2_readings.len() > 0, "list must not be empty"); let total = 0; for entry in hairs_per_cm2_readings { total = total + entry; } return total / hairs_per_cm2_readings.len(); }
+    method hairs_per_cm2_percent_of_target(current_hairs_per_cm2: Decimal, target_hairs_per_cm2: Decimal) -> Decimal { require(target_hairs_per_cm2 != 0, "target must not be zero"); return current_hairs_per_cm2 / target_hairs_per_cm2 * 100; }
+    method hairs_per_cm2_label(value: Decimal) -> String { if (value >= 240) { return "alta"; } if (value >= 120) { return "moderada"; } if (value >= 60) { return "baixa"; } return "minima"; }
+    method monthly_hairs_per_cm2(hairs_per_cm2_value: Decimal) -> Decimal { return hairs_per_cm2_value * 30; }
+}
+component GloFyStdTrichologyRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method hairs_per_cm2_per_hour(total_hairs_per_cm2: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_hairs_per_cm2 / hours; }
+    method hairs_per_cm2_change_percent(previous_hairs_per_cm2: Decimal, current_hairs_per_cm2: Decimal) -> Decimal { require(previous_hairs_per_cm2 != 0, "previous must not be zero"); return (current_hairs_per_cm2 - previous_hairs_per_cm2) / previous_hairs_per_cm2 * 100; }
+    method average_daily_hairs_per_cm2(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method hairs_per_cm2_rate_label(rate: Decimal) -> String { if (rate >= 60) { return "alta"; } if (rate >= 30) { return "moderada"; } if (rate >= 12) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdTrichologyGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_hairs_per_cm2: Decimal, goal_hairs_per_cm2: Decimal) -> Decimal { require(goal_hairs_per_cm2 != 0, "goal must not be zero"); return current_hairs_per_cm2 / goal_hairs_per_cm2 * 100; }
+    method remaining_hairs_per_cm2(goal_hairs_per_cm2: Decimal, current_hairs_per_cm2: Decimal) -> Decimal { return goal_hairs_per_cm2 - current_hairs_per_cm2; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_hairs_per_cm2: Decimal, goal_hairs_per_cm2: Decimal) -> Bool { return current_hairs_per_cm2 >= goal_hairs_per_cm2; }
+}
+component GloFyStdTrichologyReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_hairs_per_cm2(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method hairs_per_cm2_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method hairs_per_cm2_range(highest_hairs_per_cm2: Decimal, lowest_hairs_per_cm2: Decimal) -> Decimal { return highest_hairs_per_cm2 - lowest_hairs_per_cm2; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 240) { return "alta"; } if (average_value >= 120) { return "moderada"; } if (average_value >= 60) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

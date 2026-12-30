@@ -1,0 +1,37 @@
+// glofy::storagecells — celulas de armazenamento de energia, proprio GloFy, do zero.
+component GloFyStdStoragecells {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_kwh(kwh_per_cell: Decimal, cell_count: Decimal) -> Decimal { return kwh_per_cell * cell_count; }
+    method average_kwh(kwh_readings: List<Decimal>) -> Decimal { require(kwh_readings.len() > 0, "list must not be empty"); let total = 0; for entry in kwh_readings { total = total + entry; } return total / kwh_readings.len(); }
+    method kwh_percent_of_target(current_kwh: Decimal, target_kwh: Decimal) -> Decimal { require(target_kwh != 0, "target must not be zero"); return current_kwh / target_kwh * 100; }
+    method kwh_label(value: Decimal) -> String { if (value >= 10) { return "alta"; } if (value >= 5) { return "moderada"; } if (value >= 2) { return "baixa"; } return "minima"; }
+    method energy_wh(kwh_value: Decimal) -> Decimal { return kwh_value * 1000; }
+}
+component GloFyStdStoragecellsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method kwh_per_hour(total_kwh: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_kwh / hours; }
+    method kwh_change_percent(previous_kwh: Decimal, current_kwh: Decimal) -> Decimal { require(previous_kwh != 0, "previous must not be zero"); return (current_kwh - previous_kwh) / previous_kwh * 100; }
+    method average_daily_kwh(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method kwh_rate_label(rate: Decimal) -> String { if (rate >= 1) { return "alta"; } if (rate >= 0.5) { return "moderada"; } if (rate >= 0.2) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdStoragecellsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_kwh: Decimal, goal_kwh: Decimal) -> Decimal { require(goal_kwh != 0, "goal must not be zero"); return current_kwh / goal_kwh * 100; }
+    method remaining_kwh(goal_kwh: Decimal, current_kwh: Decimal) -> Decimal { return goal_kwh - current_kwh; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_kwh: Decimal, goal_kwh: Decimal) -> Bool { return current_kwh >= goal_kwh; }
+}
+component GloFyStdStoragecellsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_kwh(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method kwh_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method kwh_range(highest_kwh: Decimal, lowest_kwh: Decimal) -> Decimal { return highest_kwh - lowest_kwh; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 10) { return "alta"; } if (average_value >= 5) { return "moderada"; } if (average_value >= 2) { return "baixa"; } return "minima"; }
+    method matches_site(site_name: String, expected_name: String) -> Bool { return site_name.trim().lower() == expected_name.trim().lower(); }
+}

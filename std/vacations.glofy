@@ -1,0 +1,37 @@
+// glofy::vacations — ferias, descanso e viagens, proprio GloFy, do zero.
+component GloFyStdVacations {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method hotel_cost(nights: Decimal, price_per_night: Decimal) -> Decimal { return nights * price_per_night; }
+    method total_trip_cost(transport_cost: Decimal, hotel_total: Decimal) -> Decimal { return transport_cost + hotel_total; }
+    method budget_used_percent(spent_amount: Decimal, trip_budget: Decimal) -> Decimal { require(trip_budget != 0, "trip_budget must not be zero"); return spent_amount / trip_budget * 100; }
+    method average_daily_spending(daily_spendings: List<Decimal>) -> Decimal { let total = 0; let count = 0; for item in daily_spendings { total = total + item; count = count + 1; } require(count > 0, "daily_spendings must not be empty"); return total / count; }
+    method vacation_label(days: Decimal) -> String { if (days >= 30) { return "longa"; } if (days >= 14) { return "media"; } return "curta"; }
+}
+component GloFyStdVacationsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method vacation_rate_percent(part_amount: Decimal, total_amount: Decimal) -> Decimal { require(total_amount != 0, "total_amount must not be zero"); return part_amount / total_amount * 100; }
+    method vacation_fee_amount(base_amount: Decimal, rate_percent: Decimal) -> Decimal { return base_amount * rate_percent / 100; }
+    method vacation_net_after_fee(base_amount: Decimal, rate_percent: Decimal) -> Decimal { return base_amount - base_amount * rate_percent / 100; }
+    method vacation_per_unit(total_amount: Decimal, units: Decimal) -> Decimal { require(units > 0, "units must be positive"); return total_amount / units; }
+    method vacation_rate_is_fair(rate_percent: Decimal) -> Bool { return rate_percent <= 12; }
+}
+component GloFyStdVacationsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method vacation_goal_progress(current_amount: Decimal, goal_amount: Decimal) -> Decimal { require(goal_amount != 0, "goal_amount must not be zero"); return current_amount / goal_amount * 100; }
+    method vacation_goal_remaining(goal_amount: Decimal, current_amount: Decimal) -> Decimal { return goal_amount - current_amount; }
+    method vacation_months_to_goal(goal_amount: Decimal, monthly_amount: Decimal) -> Decimal { require(monthly_amount > 0, "monthly_amount must be positive"); let periods = 0; let reached = 0; while (reached < goal_amount) { reached = reached + monthly_amount; periods = periods + 1; } return periods; }
+    method vacation_average_goal(monthly_goals: List<Decimal>) -> Decimal { let total = 0; let count = 0; for item in monthly_goals { total = total + item; count = count + 1; } require(count > 0, "monthly_goals must not be empty"); return total / count; }
+    method vacation_goal_label(progress_percent: Decimal) -> String { if (progress_percent >= 100) { return "atingida"; } if (progress_percent >= 75) { return "perto"; } if (progress_percent >= 50) { return "metade"; } return "inicio"; }
+}
+component GloFyStdVacationsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method vacation_review_average(scores: List<Decimal>) -> Decimal { let total = 0; let count = 0; for item in scores { total = total + item; count = count + 1; } require(count > 0, "scores must not be empty"); return total / count; }
+    method vacation_approval_percent(approved_reviews: Decimal, total_reviews: Decimal) -> Decimal { require(total_reviews != 0, "total_reviews must not be zero"); return approved_reviews / total_reviews * 100; }
+    method vacation_reviews_above(scores: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for item in scores { if (item >= threshold) { total = total + 1; } } return total; }
+    method vacation_review_label(average_score: Decimal) -> String { if (average_score >= 4.5) { return "excelente"; } if (average_score >= 3.5) { return "bom"; } if (average_score >= 2.5) { return "regular"; } return "fraco"; }
+    method vacation_is_recommended(average_score: Decimal) -> Bool { return average_score >= 4; }
+}

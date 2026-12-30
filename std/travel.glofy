@@ -1,0 +1,13 @@
+// glofy::travel — viagens, roteiro e custos, proprio GloFy, do zero.
+component GloFyStdTravel {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method hotel_total(nights: Decimal, nightly_rate: Decimal) -> Decimal { return nights * nightly_rate; }
+    method food_total(days: Decimal, daily_food: Decimal) -> Decimal { return days * daily_food; }
+    method cost_per_day(trip_total: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return trip_total / days; }
+    method cost_per_person(trip_total: Decimal, people: Decimal) -> Decimal { require(people > 0, "people must be positive"); let each = trip_total / people; return each; }
+    method lodging_share(lodging: Decimal, trip_total: Decimal) -> Decimal { require(trip_total != 0, "trip_total must not be zero"); return lodging / trip_total * 100; }
+    method travel_days_needed(distance_km: Decimal, km_per_day: Decimal) -> Decimal { require(km_per_day > 0, "km_per_day must be positive"); let units = 0; let covered = 0; while (covered < distance_km) { covered = covered + km_per_day; units = units + 1; } return units; }
+    method trip_label(days: Decimal) -> String { if (days >= 30) { return "longa"; } if (days >= 14) { return "media"; } if (days >= 5) { return "curta"; } return "bate e volta"; }
+    method total_budget(transport: Decimal, stay_and_food: Decimal) -> Decimal { let total = transport; total = total + stay_and_food; return total; }
+}

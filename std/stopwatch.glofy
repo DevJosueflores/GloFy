@@ -1,0 +1,13 @@
+// glofy::stopwatch — cronometro, voltas e tempos, proprio GloFy, do zero.
+component GloFyStdStopwatch {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_time_seconds(laps: List<Decimal>) -> Decimal { let total = 0; for item in laps { total = total + item; } return total; }
+    method average_lap_seconds(laps: List<Decimal>) -> Decimal { require(laps.len() > 0, "list must not be empty"); let total = 0; for item in laps { total = total + item; } return total / laps.len(); }
+    method fastest_lap_seconds(laps: List<Decimal>) -> Decimal { require(laps.len() > 0, "list must not be empty"); let best = laps.get(0); let i = 1; while (i < laps.len()) { if (laps.get(i) < best) { best = laps.get(i); } i = i + 1; } return best; }
+    method slowest_lap_seconds(laps: List<Decimal>) -> Decimal { require(laps.len() > 0, "list must not be empty"); let best = laps.get(0); for item in laps { if (item > best) { best = item; } } return best; }
+    method lap_gap_seconds(lap_seconds: Decimal, best_seconds: Decimal) -> Decimal { return lap_seconds - best_seconds; }
+    method pace_seconds_per_km(total_seconds: Decimal, distance_km: Decimal) -> Decimal { require(distance_km > 0, "distance_km must be positive"); return total_seconds / distance_km; }
+    method pace_label(seconds_per_km: Decimal) -> String { if (seconds_per_km >= 360) { return "leve"; } if (seconds_per_km >= 300) { return "moderado"; } if (seconds_per_km >= 240) { return "rapido"; } return "elite"; }
+    method laps_under(laps: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; let i = 0; while (i < laps.len()) { if (laps.get(i) <= threshold) { total = total + 1; } i = i + 1; } return total; }
+}

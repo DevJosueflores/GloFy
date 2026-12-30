@@ -1,0 +1,37 @@
+// glofy::thermotherapy — termoterapia e minutos de calor, proprio GloFy, do zero.
+component GloFyStdThermotherapy {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_heat_minutes(heat_minutes_per_session: Decimal, session_count: Decimal) -> Decimal { return heat_minutes_per_session * session_count; }
+    method average_heat_minutes(heat_minutes_readings: List<Decimal>) -> Decimal { require(heat_minutes_readings.len() > 0, "list must not be empty"); let total = 0; for entry in heat_minutes_readings { total = total + entry; } return total / heat_minutes_readings.len(); }
+    method heat_minutes_percent_of_target(current_heat_minutes: Decimal, target_heat_minutes: Decimal) -> Decimal { require(target_heat_minutes != 0, "target must not be zero"); return current_heat_minutes / target_heat_minutes * 100; }
+    method heat_minutes_label(value: Decimal) -> String { if (value >= 40) { return "alta"; } if (value >= 20) { return "moderada"; } if (value >= 10) { return "baixa"; } return "minima"; }
+    method weekly_heat_minutes(heat_minutes_value: Decimal) -> Decimal { return heat_minutes_value * 7; }
+}
+component GloFyStdThermotherapyRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method heat_minutes_per_hour(total_heat_minutes: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_heat_minutes / hours; }
+    method heat_minutes_change_percent(previous_heat_minutes: Decimal, current_heat_minutes: Decimal) -> Decimal { require(previous_heat_minutes != 0, "previous must not be zero"); return (current_heat_minutes - previous_heat_minutes) / previous_heat_minutes * 100; }
+    method average_daily_heat_minutes(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method heat_minutes_rate_label(rate: Decimal) -> String { if (rate >= 10) { return "alta"; } if (rate >= 5) { return "moderada"; } if (rate >= 2) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdThermotherapyGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_heat_minutes: Decimal, goal_heat_minutes: Decimal) -> Decimal { require(goal_heat_minutes != 0, "goal must not be zero"); return current_heat_minutes / goal_heat_minutes * 100; }
+    method remaining_heat_minutes(goal_heat_minutes: Decimal, current_heat_minutes: Decimal) -> Decimal { return goal_heat_minutes - current_heat_minutes; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_heat_minutes: Decimal, goal_heat_minutes: Decimal) -> Bool { return current_heat_minutes >= goal_heat_minutes; }
+}
+component GloFyStdThermotherapyReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_heat_minutes(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method heat_minutes_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method heat_minutes_range(highest_heat_minutes: Decimal, lowest_heat_minutes: Decimal) -> Decimal { return highest_heat_minutes - lowest_heat_minutes; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 40) { return "alta"; } if (average_value >= 20) { return "moderada"; } if (average_value >= 10) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

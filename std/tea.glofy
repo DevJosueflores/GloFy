@@ -1,0 +1,13 @@
+// glofy::tea — cha, infusao e ervas, proprio GloFy, do zero.
+component GloFyStdTea {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method water_ml(tea_grams: Decimal, ml_per_gram: Decimal) -> Decimal { return tea_grams * ml_per_gram; }
+    method grams_per_cup(total_grams: Decimal, cups: Decimal) -> Decimal { require(cups > 0, "cups must be positive"); return total_grams / cups; }
+    method steep_total_seconds(steep_seconds: Decimal, rest_seconds: Decimal) -> Decimal { return steep_seconds + rest_seconds; }
+    method tea_label(celsius: Decimal) -> String { if (celsius >= 95) { return "fervente"; } if (celsius >= 85) { return "quente"; } if (celsius >= 70) { return "morno"; } return "frio"; }
+    method leaves_per_month_grams(grams_per_day: Decimal, days: Decimal) -> Decimal { return grams_per_day * days; }
+    method herbal_share_percent(herbal_cups: Decimal, total_cups: Decimal) -> Decimal { require(total_cups != 0, "total_cups must not be zero"); return herbal_cups / total_cups * 100; }
+    method good_steep_minutes(minutes: Decimal) -> Bool { return minutes >= 3 && minutes <= 5; }
+    method cups_left(cups_made: Decimal, cups_served: Decimal) -> Decimal { return cups_made - cups_served; }
+}

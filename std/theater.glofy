@@ -1,0 +1,13 @@
+// glofy::theater — teatro, palco e espetaculo, proprio GloFy, do zero.
+component GloFyStdTheater {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method stage_area_m2(width_m: Decimal, depth_m: Decimal) -> Decimal { return width_m * depth_m; }
+    method house_full_percent(audience: Decimal, capacity: Decimal) -> Decimal { require(capacity != 0, "capacity must not be zero"); return audience / capacity * 100; }
+    method show_minutes(first_act_minutes: Decimal, second_act_minutes: Decimal) -> Decimal { return first_act_minutes + second_act_minutes; }
+    method season_audience(audience_per_show: Decimal, shows: Decimal) -> Decimal { return audience_per_show * shows; }
+    method house_label(capacity: Decimal) -> String { if (capacity >= 1500) { return "grande"; } if (capacity >= 700) { return "medio"; } if (capacity >= 250) { return "intimo"; } return "pequeno"; }
+    method tickets_left(capacity: Decimal, sold: Decimal) -> Decimal { return capacity - sold; }
+    method revenue_per_show(season_revenue: Decimal, shows: Decimal) -> Decimal { require(shows > 0, "shows must be positive"); return season_revenue / shows; }
+    method sold_out(occupancy_percent: Decimal) -> Bool { return occupancy_percent >= 98; }
+}

@@ -1,0 +1,23 @@
+// glofy::units — conversão de unidades própria GloFy, do zero.
+component GloFyStdUnits {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method km_to_miles(km: Decimal) -> Decimal { return km * 0.621371; }
+    method miles_to_km(miles: Decimal) -> Decimal { return miles * 1.609344; }
+    method meters_to_feet(m: Decimal) -> Decimal { return m * 3.28084; }
+    method feet_to_meters(ft: Decimal) -> Decimal { return ft * 0.3048; }
+    method kg_to_pounds(kg: Decimal) -> Decimal { return kg * 2.204623; }
+    method pounds_to_kg(lb: Decimal) -> Decimal { return lb * 0.453592; }
+    method celsius_to_fahrenheit(c: Decimal) -> Decimal { return c * 9 / 5 + 32; }
+    method fahrenheit_to_celsius(f: Decimal) -> Decimal { return (f - 32) * 5 / 9; }
+    method celsius_to_kelvin(c: Decimal) -> Decimal { return c + 273.15; }
+    method liters_to_gallons(l: Decimal) -> Decimal { return l * 0.264172; }
+    method gallons_to_liters(g: Decimal) -> Decimal { return g * 3.785412; }
+    method kmh_to_ms(kmh: Decimal) -> Decimal { return kmh / 3.6; }
+    method ms_to_kmh(ms: Decimal) -> Decimal { return ms * 3.6; }
+    method bytes_to_kb(bytes: Decimal) -> Decimal { return bytes / 1024; }
+    method kb_to_mb(kb: Decimal) -> Decimal { return kb / 1024; }
+    method mb_to_gb(mb: Decimal) -> Decimal { return mb / 1024; }
+    method hectares_to_m2(ha: Decimal) -> Decimal { return ha * 10000; }
+    method watts_to_kw(w: Decimal) -> Decimal { return w / 1000; }
+}

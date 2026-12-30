@@ -1,0 +1,37 @@
+// glofy::steering — direcao e angulo de esterco, proprio GloFy, do zero.
+component GloFyStdSteering {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_degrees(degrees_per_unit: Decimal, unit_count: Decimal) -> Decimal { return degrees_per_unit * unit_count; }
+    method average_degrees(degrees_readings: List<Decimal>) -> Decimal { require(degrees_readings.len() > 0, "list must not be empty"); let total = 0; for entry in degrees_readings { total = total + entry; } return total / degrees_readings.len(); }
+    method degrees_percent_of_target(current_degrees: Decimal, target_degrees: Decimal) -> Decimal { require(target_degrees != 0, "target must not be zero"); return current_degrees / target_degrees * 100; }
+    method degrees_label(value: Decimal) -> String { if (value >= 100) { return "alta"; } if (value >= 50) { return "moderada"; } if (value >= 20) { return "baixa"; } return "minima"; }
+    method degrees_loss_estimate(degrees_value: Decimal) -> Decimal { return degrees_value * 0.01; }
+}
+component GloFyStdSteeringRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method degrees_per_hour(total_degrees: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_degrees / hours; }
+    method degrees_change_percent(previous_degrees: Decimal, current_degrees: Decimal) -> Decimal { require(previous_degrees != 0, "previous must not be zero"); return (current_degrees - previous_degrees) / previous_degrees * 100; }
+    method average_daily_degrees(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method degrees_rate_label(rate: Decimal) -> String { if (rate >= 10) { return "alta"; } if (rate >= 5) { return "moderada"; } if (rate >= 2) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdSteeringGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_degrees: Decimal, goal_degrees: Decimal) -> Decimal { require(goal_degrees != 0, "goal must not be zero"); return current_degrees / goal_degrees * 100; }
+    method remaining_degrees(goal_degrees: Decimal, current_degrees: Decimal) -> Decimal { return goal_degrees - current_degrees; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_degrees: Decimal, goal_degrees: Decimal) -> Bool { return current_degrees >= goal_degrees; }
+}
+component GloFyStdSteeringReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_degrees(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method degrees_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method degrees_range(highest_degrees: Decimal, lowest_degrees: Decimal) -> Decimal { return highest_degrees - lowest_degrees; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 100) { return "alta"; } if (average_value >= 50) { return "moderada"; } if (average_value >= 20) { return "baixa"; } return "minima"; }
+    method matches_unit(unit_name: String, expected_name: String) -> Bool { return unit_name.trim().lower() == expected_name.trim().lower(); }
+}

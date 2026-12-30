@@ -1,0 +1,13 @@
+// glofy::subscriptions — assinaturas e planos recorrentes, proprio GloFy, do zero.
+component GloFyStdSubscriptions {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method yearly_cost(monthly_price: Decimal) -> Decimal { return monthly_price * 12; }
+    method total_monthly(plans: List<Decimal>) -> Decimal { let total = 0; let i = 0; while (i < plans.len()) { total = total + plans.get(i); i = i + 1; } return total; }
+    method average_plan(plans: List<Decimal>) -> Decimal { require(plans.len() > 0, "list must not be empty"); let total = 0; for item in plans { total = total + item; } return total / plans.len(); }
+    method yearly_saving(old_monthly: Decimal, new_monthly: Decimal) -> Decimal { return (old_monthly - new_monthly) * 12; }
+    method plan_count(plans: List<Decimal>) -> Decimal { return plans.len(); }
+    method cost_per_day(monthly_price: Decimal) -> Decimal { return monthly_price / 30; }
+    method two_year_cost(monthly_price: Decimal) -> Decimal { let result = monthly_price * 24; return result; }
+    method plan_label(monthly_price: Decimal) -> String { if (monthly_price >= 100) { return "premium"; } if (monthly_price >= 50) { return "completo"; } if (monthly_price >= 20) { return "essencial"; } return "basico"; }
+}

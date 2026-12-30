@@ -1,0 +1,37 @@
+// glofy::trivia — trivia e quiz, proprio GloFy, do zero.
+component GloFyStdTrivia {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_questions(per_item_questions: Decimal, item_count: Decimal) -> Decimal { return per_item_questions * item_count; }
+    method average_questions(questions_readings: List<Decimal>) -> Decimal { require(questions_readings.len() > 0, "list must not be empty"); let total = 0; for entry in questions_readings { total = total + entry; } return total / questions_readings.len(); }
+    method questions_percent_of_target(current_questions: Decimal, target_questions: Decimal) -> Decimal { require(target_questions != 0, "target must not be zero"); return current_questions / target_questions * 100; }
+    method questions_label(value: Decimal) -> String { if (value >= 300) { return "alta"; } if (value >= 150) { return "moderada"; } if (value >= 60) { return "baixa"; } return "minima"; }
+    method team_count_estimate(questions_value: Decimal) -> Decimal { return questions_value * 0.15; }
+}
+component GloFyStdTriviaRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method questions_per_hour(total_questions: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_questions / hours; }
+    method questions_change_percent(previous_questions: Decimal, current_questions: Decimal) -> Decimal { require(previous_questions != 0, "previous must not be zero"); return (current_questions - previous_questions) / previous_questions * 100; }
+    method average_daily_questions(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method questions_rate_label(rate: Decimal) -> String { if (rate >= 30) { return "alta"; } if (rate >= 15) { return "moderada"; } if (rate >= 6) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdTriviaGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_questions: Decimal, goal_questions: Decimal) -> Decimal { require(goal_questions != 0, "goal must not be zero"); return current_questions / goal_questions * 100; }
+    method remaining_questions(goal_questions: Decimal, current_questions: Decimal) -> Decimal { return goal_questions - current_questions; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_questions: Decimal, goal_questions: Decimal) -> Bool { return current_questions >= goal_questions; }
+}
+component GloFyStdTriviaReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_questions(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method questions_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method questions_range(highest_questions: Decimal, lowest_questions: Decimal) -> Decimal { return highest_questions - lowest_questions; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 300) { return "alta"; } if (average_value >= 150) { return "moderada"; } if (average_value >= 60) { return "baixa"; } return "minima"; }
+    method matches_name(entry_name: String, expected_name: String) -> Bool { return entry_name.trim().lower() == expected_name.trim().lower(); }
+}

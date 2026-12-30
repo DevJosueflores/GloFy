@@ -1,0 +1,47 @@
+// glofy::tasks — tarefas e automação próprias GloFy, do zero.
+// Fila de tarefas executadas em ordem, com registro de conclusão.
+component GloFyStdTasks {
+    state {
+        tasks: Tasks,
+        owner: String,
+        done: Decimal,
+    }
+
+    event TaskDone(name: String);
+
+    init() -> Component {
+        return instantiate(Self {
+            tasks: task_queue(),
+            owner: caller(),
+            done: 0,
+        });
+    }
+
+    method schedule(name: String) {
+        self.tasks.add(name);
+    }
+
+    method run_next() -> String {
+        let name = self.tasks.run_next();
+        self.done = self.done + 1;
+        emit TaskDone(name);
+        return name;
+    }
+
+    method run_all() -> Decimal {
+        let ran = 0;
+        while (self.tasks.pending() > 0) {
+            let name = self.run_next();
+            ran = ran + 1;
+        }
+        return ran;
+    }
+
+    method pending() -> Decimal {
+        return self.tasks.pending();
+    }
+
+    method done_count() -> Decimal {
+        return self.done;
+    }
+}

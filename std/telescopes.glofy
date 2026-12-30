@@ -1,0 +1,40 @@
+// glofy::telescopes — telescopios, espelhos e observacao, proprio GloFy, do zero.
+component GloFyStdTelescopes {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_exposure_seconds(frames: Decimal, seconds_per_frame: Decimal) -> Decimal { return frames * seconds_per_frame; }
+    method magnification(focal_length_mm: Decimal, eyepiece_mm: Decimal) -> Decimal { require(eyepiece_mm > 0, "eyepiece_mm must be positive"); return focal_length_mm / eyepiece_mm; }
+    method clear_nights_percent(clear_nights: Decimal, total_nights: Decimal) -> Decimal { require(total_nights != 0, "total_nights must not be zero"); return clear_nights / total_nights * 100; }
+    method average_seeing_arcseconds(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method aperture_label(aperture_mm: Decimal) -> String { if (aperture_mm >= 400) { return "grande"; } if (aperture_mm >= 200) { return "medio"; } if (aperture_mm >= 100) { return "pequeno"; } return "compacto"; }
+}
+
+component GloFyStdTelescopesRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method telescope_per_hour(amount: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return amount / hours; }
+    method telescope_per_day(amount: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return amount / days; }
+    method telescope_capacity_percent(used: Decimal, capacity: Decimal) -> Decimal { require(capacity != 0, "capacity must not be zero"); return used / capacity * 100; }
+    method average_telescope_per_shift(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method telescope_capacity_label(percent: Decimal) -> String { if (percent >= 90) { return "critica"; } if (percent >= 70) { return "alta"; } if (percent >= 40) { return "moderada"; } return "baixa"; }
+}
+
+component GloFyStdTelescopesGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method telescope_goal_progress_percent(current: Decimal, goal: Decimal) -> Decimal { require(goal != 0, "goal must not be zero"); return current / goal * 100; }
+    method telescope_remaining_to_goal(goal: Decimal, current: Decimal) -> Decimal { return goal - current; }
+    method telescope_needed_per_day(remaining: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return remaining / days; }
+    method average_telescope_daily_progress(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method telescope_goal_reached(current: Decimal, goal: Decimal) -> Bool { return current >= goal; }
+}
+
+component GloFyStdTelescopesReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method average_telescope_score(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method best_telescope_score(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for item in values { if (item > best) { best = item; } } return best; }
+    method telescope_pass_percent(passed: Decimal, total: Decimal) -> Decimal { require(total != 0, "total must not be zero"); return passed / total * 100; }
+    method telescope_review_label(score: Decimal) -> String { if (score >= 90) { return "excelente"; } if (score >= 75) { return "bom"; } if (score >= 60) { return "regular"; } return "fraco"; }
+    method telescope_approved(score: Decimal) -> Bool { return score >= 60; }
+}

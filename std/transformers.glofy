@@ -1,0 +1,40 @@
+// glofy::transformers — transformadores e tensao, proprio GloFy, do zero.
+component GloFyStdTransformers {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_capacity_kva(units: Decimal, kva_per_unit: Decimal) -> Decimal { return units * kva_per_unit; }
+    method voltage_ratio(primary_volts: Decimal, secondary_volts: Decimal) -> Decimal { require(secondary_volts > 0, "secondary_volts must be positive"); return primary_volts / secondary_volts; }
+    method loaded_percent(load_kva: Decimal, capacity_kva: Decimal) -> Decimal { require(capacity_kva != 0, "capacity_kva must not be zero"); return load_kva / capacity_kva * 100; }
+    method average_temperature_c(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method voltage_label(kv: Decimal) -> String { if (kv >= 230) { return "transmissao"; } if (kv >= 69) { return "subtransmissao"; } if (kv >= 13) { return "distribuicao"; } return "baixa"; }
+}
+
+component GloFyStdTransformersRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method transformer_per_hour(amount: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return amount / hours; }
+    method transformer_per_day(amount: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return amount / days; }
+    method transformer_capacity_percent(used: Decimal, capacity: Decimal) -> Decimal { require(capacity != 0, "capacity must not be zero"); return used / capacity * 100; }
+    method average_transformer_per_shift(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method transformer_capacity_label(percent: Decimal) -> String { if (percent >= 90) { return "critica"; } if (percent >= 70) { return "alta"; } if (percent >= 40) { return "moderada"; } return "baixa"; }
+}
+
+component GloFyStdTransformersGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method transformer_goal_progress_percent(current: Decimal, goal: Decimal) -> Decimal { require(goal != 0, "goal must not be zero"); return current / goal * 100; }
+    method transformer_remaining_to_goal(goal: Decimal, current: Decimal) -> Decimal { return goal - current; }
+    method transformer_needed_per_day(remaining: Decimal, days: Decimal) -> Decimal { require(days > 0, "days must be positive"); return remaining / days; }
+    method average_transformer_daily_progress(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method transformer_goal_reached(current: Decimal, goal: Decimal) -> Bool { return current >= goal; }
+}
+
+component GloFyStdTransformersReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method average_transformer_score(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method best_transformer_score(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for item in values { if (item > best) { best = item; } } return best; }
+    method transformer_pass_percent(passed: Decimal, total: Decimal) -> Decimal { require(total != 0, "total must not be zero"); return passed / total * 100; }
+    method transformer_review_label(score: Decimal) -> String { if (score >= 90) { return "excelente"; } if (score >= 75) { return "bom"; } if (score >= 60) { return "regular"; } return "fraco"; }
+    method transformer_approved(score: Decimal) -> Bool { return score >= 60; }
+}

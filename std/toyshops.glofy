@@ -1,0 +1,37 @@
+// glofy::toyshops — lojas de brinquedos e presentes, proprio GloFy, do zero.
+component GloFyStdToyshops {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method toy_revenue(toys_sold: Decimal, average_toy_price: Decimal) -> Decimal { return toys_sold * average_toy_price; }
+    method toys_left(toys_received: Decimal, toys_sold: Decimal) -> Decimal { return toys_received - toys_sold; }
+    method gift_wrap_percent(wrapped_toys: Decimal, toys_sold: Decimal) -> Decimal { require(toys_sold != 0, "toys_sold must not be zero"); return wrapped_toys / toys_sold * 100; }
+    method average_toy_price_list(toy_prices: List<Decimal>) -> Decimal { let total = 0; let count = 0; for item in toy_prices { total = total + item; count = count + 1; } require(count > 0, "toy_prices must not be empty"); return total / count; }
+    method toyshop_label(toys_sold_per_day: Decimal) -> String { if (toys_sold_per_day >= 250) { return "grande"; } if (toys_sold_per_day >= 80) { return "media"; } return "pequena"; }
+}
+component GloFyStdToyshopsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method toyshop_rate_percent(part_amount: Decimal, total_amount: Decimal) -> Decimal { require(total_amount != 0, "total_amount must not be zero"); return part_amount / total_amount * 100; }
+    method toyshop_fee_amount(base_amount: Decimal, rate_percent: Decimal) -> Decimal { return base_amount * rate_percent / 100; }
+    method toyshop_net_after_fee(base_amount: Decimal, rate_percent: Decimal) -> Decimal { return base_amount - base_amount * rate_percent / 100; }
+    method toyshop_per_unit(total_amount: Decimal, units: Decimal) -> Decimal { require(units > 0, "units must be positive"); return total_amount / units; }
+    method toyshop_rate_is_fair(rate_percent: Decimal) -> Bool { return rate_percent <= 10; }
+}
+component GloFyStdToyshopsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method toyshop_goal_progress(current_amount: Decimal, goal_amount: Decimal) -> Decimal { require(goal_amount != 0, "goal_amount must not be zero"); return current_amount / goal_amount * 100; }
+    method toyshop_goal_remaining(goal_amount: Decimal, current_amount: Decimal) -> Decimal { return goal_amount - current_amount; }
+    method toyshop_months_to_goal(goal_amount: Decimal, monthly_amount: Decimal) -> Decimal { require(monthly_amount > 0, "monthly_amount must be positive"); let periods = 0; let reached = 0; while (reached < goal_amount) { reached = reached + monthly_amount; periods = periods + 1; } return periods; }
+    method toyshop_average_goal(monthly_goals: List<Decimal>) -> Decimal { let total = 0; let count = 0; for item in monthly_goals { total = total + item; count = count + 1; } require(count > 0, "monthly_goals must not be empty"); return total / count; }
+    method toyshop_goal_label(progress_percent: Decimal) -> String { if (progress_percent >= 100) { return "atingida"; } if (progress_percent >= 75) { return "perto"; } if (progress_percent >= 50) { return "metade"; } return "inicio"; }
+}
+component GloFyStdToyshopsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method toyshop_review_average(scores: List<Decimal>) -> Decimal { let total = 0; let count = 0; for item in scores { total = total + item; count = count + 1; } require(count > 0, "scores must not be empty"); return total / count; }
+    method toyshop_approval_percent(approved_reviews: Decimal, total_reviews: Decimal) -> Decimal { require(total_reviews != 0, "total_reviews must not be zero"); return approved_reviews / total_reviews * 100; }
+    method toyshop_reviews_above(scores: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for item in scores { if (item >= threshold) { total = total + 1; } } return total; }
+    method toyshop_review_label(average_score: Decimal) -> String { if (average_score >= 4.5) { return "excelente"; } if (average_score >= 3.5) { return "bom"; } if (average_score >= 2.5) { return "regular"; } return "fraco"; }
+    method toyshop_is_recommended(average_score: Decimal) -> Bool { return average_score >= 4; }
+}

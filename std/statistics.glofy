@@ -1,0 +1,13 @@
+// glofy::statistics — estatistica descritiva do dia a dia, proprio GloFy, do zero.
+component GloFyStdStatistics {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method mean(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } return total / values.len(); }
+    method median_of_three(a: Decimal, b: Decimal, c: Decimal) -> Decimal { let low = a; if (b < low) { low = b; } if (c < low) { low = c; } let high = a; if (b > high) { high = b; } if (c > high) { high = c; } return a + b + c - low - high; }
+    method variance_estimate(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let total = 0; for item in values { total = total + item; } let mean = total / values.len(); let acc = 0; for item in values { let d = item - mean; acc = acc + d * d; } return acc / values.len(); }
+    method maximum(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for item in values { if (item > best) { best = item; } } return best; }
+    method minimum(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); let i = 1; while (i < values.len()) { if (values.get(i) < best) { best = values.get(i); } i = i + 1; } return best; }
+    method above_mean_percent(above: Decimal, total: Decimal) -> Decimal { require(total != 0, "total must not be zero"); return above / total * 100; }
+    method weighted_mean(first_mean: Decimal, second_mean: Decimal) -> Decimal { return (first_mean * 3 + second_mean * 2) / 5; }
+    method sample_label(size: Decimal) -> String { if (size >= 1000) { return "grande"; } if (size >= 300) { return "media"; } if (size >= 50) { return "pequena"; } return "minima"; }
+}

@@ -1,0 +1,37 @@
+// glofy::trainstations — estacoes ferroviarias e plataformas, proprio GloFy, do zero.
+component GloFyStdTrainstations {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_platforms(platforms_per_unit: Decimal, unit_count: Decimal) -> Decimal { return platforms_per_unit * unit_count; }
+    method average_platforms(platforms_readings: List<Decimal>) -> Decimal { require(platforms_readings.len() > 0, "list must not be empty"); let total = 0; for entry in platforms_readings { total = total + entry; } return total / platforms_readings.len(); }
+    method platforms_percent_of_target(current_platforms: Decimal, target_platforms: Decimal) -> Decimal { require(target_platforms != 0, "target must not be zero"); return current_platforms / target_platforms * 100; }
+    method platforms_label(value: Decimal) -> String { if (value >= 100) { return "alta"; } if (value >= 50) { return "moderada"; } if (value >= 20) { return "baixa"; } return "minima"; }
+    method platforms_loss_estimate(platforms_value: Decimal) -> Decimal { return platforms_value * 0.01; }
+}
+component GloFyStdTrainstationsRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method platforms_per_hour(total_platforms: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_platforms / hours; }
+    method platforms_change_percent(previous_platforms: Decimal, current_platforms: Decimal) -> Decimal { require(previous_platforms != 0, "previous must not be zero"); return (current_platforms - previous_platforms) / previous_platforms * 100; }
+    method average_daily_platforms(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method platforms_rate_label(rate: Decimal) -> String { if (rate >= 10) { return "alta"; } if (rate >= 5) { return "moderada"; } if (rate >= 2) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdTrainstationsGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_platforms: Decimal, goal_platforms: Decimal) -> Decimal { require(goal_platforms != 0, "goal must not be zero"); return current_platforms / goal_platforms * 100; }
+    method remaining_platforms(goal_platforms: Decimal, current_platforms: Decimal) -> Decimal { return goal_platforms - current_platforms; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_platforms: Decimal, goal_platforms: Decimal) -> Bool { return current_platforms >= goal_platforms; }
+}
+component GloFyStdTrainstationsReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_platforms(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method platforms_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method platforms_range(highest_platforms: Decimal, lowest_platforms: Decimal) -> Decimal { return highest_platforms - lowest_platforms; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 100) { return "alta"; } if (average_value >= 50) { return "moderada"; } if (average_value >= 20) { return "baixa"; } return "minima"; }
+    method matches_unit(unit_name: String, expected_name: String) -> Bool { return unit_name.trim().lower() == expected_name.trim().lower(); }
+}

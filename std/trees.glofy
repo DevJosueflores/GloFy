@@ -1,0 +1,37 @@
+// glofy::trees — arvores e plantio, proprio GloFy, do zero.
+component GloFyStdTrees {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method total_trees(trees_per_plot: Decimal, plot_count: Decimal) -> Decimal { return trees_per_plot * plot_count; }
+    method average_trees(trees_readings: List<Decimal>) -> Decimal { require(trees_readings.len() > 0, "list must not be empty"); let total = 0; for entry in trees_readings { total = total + entry; } return total / trees_readings.len(); }
+    method trees_percent_of_target(current_trees: Decimal, target_trees: Decimal) -> Decimal { require(target_trees != 0, "target must not be zero"); return current_trees / target_trees * 100; }
+    method trees_label(value: Decimal) -> String { if (value >= 1000) { return "alta"; } if (value >= 500) { return "moderada"; } if (value >= 200) { return "baixa"; } return "minima"; }
+    method carbon_kg_estimate(trees_value: Decimal) -> Decimal { return trees_value * 20; }
+}
+component GloFyStdTreesRates {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method trees_per_hour(total_trees: Decimal, hours: Decimal) -> Decimal { require(hours > 0, "hours must be positive"); return total_trees / hours; }
+    method trees_change_percent(previous_trees: Decimal, current_trees: Decimal) -> Decimal { require(previous_trees != 0, "previous must not be zero"); return (current_trees - previous_trees) / previous_trees * 100; }
+    method average_daily_trees(daily_values: List<Decimal>) -> Decimal { require(daily_values.len() > 0, "list must not be empty"); let total = 0; for entry in daily_values { total = total + entry; } return total / daily_values.len(); }
+    method trees_rate_label(rate: Decimal) -> String { if (rate >= 100) { return "alta"; } if (rate >= 50) { return "moderada"; } if (rate >= 20) { return "baixa"; } return "minima"; }
+    method rate_meets_target(rate: Decimal, target_rate: Decimal) -> Bool { return rate >= target_rate; }
+}
+component GloFyStdTreesGoals {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method progress_percent(current_trees: Decimal, goal_trees: Decimal) -> Decimal { require(goal_trees != 0, "goal must not be zero"); return current_trees / goal_trees * 100; }
+    method remaining_trees(goal_trees: Decimal, current_trees: Decimal) -> Decimal { return goal_trees - current_trees; }
+    method days_to_goal(remaining: Decimal, daily_gain: Decimal) -> Decimal { require(daily_gain > 0, "daily_gain must be positive"); return remaining / daily_gain; }
+    method goal_label(progress: Decimal) -> String { if (progress >= 100) { return "concluida"; } if (progress >= 75) { return "avancada"; } if (progress >= 50) { return "metade"; } return "inicial"; }
+    method goal_reached(current_trees: Decimal, goal_trees: Decimal) -> Bool { return current_trees >= goal_trees; }
+}
+component GloFyStdTreesReview {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+    method peak_trees(values: List<Decimal>) -> Decimal { require(values.len() > 0, "list must not be empty"); let best = values.get(0); for entry in values { if (entry > best) { best = entry; } } return best; }
+    method trees_above_count(values: List<Decimal>, threshold: Decimal) -> Decimal { let total = 0; for entry in values { if (entry >= threshold) { total = total + 1; } } return total; }
+    method trees_range(highest_trees: Decimal, lowest_trees: Decimal) -> Decimal { return highest_trees - lowest_trees; }
+    method review_label(average_value: Decimal) -> String { if (average_value >= 1000) { return "alta"; } if (average_value >= 500) { return "moderada"; } if (average_value >= 200) { return "baixa"; } return "minima"; }
+    method matches_site(site_name: String, expected_name: String) -> Bool { return site_name.trim().lower() == expected_name.trim().lower(); }
+}

@@ -1,0 +1,15 @@
+// glofy::vector — vetores, próprio GloFy, do zero.
+component GloFyStdVector {
+    state { owner: String, }
+    init() -> Component { return instantiate(Self { owner: caller() }); }
+
+    method dot(a: List<Decimal>, b: List<Decimal>) -> Decimal { let t = 0; let i = 0; while (i < a.len() && i < b.len()) { t = t + a.get(i) * b.get(i); i = i + 1; } return t; }
+    method norm_sq(a: List<Decimal>) -> Decimal { return self.dot(a, a); }
+    method add(a: List<Decimal>, b: List<Decimal>) -> List<Decimal> { let out = []; let i = 0; while (i < a.len() && i < b.len()) { out.push(a.get(i) + b.get(i)); i = i + 1; } return out; }
+    method sub(a: List<Decimal>, b: List<Decimal>) -> List<Decimal> { let out = []; let i = 0; while (i < a.len() && i < b.len()) { out.push(a.get(i) - b.get(i)); i = i + 1; } return out; }
+    method scale(a: List<Decimal>, factor: Decimal) -> List<Decimal> { let out = []; for v in a { out.push(v * factor); } return out; }
+    method cross_z(ax: Decimal, ay: Decimal, bx: Decimal, by: Decimal) -> Decimal { return ax * by - ay * bx; }
+    method is_orthogonal(a: List<Decimal>, b: List<Decimal>) -> Bool { return self.dot(a, b) == 0; }
+    method manhattan(a: List<Decimal>, b: List<Decimal>) -> Decimal { let t = 0; let i = 0; while (i < a.len() && i < b.len()) { let d = a.get(i) - b.get(i); if (d < 0) { d = 0 - d; } t = t + d; i = i + 1; } return t; }
+    method mean(a: List<Decimal>) -> Decimal { require(a.len() > 0, "empty vector"); let t = 0; for v in a { t = t + v; } return t / a.len(); }
+}

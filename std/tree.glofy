@@ -1,0 +1,14 @@
+// glofy::tree — árvore de valores, próprio GloFy, do zero.
+component GloFyStdTree {
+    state { values: List<Decimal>, owner: String, }
+    init() -> Component { return instantiate(Self { values: [], owner: caller() }); }
+
+    method insert(value: Decimal) { self.values.push(value); }
+    method size() -> Decimal { return self.values.len(); }
+    method contains(value: Decimal) -> Bool { return self.values.contains(value); }
+    method min_value() -> Decimal { require(self.values.len() > 0, "empty tree"); let m = self.values.get(0); for v in self.values { if (v < m) { m = v; } } return m; }
+    method max_value() -> Decimal { require(self.values.len() > 0, "empty tree"); let m = self.values.get(0); for v in self.values { if (v > m) { m = v; } } return m; }
+    method sum() -> Decimal { let t = 0; for v in self.values { t = t + v; } return t; }
+    method count_above(limit: Decimal) -> Decimal { let t = 0; for v in self.values { if (v > limit) { t = t + 1; } } return t; }
+    method height_estimate() -> Decimal { let n = self.values.len(); let h = 0; let cap = 1; while (cap < n) { cap = cap * 2; h = h + 1; } return h; }
+}
